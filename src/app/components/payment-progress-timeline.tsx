@@ -98,7 +98,7 @@ export function PaymentProgressTimeline({
           <h3 className="timeline-route-title">{routeLabel}</h3>
           <p className="timeline-amount-meta">
             Sending <strong>{payment.expectedAmount} USDC</strong> to{" "}
-            <strong>{payment.recipientAddress}</strong>
+            <strong title={payment.recipientAddress}>{payment.recipientAddress.slice(0, 8)}…{payment.recipientAddress.slice(-6)}</strong>
           </p>
         </div>
 
@@ -138,9 +138,9 @@ export function PaymentProgressTimeline({
         <div className="timeline-status-banner success">
           <CheckCircle2 className="status-banner-icon" />
           <div className="banner-text">
-            <strong>Payment Delivered & Finalized</strong>
+            <strong>Delivered and verified</strong>
             <p>
-              Destination settlement verified on-chain. Recipient received exact amount.
+              The recipient and exact amount were confirmed on-chain.
             </p>
           </div>
           {onViewReceipt && (
@@ -345,7 +345,7 @@ export function PaymentProgressTimeline({
 
         {onClose && (
           <button type="button" className="timeline-done-btn" onClick={onClose}>
-            Back to Chat
+            All payments
           </button>
         )}
       </div>

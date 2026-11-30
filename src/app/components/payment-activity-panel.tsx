@@ -17,15 +17,16 @@ import {
   type SessionRequestGuard,
 } from "../session-request-guard";
 import { ActivityHistory } from "./activity-history";
+import { useStatusPolling } from "./use-status-polling";
 import { reconcileAndReloadActivityPayment } from "./payment-activity-refresh";
 import { PaymentProgressTimeline } from "./payment-progress-timeline";
 import { PaymentReceiptModal } from "./payment-receipt-modal";
 
-export function PaymentActivityPanel() {
+export function PaymentActivityPanel({ active }: { readonly active: boolean }) {
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
     return <ActivityUnavailable message="Sign-in is not configured, so authenticated payment history is unavailable." />;
   }
-  return <AuthenticatedPaymentActivity />;
+  return <AuthenticatedPaymentActivity active={active} />;
 }
 
 function ActivityUnavailable({ message }: { readonly message: string }) {
@@ -37,7 +38,9 @@ function ActivityUnavailable({ message }: { readonly message: string }) {
   );
 }
 
-function AuthenticatedPaymentActivity() {
+const SETTLING = ["submitted", "source_confirmed", "awaiting_attestation", "destination_submitted", "destination_confirmed", "recipient_verified"];
+
+function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) {
   const { ready, authenticated, login, getAccessToken } = usePrivy();
   const [payments, setPayments] = useState<readonly PersistedPayment[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -158,12 +161,25 @@ function AuthenticatedPaymentActivity() {
     }
   }
 
+  useStatusPolling(
+    active && selected !== null && SETTLING.includes(selected.status),
+    10_000,
+    refreshSelected,
+  );
+
+  // Opening the tab shows payments made elsewhere in the app since the last load.
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) void loadPage();
+    wasActive.current = active;
+  }, [active, loadPage]);
+
   if (!ready) return <ActivityUnavailable message="Checking the authenticated session…" />;
   if (!authenticated) {
     return (
       <div className="activity-empty-state">
-        <p className="empty-title">Sign in to view persisted activity</p>
-        <p className="empty-sub">Telya never restores financial history from browser storage.</p>
+        <p className="empty-title">Sign in to see your payments</p>
+        <p className="empty-sub">Your history is read from your account each time.</p>
         <button type="button" className="cta-button primary" onClick={login}>Sign in</button>
       </div>
     );
@@ -174,8 +190,7 @@ function AuthenticatedPaymentActivity() {
     <div className="activity-live-surface">
       <div className="activity-live-header">
         <div>
-          <p className="eyebrow">Persisted payment evidence</p>
-          <h2>Activity and verified receipts</h2>
+          <h2>Activity</h2>
         </div>
         <button
           type="button"
@@ -192,7 +207,7 @@ function AuthenticatedPaymentActivity() {
       {loading && payments.length === 0 ? (
         <div className="activity-empty-state" role="status">
           <Loader2 className="empty-icon spinner" />
-          <p className="empty-title">Loading persisted activity…</p>
+          <p className="empty-title">Loading your payments…</p>
         </div>
       ) : selected ? (
         <>
@@ -207,12 +222,6 @@ function AuthenticatedPaymentActivity() {
             selected.sourceTransaction === null && selected.destinationTransaction === null && (
               <a className="cta-button primary" href={`/?resumePayment=${encodeURIComponent(selected.id)}`}>
                 Resume this authorized Base payment
-              </a>
-            )}
-          {selected.status === "awaiting_confirmation" && selected.route.id === "stellar_to_base_cctp" &&
-            selected.sourceTransaction === null && selected.destinationTransaction === null && (
-              <a className="cta-button primary" href={`/?resumePayment=${encodeURIComponent(selected.id)}`}>
-                Resume this Stellar payment review
               </a>
             )}
         </>

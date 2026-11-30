@@ -14,12 +14,9 @@ interface VoiceComposerProps {
 }
 
 const QUICK_PROMPTS = [
-  { label: "Where is my money right now?", text: "Where is my money right now?" },
+  { label: "Send 1 USDC", text: "Send 1 USDC to @" },
+  { label: "Where is my money?", text: "Where is my money right now?" },
   { label: "Check my balances", text: "Check my balances" },
-  { label: "View active Agent Passes", text: "View my active Agent Passes" },
-  { label: "Payment activity", text: "View payment activity" },
-  { label: "Open contacts", text: "Open my contacts" },
-  { label: "MoneyGram status", text: "Add money with MoneyGram" },
 ] as const;
 
 export function VoiceComposer({ onSend, isProcessing = false, disabled = false }: VoiceComposerProps) {
@@ -29,6 +26,8 @@ export function VoiceComposer({ onSend, isProcessing = false, disabled = false }
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const voiceFailedRef = useRef(false);
+  const onSendRef = useRef(onSend);
+  onSendRef.current = onSend;
 
   useEffect(() => {
     // Check Web Speech API support
@@ -74,14 +73,21 @@ export function VoiceComposer({ onSend, isProcessing = false, disabled = false }
         setVoiceState("transcribing");
         setTimeout(() => {
           setVoiceState("idle");
-          onSend(outcome.text, "voice");
+          onSendRef.current(outcome.text, "voice");
           setInput("");
         }, 500);
       };
 
       recognitionRef.current = recognition;
+      return () => {
+        recognition.onend = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.abort();
+      };
     }
-  }, [onSend]);
+    return undefined;
+  }, []);
 
   useEffect(() => {
     function prefill(event: Event) {
@@ -176,10 +182,12 @@ export function VoiceComposer({ onSend, isProcessing = false, disabled = false }
           ref={inputRef}
           type="text"
           className="composer-input"
+          aria-label="Payment request"
+          autoComplete="off"
           placeholder={
             voiceState === "listening"
-              ? "Listening to your voice..."
-              : "Tell Telya what you want to do (e.g. Send @alice 5 USDC)..."
+              ? "Listening…"
+              : "Send 5 USDC to @alice"
           }
           value={input}
           onChange={(e) => setInput(e.target.value)}

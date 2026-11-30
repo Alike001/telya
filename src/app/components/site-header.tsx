@@ -1,203 +1,50 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import {
-  ChevronDown,
-  Menu,
-  ShieldCheck,
-  Terminal,
-  X,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 
-type NavItem = {
-  readonly label: string;
-  readonly href: string;
-};
+import type { WorkspaceView } from "./use-hash-view";
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Overview", href: "#top" },
-  { label: "Send & Receive", href: "#route-preview" },
-  { label: "Agent Pass", href: "#agent-pass" },
-  { label: "Activity", href: "#activity" },
-  { label: "Contacts", href: "#contacts" },
+const NAV_ITEMS: readonly { readonly label: string; readonly view: WorkspaceView }[] = [
+  { label: "Pay", view: "composer" },
+  { label: "Activity", view: "activity" },
+  { label: "Agent Pass", view: "agent-pass" },
+  { label: "Contacts", view: "contacts" },
 ];
 
-export function SiteHeader() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [activeItem, setActiveItem] = useState("Overview");
-
+export function SiteHeader({
+  view,
+  onSignOut,
+}: {
+  readonly view: WorkspaceView;
+  readonly onSignOut: () => Promise<void>;
+}) {
   return (
-    <>
-      <header className="site-header-wrapper" role="banner">
-        <div className="shell site-header-inner">
-          {/* Brand Wordmark */}
-          <div className="header-brand-group">
+    <header className="app-header">
+      <div className="shell app-header-inner">
+        <a className="wordmark" href="#composer" aria-label="Telya home">
+          Telya<span aria-hidden="true">.</span>
+        </a>
+        <nav className="app-nav" aria-label="Primary">
+          {NAV_ITEMS.map((item) => (
             <a
-              className="wordmark"
-              href="#top"
-              aria-label="Telya home"
-              onClick={() => setActiveItem("Overview")}
+              key={item.view}
+              href={`#${item.view}`}
+              className={view === item.view ? "active" : ""}
+              aria-current={view === item.view ? "page" : undefined}
             >
-              Telya<span className="wordmark-dot" aria-hidden="true">.</span>
+              {item.label}
             </a>
-
-            {/* Desktop Primary Navigation (Clean Text, No Clutter) */}
-            <nav className="desktop-nav" aria-label="Primary navigation">
-              <ul className="nav-list">
-                {NAV_ITEMS.map((item) => {
-                  const isActive = activeItem === item.label;
-                  return (
-                    <li key={item.label}>
-                      <a
-                        href={item.href}
-                        className={`nav-link ${isActive ? "active" : ""}`}
-                        aria-current={isActive ? "page" : undefined}
-                        onClick={() => setActiveItem(item.label)}
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          </div>
-
-          {/* Header Right Actions */}
-          <div className="header-actions">
-            {/* Persistent Testnet Status Pill */}
-            <button
-              type="button"
-              className="network-badge interactive-badge"
-              onClick={() => setInspectorOpen((prev) => !prev)}
-              aria-expanded={inspectorOpen}
-              aria-label="Toggle Testnet and Judge inspection panel"
-            >
-              <span className="status-dot pulse" aria-hidden="true" />
-              <span className="network-text">Testnet</span>
-              <span className="network-chain-pill">Stellar · Base</span>
-              <ChevronDown
-                className={`badge-chevron ${inspectorOpen ? "open" : ""}`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {/* Health / Judge Mode Link */}
-            <a
-              className="health-link"
-              href="/api/health"
-              aria-label="View system health"
-            >
-              System health
-            </a>
-
-            {/* Direct Onboarding CTA */}
-            <Link
-              href="/onboarding"
-              className="header-onboard-link"
-              aria-label="Create Telya account"
-            >
-              Get Started
-            </Link>
-
-            {/* Mobile Hamburger Toggle */}
-            <button
-              type="button"
-              className="mobile-menu-toggle"
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-            >
-              {mobileMenuOpen ? (
-                <X className="menu-icon" aria-hidden="true" />
-              ) : (
-                <Menu className="menu-icon" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          ))}
+        </nav>
+        <div className="app-header-actions">
+          <span className="testnet-tag">Testnet</span>
+          <Link href="/onboarding" className="text-link">Account</Link>
+          <button type="button" className="icon-button" onClick={() => { void onSignOut(); }} aria-label="Sign out">
+            <LogOut aria-hidden="true" />
+          </button>
         </div>
-
-        {/* Mobile Flyout Navigation Menu */}
-        {mobileMenuOpen && (
-          <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation">
-            <nav className="mobile-nav-list" aria-label="Mobile navigation list">
-              {NAV_ITEMS.map((item) => {
-                const isActive = activeItem === item.label;
-                return (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    className={`mobile-nav-item ${isActive ? "active" : ""}`}
-                    onClick={() => {
-                      setActiveItem(item.label);
-                      setMobileMenuOpen(false);
-                    }}
-                  >
-                    <span>{item.label}</span>
-                  </a>
-                );
-              })}
-              <div className="mobile-nav-divider" />
-              <a
-                href="/api/health"
-                className="mobile-nav-item secondary"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Terminal className="nav-icon" />
-                <span>System Health & Diagnostics</span>
-              </a>
-            </nav>
-          </div>
-        )}
-
-        {/* Persistent Testnet / Judge Inspector Modal */}
-        {inspectorOpen && (
-          <div
-            className="inspector-popover"
-            role="region"
-            aria-label="Judge mode environment inspector"
-          >
-            <div className="inspector-header">
-              <div className="inspector-title">
-                <ShieldCheck className="inspector-icon" />
-                <strong>Environment & Verification Specs</strong>
-              </div>
-              <button
-                type="button"
-                className="inspector-close"
-                onClick={() => setInspectorOpen(false)}
-                aria-label="Close environment inspector"
-              >
-                <X className="inspector-close-icon" />
-              </button>
-            </div>
-            <dl className="inspector-grid">
-              <div>
-                <dt>Primary Chain</dt>
-                <dd>Stellar Testnet (Passkey Smart Account)</dd>
-              </div>
-              <div>
-                <dt>Cross-Chain Rail</dt>
-                <dd>Circle CCTP Standard (Base Sepolia ⇄ Stellar)</dd>
-              </div>
-              <div>
-                <dt>Fee Policy</dt>
-                <dd>Stellar direct network fees are sponsored when the relayer is available. Other route fees require a live quote.</dd>
-              </div>
-              <div>
-                <dt>Completion Rule</dt>
-                <dd>Verified destination recipient + exact amount</dd>
-              </div>
-              <div>
-                <dt>AI Execution Boundary</dt>
-                <dd>Intent parser only (deterministic routing & signing)</dd>
-              </div>
-            </dl>
-          </div>
-        )}
-      </header>
-    </>
+      </div>
+    </header>
   );
 }

@@ -15,6 +15,7 @@ import { ContactsDirectory } from "./contacts-directory";
 import { JudgeTestnetDrawer } from "./judge-testnet-drawer";
 import { MoneyGramRampModal } from "./moneygram-ramp-modal";
 import { authenticatedFetch } from "../authenticated-fetch";
+import type { WorkspaceView } from "./use-hash-view";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
 
 function prefill(text: string) {
@@ -22,14 +23,14 @@ function prefill(text: string) {
   window.dispatchEvent(new CustomEvent("telya:prefill-payment", { detail: text }));
 }
 
-export function AccountToolsPanel() {
+export function AccountToolsPanel({ view }: { readonly view: WorkspaceView }) {
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
-    return <AccountToolsContent account={null} kit={null} onKitChange={() => undefined} />;
+    return <AccountToolsContent view={view} account={null} kit={null} onKitChange={() => undefined} />;
   }
-  return <AuthenticatedAccountToolsPanel />;
+  return <AuthenticatedAccountToolsPanel view={view} />;
 }
 
-function AuthenticatedAccountToolsPanel() {
+function AuthenticatedAccountToolsPanel({ view }: { readonly view: WorkspaceView }) {
   const { ready, authenticated, getAccessToken } = usePrivy();
   const [account, setAccount] = useState<ConnectedSmartAccount | null>(null);
   const [kit, setKit] = useState<SmartAccountKit | null>(null);
@@ -69,14 +70,16 @@ function AuthenticatedAccountToolsPanel() {
     return () => { active = false; };
   }, [authenticated, getAccessToken, ready]);
 
-  return <AccountToolsContent account={account} kit={kit} onKitChange={setKit} />;
+  return <AccountToolsContent view={view} account={account} kit={kit} onKitChange={setKit} />;
 }
 
 function AccountToolsContent({
+  view,
   account,
   kit,
   onKitChange,
 }: {
+  readonly view: WorkspaceView;
   readonly account: ConnectedSmartAccount | null;
   readonly kit: SmartAccountKit | null;
   readonly onKitChange: (kit: SmartAccountKit) => void;
@@ -85,27 +88,27 @@ function AccountToolsContent({
   const [showJudge, setShowJudge] = useState(false);
 
   return (
-    <section className="account-tools-section shell" aria-label="Contacts and account controls">
-      <div id="contacts">
+    <>
+      <section hidden={view !== "contacts"} aria-label="Contacts">
         <ContactsDirectory
           onSelectPayContact={(handle, network) => prefill(
-            `Send USDC to ${handle}${network ? ` on ${network === "stellar" ? "Stellar" : "Base"}` : ""}`,
+            `Send USDC to ${handle}${network ? `, receiving on ${network === "stellar" ? "Stellar" : "Base"}` : ""}`,
           )}
         />
-      </div>
-      <div id="agent-pass">
+      </section>
+      <section hidden={view !== "agent-pass"} aria-label="Agent Pass">
         <AgentPassPanel
           smartAccountAddress={account?.contractId ?? null}
           {...(kit ? { kit } : {})}
           onKitChange={onKitChange}
         />
-      </div>
+      </section>
       <div className="account-tools-actions">
-        <button type="button" className="timeline-done-btn" onClick={() => setShowRamp(true)}>
-          Add or withdraw with MoneyGram
+        <button type="button" className="text-link" onClick={() => setShowRamp(true)}>
+          MoneyGram (access pending)
         </button>
-        <button type="button" className="timeline-done-btn" onClick={() => setShowJudge(true)}>
-          Open Testnet guide
+        <button type="button" className="text-link" onClick={() => setShowJudge(true)}>
+          Testnet guide
         </button>
       </div>
       {showRamp && (
@@ -119,6 +122,6 @@ function AccountToolsContent({
         onClose={() => setShowJudge(false)}
         onQuickPrompt={(prompt) => prefill(prompt)}
       />
-    </section>
+    </>
   );
 }
