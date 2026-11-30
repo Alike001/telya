@@ -214,3 +214,45 @@ export function appendAssistantMessage(
 ): Promise<ConversationMessage> {
   return appendMessage(user, conversationId, input, "assistant", structuredIntent);
 }
+
+export async function countRecentUserMessages(user: Pick<AuthenticatedUser, "id">): Promise<number> {
+  const sql = getSqlClient();
+  const rows = await sql`
+    SELECT count(*)::int AS count
+    FROM messages m JOIN conversations c ON c.id = m.conversation_id
+    WHERE c.user_id = ${user.id}::uuid AND m.role = 'user' AND m.created_at > now() - interval '1 minute'
+  `;
+  return Number(rows[0]?.count ?? 0);
+}
+
+/**
+ * Delete chats the person owns. A chat that produced a payment is kept: it is
+ * part of that payment's record.
+ */
+export async function deleteConversations(
+  user: Pick<AuthenticatedUser, "id">,
+  conversationId: string | "all",
+): Promise<{ readonly deleted: number; readonly kept: number }> {
+  if (conversationId !== "all" && !validUuid(conversationId)) throw new ConversationInputError("Invalid conversation ID");
+  const id = conversationId === "all" ? null : conversationId;
+  const sql = getSqlClient();
+  const [, deletedRows, keptRows] = await sql.transaction([
+    sql`
+      DELETE FROM messages m USING conversations c
+      WHERE m.conversation_id = c.id AND c.user_id = ${user.id}::uuid
+        AND (${id}::uuid IS NULL OR c.id = ${id}::uuid)
+        AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.conversation_id = c.id)
+    `,
+    sql`
+      DELETE FROM conversations c
+      WHERE c.user_id = ${user.id}::uuid AND (${id}::uuid IS NULL OR c.id = ${id}::uuid)
+        AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.conversation_id = c.id)
+      RETURNING c.id
+    `,
+    sql`
+      SELECT count(*)::int AS count FROM conversations c
+      WHERE c.user_id = ${user.id}::uuid AND (${id}::uuid IS NULL OR c.id = ${id}::uuid)
+    `,
+  ]);
+  return { deleted: deletedRows?.length ?? 0, kept: Number(keptRows?.[0]?.count ?? 0) };
+}

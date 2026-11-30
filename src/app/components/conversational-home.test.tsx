@@ -3,9 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ConversationalHome, greeting } from "./conversational-home";
 
 describe("conversation financial boundary", () => {
-  it("shows unavailable balances and no local payment success on first render", () => {
+  it("shows no invented balance and no local payment success on first render", () => {
     const html = renderToStaticMarkup(<ConversationalHome />);
-    expect(html).toContain("Unavailable");
+    // Signed out or unconfigured: say so, and never show an amount.
+    expect(html).toMatch(/Unavailable|Sign in to see your money/);
+    expect(html).not.toMatch(/\d[\d.,]*\s*USDC/);
     expect(html).not.toContain("$0.00");
     expect(html).not.toContain("Delivered");
     expect(html).not.toContain("submitted!");

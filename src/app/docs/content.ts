@@ -1,0 +1,180 @@
+export type DocBlock =
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "list"; readonly items: readonly string[] }
+  | { readonly kind: "steps"; readonly items: readonly (readonly [title: string, detail: string])[] }
+  | { readonly kind: "say"; readonly items: readonly string[] }
+  | { readonly kind: "note"; readonly text: string }
+  | { readonly kind: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] }
+  | { readonly kind: "links"; readonly items: readonly (readonly [label: string, href: string])[] };
+export type DocSection = { readonly title: string; readonly blocks: readonly DocBlock[] };
+export type DocPage = {
+  readonly slug: string;
+  readonly group: "Start" | "Using Telya" | "Trust" | "For judges and builders";
+  readonly title: string;
+  readonly summary: string;
+  readonly sections: readonly DocSection[];
+};
+
+const text = (value: string): DocBlock => ({ kind: "text", text: value });
+const list = (...items: string[]): DocBlock => ({ kind: "list", items });
+const say = (...items: string[]): DocBlock => ({ kind: "say", items });
+const note = (value: string): DocBlock => ({ kind: "note", text: value });
+const steps = (...items: (readonly [string, string])[]): DocBlock => ({ kind: "steps", items });
+const TX = "https://stellar.expert/explorer/testnet/tx/";
+
+export const DOCS: readonly DocPage[] = [
+  {
+    slug: "getting-started", group: "Start", title: "Getting started",
+    summary: "Look around, create an account, get test money and make your first payment.",
+    sections: [
+      { title: "Look around", blocks: [text("Open the app and explore every screen without an account. Nothing you do as a guest can move money.")] },
+      { title: "Create your account", blocks: [steps(
+        ["Sign in", "Use your email. New and returning people start in the same place."],
+        ["Choose a username", "This is how people pay you. It belongs only to you, in any capitalization."],
+        ["Approve your passkey", "Your device asks more than once: to create the passkey, then to prove the account is yours."],
+        ["Start", "Telya pays the Stellar network fee. There is no seed phrase to write down."],
+      ), note("A passkey works only on the web address where you made it. An account created somewhere else cannot be opened here.")] },
+      { title: "Get test money", blocks: [text("Open Receive, copy your address and request USDC on Stellar Testnet from Circle's faucet. Some faucets refuse addresses that start with C. If that happens, ask another Telya user to pay your username.")] },
+      { title: "Make your first payment", blocks: [say("Send 0.1 USDC to @username"), text("Telya finds the person, checks your balance and shows a review card. Read it, then approve. Open Activity to follow it.")] },
+    ],
+  },
+  {
+    slug: "what-works", group: "Start", title: "What works today",
+    summary: "An honest list of what is proven, built, closed and not available.",
+    sections: [
+      { title: "Status", blocks: [{ kind: "table", head: ["Capability", "Status"], rows: [
+        ["Stellar to Stellar USDC", "Verified on Testnet"],
+        ["Base to Stellar USDC, through Circle CCTP", "Verified on Testnet"],
+        ["Agent Pass: limit, expiry and revocation", "Verified on Testnet"],
+        ["Usernames, contacts and saved chats", "Built"],
+        ["Chat and spoken conversation", "Built. Needs the AI service; payments can still be typed without it"],
+        ["Base to Base USDC", "Built, awaiting a live test"],
+        ["Stellar to Base USDC", "Closed for now"],
+        ["MoneyGram cash in and out", "Not available. Partner access pending"],
+      ] }, note("Everything runs on public test networks. No real money moves.")] },
+      { title: "Why Stellar to Base is closed", blocks: [text("Circle decides the forwarding fee after the money has left Stellar. Telya promises the exact amount the recipient receives, so it will not open this route until it can keep that promise.")] },
+    ],
+  },
+  {
+    slug: "chat-and-voice", group: "Using Telya", title: "Chat and voice",
+    summary: "Ask in your own words. Telya answers, remembers the chat and prepares payments.",
+    sections: [
+      { title: "Things to say", blocks: [say("Send 5 USDC to @alice", "Send 5 USDC to @alice from Base", "Check my balances", "Where is my money?", "What can you do?")] },
+      { title: "Answering a question", blocks: [text("If a detail is missing, Telya asks. Answer with just that detail and it completes the same request.")] },
+      { title: "Talking", blocks: [text("Choose Talk to Telya, allow the microphone and speak. When you pause, Telya answers aloud and listens again. If you ask for a payment, voice closes and the review card opens."), note("Saying yes never moves money. You always approve on screen."), text("Choose the voice, the speed and whether Telya speaks first in Settings.")] },
+      { title: "Your chats", blocks: [text("Chats are saved to your account. Use the history button to search, reopen or delete them, and Settings to export them all. A chat that made a payment is kept as part of that payment's record."), text("Reopening an old chat never brings back an approve button.")] },
+      { title: "What the AI is allowed to do", blocks: [text("It reads what you asked and holds a conversation. Balances, addresses, stages and receipts come from verified records, and a reply that invents one is discarded.")] },
+    ],
+  },
+  {
+    slug: "send-and-receive", group: "Using Telya", title: "Send and receive",
+    summary: "Pay a username or address, and share your own.",
+    sections: [
+      { title: "Send", blocks: [steps(
+        ["Ask", "Say who and how much, or choose Send."],
+        ["Check", "The review shows the amount, the person, the address, the route and every fee."],
+        ["Approve", "Use your passkey for Stellar, or your wallet for Base."],
+        ["Follow", "The card updates by itself while the payment settles."],
+      )] },
+      { title: "What Telya refuses", blocks: [list("An amount it cannot read exactly, including negative or partial numbers", "More than one recipient at a time", "Conflicting networks", "More than your balance and fees allow", "A username with no verified wallet")] },
+      { title: "Receive", blocks: [text("Share your username, or copy your Stellar address from Receive. Send only test USDC on Stellar Testnet to it.")] },
+    ],
+  },
+  {
+    slug: "base-to-stellar", group: "Using Telya", title: "Base to Stellar",
+    summary: "Bring USDC from Base Sepolia with Circle CCTP.",
+    sections: [
+      { title: "Before you start", blocks: [list("Link a Base wallet in your account", "Hold test USDC and a little ETH on Base Sepolia", "Approve the exact USDC amount for Circle, in your account")] },
+      { title: "What happens", blocks: [steps(
+        ["Approved", "Your wallet signs the exact payment."], ["Left Base", "The USDC is burned and confirmed."],
+        ["Attested", "Circle confirms the burn. This can take several minutes."], ["Arriving", "Telya submits the matching amount on Stellar."],
+        ["Delivered", "The recipient and exact amount are verified."],
+      ), note("Leaving Base is not delivery. Telya shows a payment as delivered only after the last step.")] },
+    ],
+  },
+  {
+    slug: "agent-pass", group: "Using Telya", title: "Agent Pass",
+    summary: "Give an agent an allowance, not your wallet.",
+    sections: [
+      { title: "What it is", blocks: [text("A rule inside your Stellar smart account. It lets one agent key spend USDC up to a total limit, until an end date. The network refuses anything beyond it.")] },
+      { title: "Use it", blocks: [steps(
+        ["Create", "Choose a limit and an end date, and approve with your passkey."], ["Spend", "Review a payment in the pass and run it. The agent signs, not you."],
+        ["Test the limit", "Try to spend more than what is left. It must be refused."], ["Revoke", "One passkey approval ends it. Your account is unaffected."],
+      ), note("The agent's key is kept only in the open tab. Refreshing the page discards it, and you can create a new pass.")] },
+    ],
+  },
+  {
+    slug: "safety", group: "Trust", title: "Safety",
+    summary: "What Telya can and cannot do, even if the AI is wrong.",
+    sections: [
+      { title: "The AI cannot", blocks: [list("Sign or approve a payment", "Choose an address, a route or a fee", "Read or hold a key", "Mark a payment as complete", "State a balance or status that did not come from your records")] },
+      { title: "Every payment must", blocks: [list("Match the exact words you saved: one amount, one person, every network you named", "Go only to a verified wallet or the address you typed", "Be approved by you, once, for that exact payment", "Survive refreshes and retries without being sent twice", "Prove finality, recipient and amount before it is called delivered")] },
+      { title: "Your keys", blocks: [text("Your passkey stays on your device. Telya's sponsor pays Stellar network fees but cannot move your USDC.")] },
+      { title: "Limits you should know", blocks: [list("This is a Testnet product and has not had an independent security audit", "Account recovery across devices is not built yet", "Deleting chats does not delete payment records or anything on a public blockchain")] },
+    ],
+  },
+  {
+    slug: "faq", group: "Trust", title: "Questions",
+    summary: "Short answers to common questions.",
+    sections: [
+      { title: "Why does it open straight into the app?", blocks: [text("You are still signed in on this browser. The public page is always at telya.vercel.app and the app is at /app. Sign out in Settings to end the session.")] },
+      { title: "Why is my balance unavailable?", blocks: [text("Telya could not read it from the network. It never shows zero in place of an unknown balance. Check Settings for service status.")] },
+      { title: "Why can't I open my old account?", blocks: [text("Its passkey was made on another web address or device. Passkeys cannot move between addresses.")] },
+      { title: "Can I pay without the AI?", blocks: [text("Yes. Typed requests such as Send 1 USDC to @alice are read by ordinary code when the AI is unavailable.")] },
+      { title: "Is this real money?", blocks: [text("No. Telya uses Stellar Testnet and Base Sepolia. Test USDC has no value.")] },
+    ],
+  },
+  {
+    slug: "judge-walkthrough", group: "For judges and builders", title: "Judge walkthrough",
+    summary: "Five minutes through the product, with proof for each claim.",
+    sections: [
+      { title: "Without an account", blocks: [steps(
+        ["Open the evidence below", "Each link is a public explorer."], ["Open the app", "Look around as a guest."], ["Open Settings", "Service status is checked live."],
+      )] },
+      { title: "With an account", blocks: [steps(
+        ["Create an account", "Sign in, pick a username, approve your passkey."], ["Talk to it", "Choose Talk to Telya and ask what it can do."],
+        ["Fund it", "Use Receive to get test USDC."], ["Pay", "Say: Send 0.1 USDC to a username. Check the card and approve."],
+        ["Follow it", "Open Activity, read the receipt, then refresh. It is still there."], ["Agent Pass", "Create 1 USDC, spend 0.1, try 0.95, see it refused, then revoke."],
+      )] },
+      { title: "Proof on-chain", blocks: [{ kind: "links", items: [
+        ["Passkey payment with a sponsored fee", `${TX}fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f`],
+        ["Base to Stellar: burn on Base", "https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e"],
+        ["Base to Stellar: delivery on Stellar", `${TX}521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4`],
+        ["Agent Pass created", `${TX}bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13`],
+        ["Agent spends within the limit", `${TX}4aa9de4971dc8f300b3a4e326daabeeba74a987c9cc3b6969e137eae4b92ed84`],
+        ["Agent Pass revoked", `${TX}82039abc17fbb334551fb218b6e050ba7abc9637f96e8605f4a66671409ea58c`],
+        ["Owner still in control", `${TX}249d59b88bdc9ef57d7a99491dfbb78382abe46a087d9265cb9f0b3b23825e28`],
+      ] }, note("Refused payments have no transaction, by design. These transactions came from acceptance runs of earlier builds.")] },
+    ],
+  },
+  {
+    slug: "architecture", group: "For judges and builders", title: "How it is built",
+    summary: "The path from a sentence to a verified receipt.",
+    sections: [
+      { title: "One path for text and voice", blocks: [steps(
+        ["Read", "A language model drafts an intent. Ordinary code re-reads your exact words and has the final say."],
+        ["Resolve", "The server finds the person, wallet, route, balance and fees."],
+        ["Review", "A payment record is saved and shown to you."], ["Approve", "Your passkey or wallet signs that exact payment, using a one-use handoff."],
+        ["Execute", "Stellar, Base or Circle CCTP."], ["Verify", "Finality, recipient and amount are checked before the receipt."],
+      )] },
+      { title: "Built with", blocks: [{ kind: "table", head: ["Part", "Technology"], rows: [
+        ["Accounts", "Stellar Smart Account Kit, passkeys, Privy sign-in"], ["Money", "USDC on Stellar and Base, Circle CCTP Standard"],
+        ["App and API", "Next.js, React and TypeScript on Vercel"], ["Records", "Neon Postgres, with durable payment events"],
+        ["Language and speech", "Groq for language and transcription; your browser for spoken replies"],
+      ] }] },
+      { title: "Read the code", blocks: [{ kind: "links", items: [["Source on GitHub", "https://github.com/Alike001/telya"]] }] },
+    ],
+  },
+];
+
+export const DOC_GROUPS = ["Start", "Using Telya", "Trust", "For judges and builders"] as const;
+export const anchor = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export function searchDocs(query: string): readonly DocPage[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return DOCS;
+  return DOCS.filter((page) => {
+    const all = JSON.stringify(page).toLowerCase();
+    return words.every((word) => all.includes(word));
+  });
+}

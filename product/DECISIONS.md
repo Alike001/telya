@@ -64,3 +64,9 @@ The exact cutoff time and timezone still need to be recorded from organizer guid
 
 ## D-018 — Stellar to Base closed for the submission
 On November 30, 2026 Hammed approved disabling new Stellar → Base payments for the submission. Circle settles the forwarding fee at attestation, so the exact payout required by D-005 cannot be promised. Reading and reconciling existing payments is unaffected. P0 otherwise stands; reopening requires `FEATURE_STELLAR_TO_BASE=enabled` and an accepted fee model.
+
+## D-019 — Conversational replies and saved chats
+On November 30, 2026 Hammed asked for Telya to converse back by text and voice and to save chats. The AI may write general conversational text. Balances, recipients, stages and receipts are still answered only from verified records; a reply that states such a fact is discarded. Voice uses the same path as text, closes when a review is ready, and a spoken or typed "yes" never approves. Reopening a chat never restores an approve button. Chats that produced a payment are kept with its record.
+
+## D-020 — One Stellar destination per username
+A person may have proved more than one Stellar account, for example on localhost and on the live address. A username now resolves to the most recently proved wallet on each network, and the app spends only from the account this device's passkey controls.

@@ -13,12 +13,14 @@ export const createBalancesHandler = () => createAuthenticatedHandler(
     if (request.method !== "GET") return jsonResponse({ error: "method_not_allowed" }, 405);
     const wallets = await getVerifiedSourceWallets(user);
     const stellarWallets = wallets.filter((wallet) => wallet.network === "stellar");
-    let stellarBalances: string[] = [];
+    let stellarBalances: (string | null)[] = [];
     if (stellarWallets.length) {
       try {
         const { reader, tokenContract } = stellarBalanceReaderFromEnvironment();
-        stellarBalances = await Promise.all(stellarWallets.map((wallet) =>
+        const settled = await Promise.allSettled(stellarWallets.map((wallet) =>
           readStellarUsdcBalance({ reader, tokenContract, address: wallet.address })));
+        // One unreadable account must not hide another, and is never shown as zero.
+        stellarBalances = settled.map((result) => result.status === "fulfilled" ? result.value : null);
       } catch {
         return jsonResponse({ error: "stellar_balance_unavailable" }, 503);
       }
@@ -36,7 +38,7 @@ export const createBalancesHandler = () => createAuthenticatedHandler(
         address: wallet.address,
         asset: "USDC",
         amount,
-        status: wallet.network === "stellar" ? "verified" : "unavailable",
+        status: wallet.network === "stellar" && amount != null ? "verified" : "unavailable",
       });
     }
     return jsonResponse({ balances });
