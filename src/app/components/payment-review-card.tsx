@@ -12,7 +12,7 @@ import {
 
 import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
 import { useStatusPolling } from "./use-status-polling";
-import { displayAmount } from "../../domain/pending-payment";
+import { displayAmount, displayFee } from "../../domain/pending-payment";
 import { Journey } from "./journey";
 import { runPaymentActionOnce } from "./payment-action-guard";
 
@@ -102,18 +102,15 @@ export function PaymentReviewCard({
   return (
     <div className="payment-review-card" role="region" aria-label="Payment review">
       <div className="review-summary">
-        <span className={`review-state ${execution?.status ?? "review"}`}>
-          {execution?.status === "completed" ? "Verified" : execution?.status === "failed" ? "Failed"
-            : execution ? "In progress" : "Review payment"}
-        </span>
+        <span className="avatar big" aria-hidden="true">{recipientLabel.replace(/^@|^0x/, "").slice(0, 1).toUpperCase()}</span>
         <p className="review-amount tabular">{displayAmount(review.expectedRecipientAmount)} USDC</p>
         <p className="review-to">
           to <strong>{recipientLabel.length > 24 ? `${recipientLabel.slice(0, 8)}…${recipientLabel.slice(-6)}` : recipientLabel}</strong>
           {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
         </p>
       </div>
-      <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
-        status={execution?.status === "completed" ? "completed" : execution?.status === "failed" ? "failed" : execution ? "submitted" : "awaiting_confirmation"} />
+      {execution && <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
+        status={execution.status === "completed" ? "completed" : execution.status === "failed" ? "failed" : "submitted"} />}
       <div className="breakdown-table">
         <div className="breakdown-row">
           <span className="breakdown-label">Route</span>
@@ -128,13 +125,13 @@ export function PaymentReviewCard({
         {review.fees.length === 0 && (
           <div className="breakdown-row">
             <span className="breakdown-label">Network fee</span>
-            <span className="breakdown-value">Sponsored by Telya</span>
+            <span className="breakdown-value">Covered by Telya</span>
           </div>
         )}
         {review.fees.map((fee, index) => (
           <div className="breakdown-row" key={`${fee.kind}:${fee.label}:${index}`}>
-            <span className="breakdown-label">{fee.label}</span>
-            <span className="breakdown-value tabular">{fee.amount === "0" ? "Free" : `${fee.amount} ${fee.asset}`}</span>
+            <span className="breakdown-label">{fee.kind === "network" ? "Network fee (estimate)" : fee.label}</span>
+            <span className="breakdown-value tabular">{fee.amount === "0" ? "Free" : displayFee(fee.amount, fee.asset)}</span>
           </div>
         ))}
       </div>
@@ -193,9 +190,9 @@ export function PaymentReviewCard({
             disabled={phase === "authorizing"}
           >
             {phase === "authorizing" ? (
-              <><Loader2 className="btn-icon spinner" /><span>Authorizing {baseSource ? "Base wallet" : "passkey"}…</span></>
+              <><Loader2 className="btn-icon spinner" /><span>{baseSource ? "Check your wallet" : "Waiting for your passkey"}…</span></>
             ) : (
-              <><Fingerprint className="btn-icon" /><span>{baseSource ? "Approve with wallet" : "Approve with passkey"}</span></>
+              <><Fingerprint className="btn-icon" /><span>{baseSource ? "Approve in wallet" : "Approve"}</span></>
             )}
           </button>
         )}

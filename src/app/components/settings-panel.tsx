@@ -103,7 +103,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
       <section className="setting-group">
         <Link className="setting" href="/onboarding"><span><strong>Passkey and wallets</strong><small>Your Stellar account and optional Base wallet</small></span><ChevronRight aria-hidden="true" /></Link>
         <a className="setting" href="#agent-pass"><span><strong>Agent Pass</strong><small>What an agent may spend, and until when</small></span><ChevronRight aria-hidden="true" /></a>
-        <a className="setting" href="#contacts"><span><strong>Contacts</strong><small>People you pay</small></span><ChevronRight aria-hidden="true" /></a>
+        <a className="setting" href="#contacts"><span><strong>People</strong><small>People you pay</small></span><ChevronRight aria-hidden="true" /></a>
       </section>
 
       <h2>Voice</h2>

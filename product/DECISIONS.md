@@ -79,3 +79,9 @@ One page signs people in or up. A Base wallet the identity provider already prov
 
 ## D-023 — Submission deadline
 On November 30, 2026 Hammed reported that the submission form is open and the deadline is December 1, 2026 at 11:59 PM. The timezone and required fields still need to be recorded from the form. This replaces the date in D-017.
+
+## D-024 — One passkey approval at signup
+On November 30, 2026 Hammed asked for every avoidable step to be removed. Deploying a smart account through a person's one-use, sign-in-bound authorization now links it to them on the server. The address is derived from the signed deployment itself, never from the browser, and an address that belongs to someone else is never moved. The separate ownership prompt remains as the fallback. Approving a payment also opens the passkey if this device has no session, so there is no separate connect step. The passkey session lasts 30 days, like sign-in.
+
+## D-025 — Visual direction
+The wayfinding identity in D-022 was rejected by the product owner. Telya now follows the restraint of widely trusted payment products: one accent, quiet type, generous space, and the request box as the first action on both the public page and the app. Saved chats never expire and stay in view.

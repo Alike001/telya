@@ -543,7 +543,12 @@ function OnboardingFlow() {
 
       // 2. Bind the authenticated Privy user to the live on-chain passkey signer.
       setSetupStage("ownership");
-      await bindWalletToIdentity(created, tokenProvider, guard);
+      // Deploying through this person's one-use authorization already linked the
+      // account. Ask for another passkey approval only if that did not happen.
+      const linked = await authenticatedFetch("/api/account", { cache: "no-store" }, tokenProvider)
+        .then(async (response) => response.ok ? parseAccountSummary(await response.json()) : null)
+        .catch(() => null);
+      if (linked?.stellarAddress !== created.contractId) await bindWalletToIdentity(created, tokenProvider, guard);
       if (!guard.isActive()) return;
 
       // 3. Persist the atomic username claim only after wallet proof succeeds.
@@ -827,18 +832,17 @@ function OnboardingFlow() {
             <p className="card-subtitle">
               {setupStage === "signin"
                 ? "Approve with your passkey."
-                : "Your device will ask for your passkey more than once. Telya pays the network fee."}
+                : "Approve with your fingerprint, face or PIN. Telya covers the network fee."}
             </p>
             {setupStage === "signin" ? (
               <Loader2 className="onboarding-spinner spinner" aria-label="Waiting" />
             ) : (
               <ol className="setup-steps" aria-live="polite">
                 {([
-                  ["passkey", "Create your passkey and account", "Approve on your device, then Stellar confirms it"],
-                  ["ownership", "Prove it’s yours", "Approve once more"],
-                  ["username", "Claim your username", "Saving it to your account"],
+                  ["passkey", "Securing your account", "Approve on your device"],
+                  ["username", "Saving your username", "Almost there"],
                 ] as const).map(([id, title, detail], index) => {
-                  const at = ["passkey", "ownership", "username"].indexOf(setupStage);
+                  const at = ["passkey", "username"].indexOf(setupStage === "ownership" ? "passkey" : setupStage);
                   const state = index < at ? "done" : index === at ? "current" : "next";
                   return (
                     <li key={id} className={state}>

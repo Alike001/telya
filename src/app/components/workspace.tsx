@@ -8,12 +8,13 @@ import { parseAccountSummary, type AccountSummary } from "../account-summary";
 import { authenticatedFetch } from "../authenticated-fetch";
 import { goToSignIn } from "../sign-in";
 import { AccountToolsPanel } from "./account-tools-panel";
-import { AppBar } from "./app-bar";
 import { ConversationalHome } from "./conversational-home";
-import { LinePanel } from "./line-panel";
+import { MovingBanner } from "./moving-banner";
 import { PaymentActivityPanel } from "./payment-activity-panel";
+import { RecentChats } from "./recent-chats";
 import { ReceiveCard } from "./receive-card";
 import { SettingsPanel } from "./settings-panel";
+import { TopBar } from "./top-bar";
 import { useBaseWallet } from "./use-base-wallet";
 import { useHashView } from "./use-hash-view";
 
@@ -52,18 +53,18 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
     if (ready && !authenticated) goToSignIn();
     else receiveRef.current?.showModal();
   };
-  const talk = () => {
-    window.location.hash = "composer";
-    setTimeout(() => window.dispatchEvent(new Event("telya:talk")), 60);
-  };
   return (
     <div className="app">
-      <AppBar view={view} username={account?.username ?? null} signedIn={!ready || authenticated} onSignIn={() => goToSignIn()} onTalk={talk} />
+      <TopBar view={view} username={account?.username ?? null} signedIn={!ready || authenticated} onSignIn={() => goToSignIn()} />
       <main className="app-main">
-        <section hidden={view !== "composer"} aria-label="Pay" className="platform">
-          <ConversationalHome username={account?.username ?? null} onReceive={openReceive} onLinkBase={base.link} linkingBase={base.busy} />
-          <LinePanel active={view === "composer"} username={account?.username ?? null} stellarAddress={account?.stellarAddress ?? null}
-            baseAddress={account?.baseAddress ?? null} onReceive={openReceive} onLinkBase={base.link} linking={base.busy} linkProblem={base.problem} />
+        <section hidden={view !== "composer"} aria-label="Chat" className="chat-view">
+          <RecentChats />
+          <div className="chat-column">
+            <MovingBanner active={view === "composer"} />
+            {base.problem && <p className="problem" role="alert">{base.problem}</p>}
+            <ConversationalHome username={account?.username ?? null} hasAccount={!authenticated || account === null || account.stellarAddress !== null}
+              onReceive={openReceive} onLinkBase={base.link} linkingBase={base.busy} />
+          </div>
         </section>
         <section hidden={view !== "activity"} aria-label="Activity" className="page"><PaymentActivityPanel active={view === "activity"} /></section>
         <AccountToolsPanel view={view} />

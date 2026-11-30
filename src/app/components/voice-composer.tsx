@@ -31,15 +31,14 @@ export function VoiceComposer({ onSend, onTalk, isProcessing = false }: {
       setInput("");
     }}>
       <input ref={inputRef} type="text" className="composer-input" aria-label="Message Telya" autoComplete="off"
-        maxLength={1_000} placeholder="Send money, or ask anything" value={input}
+        maxLength={1_000} placeholder="Message Telya" value={input}
         onChange={(event) => setInput(event.target.value)} />
+      <button type="button" className="composer-talk" onClick={onTalk} aria-label="Talk to Telya"><AudioLines aria-hidden="true" /></button>
       {input.trim() || isProcessing ? (
         <button type="submit" className="composer-send-btn" disabled={isProcessing} aria-label="Send">
           {isProcessing ? <Loader2 className="send-icon spinner" /> : <ArrowUp className="send-icon" />}
         </button>
-      ) : (
-        <button type="button" className="composer-talk" onClick={onTalk} aria-label="Talk to Telya"><AudioLines aria-hidden="true" /></button>
-      )}
+      ) : null}
     </form>
   );
 }

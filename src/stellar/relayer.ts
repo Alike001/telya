@@ -52,6 +52,8 @@ export interface ValidatedStellarDeployment {
   readonly kind: "deployment";
   readonly func: xdr.HostFunction;
   readonly auth: readonly xdr.SorobanAuthorizationEntry[];
+  /** The only address this exact deployment can create. */
+  readonly contractId: string;
 }
 
 export interface ValidatedStellarUsdcTransfer {
@@ -317,7 +319,16 @@ export function validateStellarDeploymentSubmission(
     );
   }
 
-  return { kind: "deployment", func, auth };
+  return { kind: "deployment", func, auth, contractId: deploymentContractId(preimage) };
+}
+
+/** Derive the address from the signed preimage instead of trusting the browser for it. */
+export function deploymentContractId(preimage: xdr.ContractIdPreimage): string {
+  const id = hash(xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
+    networkId: hash(Buffer.from(Networks.TESTNET)),
+    contractIdPreimage: preimage,
+  })).toXDR());
+  return StrKey.encodeContract(id);
 }
 
 function requireTransferAddress(value: xdr.ScVal, label: string): string {

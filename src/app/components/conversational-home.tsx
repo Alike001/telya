@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useConnectWallet, usePrivy, useWallets } from "@privy-io/react-auth";
-import { History, SquarePen } from "lucide-react";
+import { ChevronDown, History, SquarePen } from "lucide-react";
 
 import { authenticatedFetch } from "../authenticated-fetch";
 import {
@@ -55,7 +55,7 @@ import { clarificationNeed, continueDraft, type ConversationDraft } from "../../
 import type { SmartAccountKit } from "smart-account-kit";
 import { passkeyMessage } from "../account-summary";
 import { goToSignIn, takeDraft } from "../sign-in";
-import { asksForWaitingPayment, displayAmount, isActionable } from "../../domain/pending-payment";
+import { addAmounts, asksForWaitingPayment, displayAmount, isActionable } from "../../domain/pending-payment";
 import { isBareApproval } from "../../domain/reply-guard";
 import { parseLink, parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
 import { readPaymentAmount } from "../../domain/payment-text";
@@ -74,6 +74,7 @@ type HomeProps = {
   readonly onReceive?: () => void;
   readonly onLinkBase?: () => void;
   readonly linkingBase?: boolean;
+  readonly hasAccount?: boolean;
 };
 type MessageExtra = Pick<ChatMessage, "choices" | "link" | "allowance" | "connect">;
 type Waiting = { readonly review: PaymentReview; readonly label: string };
@@ -106,7 +107,7 @@ function UnavailableConversation() {
   );
 }
 
-function AuthenticatedConversation({ username = null, onReceive, onLinkBase, linkingBase = false }: HomeProps) {
+function AuthenticatedConversation({ username = null, onReceive, onLinkBase, linkingBase = false, hasAccount = true }: HomeProps) {
   const { ready: authReady, authenticated, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const { connectWallet } = useConnectWallet();
@@ -129,6 +130,7 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
   // The page is prerendered, so the local hour is only known in the browser.
   const [hour, setHour] = useState<number | null>(null);
   useEffect(() => { setHour(new Date().getHours()); }, []);
+  useEffect(() => { window.dispatchEvent(new CustomEvent("telya:chat-changed", { detail: conversationId })); }, [conversationId]);
   const streamRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<ConversationDraft | null>(null);
   const configRef = useRef<SmartAccountPublicConfig | null>(null);
@@ -266,7 +268,7 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
   async function restoreLastChat(guard: SessionRequestGuard, request: AuthenticatedRequest) {
     const response = await request("/api/conversations?limit=1", { cache: "no-store" });
     const last = response.ok ? parseSavedChats(await response.json())?.[0] : undefined;
-    if (!last || Date.now() - Date.parse(last.updatedAt) > 12 * 60 * 60 * 1_000) return;
+    if (!last) return;
     const saved = await fetchChat(last.id, request);
     if (!saved || !guard.isActive() || busyRef.current || conversationRef.current) return;
     conversationRef.current = last.id;
@@ -298,25 +300,37 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     return true;
   }
 
+  async function openPasskey(
+    config: SmartAccountPublicConfig,
+    guard: SessionRequestGuard,
+    request: AuthenticatedRequest,
+  ): Promise<ConnectedSmartAccount> {
+    let account: ConnectedSmartAccount;
+    try {
+      account = await connectSmartAccount(kitRef.current ?? createBrowserSmartAccountKit(config));
+    } catch (error) {
+      throw new Error(passkeyMessage(error));
+    }
+    if (!await verifyRestoredAccountOwnership(account, request)) {
+      throw new Error("That passkey belongs to a different account. Nothing moved.");
+    }
+    if (guard.isActive()) {
+      setSmartAccount(account);
+      window.dispatchEvent(new Event("telya:passkey-connected"));
+    }
+    return account;
+  }
+
   /** Connect this device's passkey without leaving the conversation. */
   async function connectPasskey() {
     const guard = sessionGuardRef.current;
-    if (!guard?.isActive() || connecting) return;
     const config = configRef.current;
-    if (!config) return;
+    if (!guard?.isActive() || connecting || !config) return;
     setConnecting(true);
     try {
-      const request = await captureOperationRequest(guard);
-      const account = await connectSmartAccount(kitRef.current ?? createBrowserSmartAccountKit(config));
-      const owned = await verifyRestoredAccountOwnership(account, request);
-      if (!guard.isActive()) return;
-      if (owned) {
-        setSmartAccount(account);
-        window.dispatchEvent(new Event("telya:passkey-connected"));
-      }
-      else appendTelya("That passkey belongs to a different account. Choose the one you made here.", undefined, undefined, guard, { link: { label: "Account setup", href: "/onboarding" } });
+      await openPasskey(config, guard, await captureOperationRequest(guard));
     } catch (error) {
-      appendTelya(passkeyMessage(error), undefined, undefined, guard, { link: { label: "Account setup", href: "/onboarding" } });
+      appendTelya(error instanceof Error ? error.message : "The passkey step didn’t finish.", undefined, undefined, guard, { link: { label: "Account setup", href: "/onboarding" } });
     } finally {
       if (guard.isActive()) setConnecting(false);
     }
@@ -487,12 +501,16 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     if (!guard?.isActive()) throw new Error("Authenticated session changed.");
     const request = await captureOperationRequest(guard);
     const config = configRef.current;
-    if (review.sourceNetwork === "stellar" && (!smartAccount || !config)) {
-      throw new Error("Connect and verify the same Stellar passkey account before authorizing.");
+    // Approving is the only step a person should see. If this device has no
+    // passkey session yet, it is opened as part of the same press.
+    let account = smartAccount;
+    if (review.sourceNetwork === "stellar") {
+      if (!config) throw new Error("Stellar isn’t reachable right now. Nothing moved. Please try again.");
+      account ??= await openPasskey(config, guard, request);
     }
     return executeConversationPayment(review, {
       config,
-      smartAccount,
+      smartAccount: account,
       request,
       createKit: createBrowserSmartAccountKit,
       restoreAccount: restoreSmartAccount,
@@ -693,8 +711,8 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     if (!authenticated) goToSignIn();
     else setTalking(true);
   }
-  const actionsRef = useRef({ talk, newChat, send: handleSendMessage, onReceive, refresh: refreshBalances, connect: connectPasskey });
-  actionsRef.current = { talk, newChat, send: handleSendMessage, onReceive, refresh: refreshBalances, connect: connectPasskey };
+  const actionsRef = useRef({ talk, newChat, send: handleSendMessage, onReceive, refresh: refreshBalances, connect: connectPasskey, open: openChat });
+  actionsRef.current = { talk, newChat, send: handleSendMessage, onReceive, refresh: refreshBalances, connect: connectPasskey, open: openChat };
   useEffect(() => {
     const onTalk = () => actionsRef.current.talk();
     const onCleared = () => actionsRef.current.newChat();
@@ -706,9 +724,10 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     };
   }, []);
   useEffect(() => {
-    if (!authReady || !authenticated) return;
+    if (!authReady) return;
     const draft = takeDraft();
     if (draft) prefillPayment(draft);
+    if (!authenticated) return;
     const url = new URL(window.location.href);
     const start = url.searchParams.get("start");
     if (!start) return;
@@ -720,9 +739,18 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
   useEffect(() => {
     const onLinked = () => { void actionsRef.current.refresh(); };
     const onConnect = () => { void actionsRef.current.connect(); };
+    const onNew = () => actionsRef.current.newChat();
+    const onOpen = (event: Event) => {
+      const id = (event as CustomEvent<unknown>).detail;
+      if (typeof id === "string" && UUID.test(id)) void actionsRef.current.open(id);
+    };
+    window.addEventListener("telya:new-chat", onNew);
+    window.addEventListener("telya:open-chat", onOpen);
     window.addEventListener("telya:wallet-linked", onLinked);
     window.addEventListener("telya:connect-passkey", onConnect);
     return () => {
+      window.removeEventListener("telya:new-chat", onNew);
+      window.removeEventListener("telya:open-chat", onOpen);
       window.removeEventListener("telya:wallet-linked", onLinked);
       window.removeEventListener("telya:connect-passkey", onConnect);
     };
@@ -738,13 +766,18 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
   const shown = (balance: VerifiedBalance | undefined) => balance?.amount
     ? preferences.hideBalances ? "••••" : `${displayAmount(balance.amount)} USDC`
     : balancesLoading ? "Checking…" : "Unavailable";
+  // Add exact atomic units, so a total never drifts from what each network holds.
+  const known = [stellarBalance, baseBalance].flatMap((balance) => balance?.amount ? [balance.amount] : []);
+  const total = preferences.hideBalances ? "••••" : known.length === 0
+    ? balancesLoading ? "Checking…" : "Unavailable"
+    : `${addAmounts(known)} USDC`;
   const started = messages.length > 1;
   const baseLinked = balances.some((balance) => balance.network === "base");
   const cardFor = (review: PaymentReview, label: string, onCancel: () => void) => (
     <PaymentReviewCard
       review={review}
       recipientLabel={label}
-      canAuthorize={Boolean(authenticated && (review.sourceNetwork === "base" ? wallets.length > 0 : smartAccount))}
+      canAuthorize={Boolean(authenticated && (review.sourceNetwork !== "base" || wallets.length > 0))}
       onConnect={() => { if (review.sourceNetwork === "base") connectWallet(); else void connectPasskey(); }}
       onConfirm={async () => refreshBalancesAfter(await confirmPayment(review))}
       onRefresh={async (transactionHash) => refreshBalancesAfter(await reconcilePayment(review, transactionHash))}
@@ -752,30 +785,35 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     />
   );
   return (
-    <div className={`talk ${started ? "started" : ""}`}>
+    <div className={`talk ${started || waiting ? "started" : ""}`}>
       <div className="talk-bar">
-        {authenticated ? <dl className="fares" aria-label="Balances">
-          <div data-line="stellar"><dt>Stellar</dt><dd className="tabular">{shown(stellarBalance)}</dd></div>
-          <div data-line="base"><dt>Base</dt><dd className="tabular">{balances.length > 0 && !baseLinked
-            ? <button type="button" className="text-link" disabled={linkingBase} onClick={onLinkBase}>{linkingBase ? "Linking…" : "Link"}</button>
-            : shown(baseBalance)}</dd></div>
-        </dl> : <p className="guest-note">You’re looking around. Sign in to see your money.</p>}
-        {authenticated && !smartAccount && !balancesLoading && <button type="button" className="button quiet" disabled={connecting} onClick={() => { void connectPasskey(); }}>{connecting ? "Connecting…" : "Connect passkey"}</button>}
-        {authenticated && <button type="button" className="icon-button" onClick={() => setHistoryOpen(true)} aria-label="Your chats"><History aria-hidden="true" /></button>}
-        {started && <button type="button" className="icon-button" onClick={newChat} aria-label="New chat"><SquarePen aria-hidden="true" /></button>}
+        {authenticated ? <details className="wallet-menu">
+          <summary aria-label="Balances"><span>Balance</span><strong className="tabular">{total}</strong><ChevronDown aria-hidden="true" /></summary>
+          <dl>
+            <div><dt>Stellar</dt><dd className="tabular">{shown(stellarBalance)}</dd></div>
+            <div><dt>Base</dt><dd className="tabular">{balances.length > 0 && !baseLinked
+              ? <button type="button" className="text-link" disabled={linkingBase} onClick={onLinkBase}>{linkingBase ? "Linking…" : "Link a wallet"}</button>
+              : shown(baseBalance)}</dd></div>
+            {otherStellar && <p>You also own a Stellar account ending {otherStellar.address.slice(-4)}{preferences.hideBalances ? "" : ` with ${displayAmount(otherStellar.amount ?? "0")} USDC`}. It opens only on the web address where you made it.</p>}
+            <button type="button" className="button quiet" onClick={onReceive}>Add test money</button>
+          </dl>
+        </details> : <p className="guest-note">You’re looking around. Sign in to see your money.</p>}
+        {authenticated && <button type="button" className="icon-button chats-button" onClick={() => setHistoryOpen(true)} aria-label="Your chats"><History aria-hidden="true" /></button>}
+        {started && <button type="button" className="icon-button chats-button" onClick={newChat} aria-label="New chat"><SquarePen aria-hidden="true" /></button>}
       </div>
-      {otherStellar && <details className="other-account"><summary>Another Stellar account</summary>You also own the account ending {otherStellar.address.slice(-4)}{preferences.hideBalances ? "" : ` with ${displayAmount(otherStellar.amount ?? "0")} USDC`}. Open it on the web address where its passkey was made.</details>}
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
         {!started && !waiting && (
-          <div className="where-to">
-            <h1>Where to{username ? `, ${username.replaceAll("_", " ").trim()}` : ""}?</h1>
-            <p>Say who and how much. {hour === null ? "" : `${greeting(hour)}.`}</p>
-            <ul>
-              <li><button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send money to someone</button></li>
-              <li><button type="button" onClick={() => { void handleSendMessage("Where is my money?", "text"); }}>Where is my money?</button></li>
-              <li><button type="button" onClick={() => { void handleSendMessage("What can you do?", "text"); }}>What can you do?</button></li>
-              <li><button type="button" onClick={onReceive}>Get test USDC</button></li>
-            </ul>
+          <div className="welcome">
+            <h1>{username ? `Hi ${username.replaceAll("_", " ").trim()}, who` : "Who"} are you paying?</h1>
+            {authenticated && !hasAccount
+              ? <><p>One thing first: secure your account with your fingerprint, face or PIN. It takes a few seconds.</p>
+                  <a className="button big" href="/onboarding">Finish setting up</a></>
+              : <div className="starters">
+                  <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send money</button>
+                  <button type="button" onClick={() => { void handleSendMessage("Where is my money?", "text"); }}>Where is my money?</button>
+                  <button type="button" onClick={onReceive}>Add test money</button>
+                  <button type="button" onClick={() => { void handleSendMessage("What can you do?", "text"); }}>What can you do?</button>
+                </div>}
           </div>
         )}
         {(started ? messages : []).map((message, index) => index === 0 && message.id === conversationWelcome.id ? null : (
