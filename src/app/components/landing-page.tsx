@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight, AudioLines, Fingerprint } from "lucide-react";
+import Image from "next/image";
+import { ArrowUpRight, AudioLines, Check, Fingerprint } from "lucide-react";
 
 import { HeroAsk } from "./hero-ask";
 import { Journey } from "./journey";
@@ -28,23 +29,23 @@ export const VERIFIED_EVIDENCE = [
     ] },
 ] as const;
 
-/** Drawn from the app's own parts, and labelled so it is never mistaken for a payment. */
-function ProductWindow() {
+/** One payment, told with people. Labelled so it is never mistaken for a real one. */
+function Story() {
   return (
-    <figure className="window" aria-label="Illustration of a payment in Telya">
-      <div className="window-bar"><Logo /><span>Chat</span><span>Activity</span><span>Agent Pass</span><span>People</span><i>A</i></div>
-      <div className="window-body">
-        <p className="window-you">Send 25 USDC to Ada for the logo</p>
-        <p className="window-telya">Found Ada. She receives on Stellar, and your money is on Base, so this goes through Circle.</p>
-        <div className="window-card">
-          <span className="avatar" aria-hidden="true">A</span>
-          <p className="review-amount">25 USDC</p><p>to <strong>@ada</strong> on Stellar</p>
-          <dl><div><dt>Ada gets</dt><dd>25 USDC</dd></div><div><dt>Circle fee</dt><dd>Free</dd></div></dl>
-          <span className="window-approve"><Fingerprint aria-hidden="true" />Approve</span>
-        </div>
-        <div className="window-input"><span>Message Telya</span><i><AudioLines aria-hidden="true" /></i><b><ArrowUp aria-hidden="true" /></b></div>
+    <figure className="story" aria-label="Illustration: Ada asks Telya to send money to Kola, approves it, and Kola receives it">
+      <div className="story-person">
+        <Image src="/people/sender.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 46vw, 400px" />
+        <p className="story-chip say"><AudioLines aria-hidden="true" />“Send 25 dollars to Kola”</p>
+        <p className="story-chip touch"><Fingerprint aria-hidden="true" />Approved</p>
+        <span className="story-name">Ada</span>
       </div>
-      <figcaption>Illustration. Not a live payment.</figcaption>
+      <div className="story-path" aria-hidden="true"><i /><b>$25</b></div>
+      <div className="story-person">
+        <Image src="/people/receiver.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 46vw, 400px" />
+        <p className="story-chip got"><span><Check aria-hidden="true" /></span><span><strong>25 USDC</strong>from @ada</span></p>
+        <span className="story-name">Kola</span>
+      </div>
+      <figcaption>Illustration. Not a live payment. Photos from Pexels.</figcaption>
     </figure>
   );
 }
@@ -64,7 +65,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <HeroAsk />
           {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
         </section>
-        <ProductWindow />
+        <Story />
 
         <section className="how" id="how">
           <h2>You say it. You approve it.<br />It gets there.</h2>
@@ -104,7 +105,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <ul>{VERIFIED_EVIDENCE.map((item) => (
             <li key={item.what}><span>{item.what}</span><strong>{item.amount}</strong>
               <span>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</span></li>))}</ul>
-          <p className="proof-note">Working today: Stellar to Stellar, and Base to Stellar. Base to Base is built and awaiting its first live payment. Not available yet: Stellar to Base.</p>
+          <p className="proof-note">Proven: Stellar to Stellar, in seconds, and Base to Stellar, which waits about 20 minutes for Base. Base to Base has moved test money and is awaiting its first verified completion. Not available yet: Stellar to Base.</p>
         </section>
 
         <section className="closing">

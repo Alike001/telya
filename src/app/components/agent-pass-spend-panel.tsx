@@ -38,7 +38,7 @@ export function AgentPassSpendPanel({
   readonly onStatusChanged: () => Promise<void>;
 }) {
   const [recipientInput, setRecipientInput] = useState("");
-  const [amount, setAmount] = useState("1.00");
+  const [amount, setAmount] = useState("0.1");
   const [review, setReview] = useState<PaymentReview | null>(null);
   const [execution, setExecution] = useState<PaymentExecutionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -156,8 +156,7 @@ export function AgentPassSpendPanel({
       <div className="security-guarantee-box" role="status">
         <Bot className="mini-shield" />
         <p>
-          <strong>Agent key unavailable in this browser session.</strong> The private key is never
-          persisted. A newly created pass can demonstrate bounded spending until this page is refreshed.
+          <strong>This tab no longer holds the agent’s key.</strong> It is never stored, so refreshing the page removes it. End this pass and create a new one to spend again.
         </p>
       </div>
     );
@@ -166,25 +165,25 @@ export function AgentPassSpendPanel({
   return (
     <div className="spending-metric-box" aria-label="Agent Pass payment">
       <div className="metric-labels">
-        <span className="metric-label">Run a bounded agent payment</span>
-        <span className="proof-text">Direct Stellar USDC only</span>
+        <span className="metric-label">Pay as the agent</span>
+        <span className="proof-text">No passkey needed</span>
       </div>
 
       <form onSubmit={prepare} className="create-pass-form">
         <div className="form-field">
-          <label htmlFor="agentRecipient">Verified recipient username or Stellar address</label>
+          <label htmlFor="agentRecipient">Who to pay</label>
           <input
             id="agentRecipient"
             type="text"
             value={recipientInput}
             onChange={(event) => { setRecipientInput(event.target.value); resetReview(); }}
-            placeholder="@recipient"
+            placeholder="@username or Stellar address"
             autoComplete="off"
             required
           />
         </div>
         <div className="form-field">
-          <label htmlFor="agentAmount">Amount (USDC)</label>
+          <label htmlFor="agentAmount">Amount in USDC</label>
           <input
             id="agentAmount"
             type="number"
@@ -198,8 +197,8 @@ export function AgentPassSpendPanel({
         {!review && (
           <button type="submit" className="cta-button primary" disabled={phase !== "idle"}>
             {phase === "reviewing"
-              ? <><Loader2 className="btn-icon spinner" /> Verifying payment…</>
-              : <>Review exact agent payment</>}
+              ? <><Loader2 className="btn-icon spinner" /> Checking…</>
+              : <>Review</>}
           </button>
         )}
       </form>
@@ -211,14 +210,14 @@ export function AgentPassSpendPanel({
             <strong>{review.expectedRecipientAmount} USDC</strong>
           </div>
           <div className="detail-row">
-            <span className="detail-label">Verified destination</span>
+            <span className="detail-label">Address</span>
             <code className="monospace-sm" title={review.recipientAddress}>
               {review.recipientAddress.slice(0, 8)}…{review.recipientAddress.slice(-6)}
             </code>
           </div>
           <div className="detail-row">
             <span className="detail-label">Route</span>
-            <span className="detail-value">Stellar Direct USDC</span>
+            <span className="detail-value">Direct on Stellar</span>
           </div>
           {review.fees.map((fee, index) => (
             <div className="detail-row" key={`${fee.kind}:${fee.label}:${index}`}>
@@ -237,7 +236,7 @@ export function AgentPassSpendPanel({
           >
             {phase === "submitting"
               ? <><Loader2 className="btn-icon spinner" /> Agent authorizing…</>
-              : <><Bot className="btn-icon" /> Run with Agent Pass</>}
+              : <><Bot className="btn-icon" /> Pay with the pass</>}
           </button>
         </div>
       )}

@@ -89,7 +89,7 @@ describe("Agent Pass payment orchestration", () => {
     })).resolves.toEqual({
       status: "pending",
       transactionHash: hash,
-      message: "Stellar submission is recorded, but final recipient and amount verification is still pending.",
+      message: "Sent on Stellar. I’m checking that the right person got the right amount.",
     });
     expect(submitTransfer).toHaveBeenCalledWith({
       kit,

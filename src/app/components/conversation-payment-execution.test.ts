@@ -167,7 +167,7 @@ describe("conversation payment execution", () => {
     })).resolves.toEqual({
       status: "pending",
       transactionHash: baseHash,
-      message: "The Base USDC transfer is recorded. Finality and exact recipient verification are still pending.",
+      message: "Sent to Base. I’m waiting for it to appear.",
     });
     expect(submitBaseTransfer).toHaveBeenCalledWith({
       provider,
@@ -238,7 +238,7 @@ describe("conversation payment execution", () => {
     })).resolves.toEqual({
       status: "pending",
       transactionHash: baseHash,
-      message: "The Base burn is recorded. Base finality, Circle attestation, Stellar settlement, and recipient verification are still pending.",
+      message: "It left Base. Circle waits for Base to make it permanent, which takes about 20 minutes, then delivers it on Stellar.",
     });
     expect(submitBaseCctpBurn).toHaveBeenCalledWith({
       provider,
@@ -629,7 +629,7 @@ describe("conversation payment execution", () => {
     })).resolves.toEqual({
       status: "pending",
       transactionHash: txHash,
-      message: "Stellar submission is recorded, but final recipient and amount verification is still pending.",
+      message: "Sent on Stellar. I’m checking that the right person got the right amount.",
     });
     expect(submitTransfer).toHaveBeenCalledTimes(1);
     expect(request.mock.calls.map(([url]) => url)).toEqual([

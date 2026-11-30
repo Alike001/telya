@@ -356,13 +356,13 @@ export function parseStellarCctpConfig(value: unknown): StellarCctpConfig | null
 }
 
 export function parseReconciliation(value: unknown):
-  | { readonly status: "pending" | "completed"; readonly transactionHash: string }
+  | { readonly status: "pending" | "completed"; readonly transactionHash: string; readonly included?: boolean }
   | { readonly status: "failed"; readonly transactionHash: string; readonly reason: string }
   | null {
   const payload = record(value);
   if (!transactionHash(payload?.transactionHash)) return null;
   if (payload.status === "pending" || payload.status === "completed") {
-    return { status: payload.status, transactionHash: payload.transactionHash };
+    return { status: payload.status, transactionHash: payload.transactionHash, ...(payload.included === true ? { included: true } : {}) };
   }
   if (payload.status === "failed" && typeof payload.reason === "string") {
     return { status: "failed", transactionHash: payload.transactionHash, reason: payload.reason };

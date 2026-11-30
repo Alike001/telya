@@ -35,6 +35,7 @@ export function PaymentReviewCard({
 }) {
   const [phase, setPhase] = useState<"idle" | "authorizing" | "refreshing" | "error">("idle");
   const [execution, setExecution] = useState<PaymentExecutionResult | null>(null);
+  const [folded, setFolded] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const actionGuard = useRef<Promise<PaymentExecutionResult> | null>(null);
   const operationInFlight = useRef(false);
@@ -43,7 +44,7 @@ export function PaymentReviewCard({
     : review.routeId === "stellar_to_base"
       ? "Circle CCTP Standard · Stellar to Base"
     : review.routeId === "base_to_stellar"
-      ? "Circle CCTP, Base to Stellar"
+      ? "Base to Stellar, by Circle"
     : review.routeId === "base_to_base"
       ? "Direct on Base"
     : review.routeId.replaceAll("_", " ");
@@ -51,6 +52,9 @@ export function PaymentReviewCard({
   const completedExplorer = review.destinationNetwork === "base"
     ? `https://sepolia.basescan.org/tx/${execution?.transactionHash ?? ""}`
     : `https://stellar.expert/explorer/testnet/tx/${execution?.transactionHash ?? ""}`;
+
+  const shortName = recipientLabel.length > 24 ? `${recipientLabel.slice(0, 8)}…${recipientLabel.slice(-6)}` : recipientLabel;
+  const journeyStatus = execution?.status === "completed" ? "completed" : execution?.status === "failed" ? "failed" : "submitted";
 
   async function confirm() {
     if (operationInFlight.current) return;
@@ -99,18 +103,27 @@ export function PaymentReviewCard({
     refresh,
   );
 
+  if (folded && execution) {
+    return (
+      <div className="peek">
+        <p><strong className="tabular">{displayAmount(review.expectedRecipientAmount)} USDC</strong> to {shortName}</p>
+        <Journey source={review.sourceNetwork} destination={review.destinationNetwork} status={journeyStatus} compact />
+        <button type="button" className="text-link" onClick={() => setFolded(false)}>Show</button>
+      </div>
+    );
+  }
   return (
     <div className="payment-review-card" role="region" aria-label="Payment review">
       <div className="review-summary">
         <span className="avatar big" aria-hidden="true">{recipientLabel.replace(/^@|^0x/, "").slice(0, 1).toUpperCase()}</span>
         <p className="review-amount tabular">{displayAmount(review.expectedRecipientAmount)} USDC</p>
         <p className="review-to">
-          to <strong>{recipientLabel.length > 24 ? `${recipientLabel.slice(0, 8)}…${recipientLabel.slice(-6)}` : recipientLabel}</strong>
+          to <strong>{shortName}</strong>
           {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
         </p>
       </div>
       {execution && <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
-        status={execution.status === "completed" ? "completed" : execution.status === "failed" ? "failed" : "submitted"} />}
+        status={journeyStatus} />}
       <div className="breakdown-table">
         <div className="breakdown-row">
           <span className="breakdown-label">Route</span>
@@ -144,7 +157,7 @@ export function PaymentReviewCard({
       {execution?.status === "pending" && (
         <div className="review-progress" role="status">
           <Loader2 className="spinner" aria-hidden="true" />
-          <span>{execution.message} This updates by itself. Do not send it again.</span>
+          <span>{execution.message} You can leave this page. Don’t send it again.</span>
         </div>
       )}
       {execution?.status === "unverified" && (
@@ -214,7 +227,7 @@ export function PaymentReviewCard({
             {phase === "refreshing" ? "Checking…" : "Check now"}
           </button>
         )}
-        <button type="button" className="cancel-btn" onClick={onCancel} disabled={phase === "authorizing"}>
+        <button type="button" className="cancel-btn" onClick={() => { if (execution) setFolded(true); else onCancel(); }} disabled={phase === "authorizing"}>
           <X className="btn-icon" /> {execution ? "Hide" : "Cancel"}
         </button>
       </div>

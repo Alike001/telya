@@ -51,13 +51,16 @@ async function balanceReply(user: User): Promise<ChatReply> {
   } catch {
     return { text: "I can't read your balances right now, so I won't guess. Please try again in a moment." };
   }
-  const lines = wallets.map((wallet) => {
+  // Newest first. An older Stellar account is named separately so it never looks spendable here.
+  const main = wallets.filter((wallet, index) => wallets.findIndex((item) => item.network === wallet.network) === index);
+  const others = wallets.filter((wallet) => !main.includes(wallet) && Number(balances[wallet.id] ?? 0) > 0);
+  const lines = main.map((wallet) => {
     const value = balances[wallet.id];
     const place = wallet.network === "stellar" ? "Stellar" : "Base";
-    const which = wallets.filter((item) => item.network === wallet.network).length > 1 ? ` account ending ${wallet.address.slice(-4)}` : "";
-    return value == null ? `${place}${which} is unavailable` : `${amount(value)} USDC on ${place}${which}`;
+    return value == null ? `${place} is unavailable` : `${amount(value)} USDC on ${place}`;
   });
-  return { text: `You have ${lines.join(", and ")}.` };
+  const extra = others.map((wallet) => ` Another ${wallet.network === "stellar" ? "Stellar" : "Base"} account of yours, ending ${wallet.address.slice(-4)}, has ${amount(balances[wallet.id])} USDC.`);
+  return { text: `You have ${lines.join(" and ")}.${extra.join("")}` };
 }
 
 async function activityReply(user: User): Promise<ChatReply> {
@@ -96,7 +99,7 @@ export async function composeReply(
     case "agent_pass_check":
       return { text: "An Agent Pass gives an agent a limited USDC allowance that ends by itself and that you can revoke. Your pass and what it has spent are in Agent Pass.", link: { label: "Open Agent Pass", href: "#agent-pass" } };
     case "ramp_check":
-      return { text: "MoneyGram isn't available yet because Telya is waiting for partner access. For test money, open Receive." };
+      return { text: "Cash in and out isn't available yet. For test money, press Add test money under your balance." };
     case "judge_check":
       return { text: "The judge walkthrough takes about five minutes and links every claim to its proof.", link: { label: "Open walkthrough", href: "/docs/judge-walkthrough" } };
     case "clarification":

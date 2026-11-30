@@ -57,7 +57,7 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
     async function converse() {
       if (!greeted.current) {
         greeted.current = true;
-        if (readPreferences().speakFirst) await say(`Hi${name ? ` ${name.replaceAll("_", " ").trim()}` : ""}. Who would you like to pay?`);
+        if (readPreferences().speakFirst) await say(`Hi${name ? ` ${name.replaceAll("_", " ").trim()}` : ""}. How can I help?`);
       }
       let quiet = 0;
       while (active) {
@@ -105,8 +105,7 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
   }, [muted, name]);
 
   return (
-    <dialog ref={dialogRef} className="voice" aria-label="Talk to Telya" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <VoiceAura phase={phase} level={levelRef} />
+    <dialog ref={dialogRef} className="voice" aria-label="Talk to Telya" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <div className="voice-body">
         <p className="voice-state" data-phase={phase} role="status">{LABEL[phase]}</p>
         {problem
@@ -118,6 +117,7 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
             </>}
       </div>
       <div className="voice-controls">
+        <VoiceAura phase={phase} level={levelRef} />
         <button type="button" onClick={onClose} aria-label="Type instead"><Keyboard aria-hidden="true" /></button>
         <button type="button" onClick={() => { setProblem(""); setMuted((value) => phase === "error" ? value : !value); if (phase === "error") { setMuted(true); setTimeout(() => setMuted(false), 50); } }}
           aria-label={muted || phase === "error" ? "Turn microphone on" : "Turn microphone off"} aria-pressed={muted}>

@@ -69,32 +69,32 @@ interface StageBlueprint {
 const STELLAR_TO_STELLAR_STAGES: readonly StageBlueprint[] = [
   {
     stage: "authorized",
-    title: "Passkey Authorization",
-    description: "Device passkey signature validated for the exact payment.",
+    title: "Approved by you",
+    description: "Your passkey approved this exact payment.",
     network: "stellar",
   },
   {
     stage: "submitted",
-    title: "Submitted to Stellar",
-    description: "Fee-sponsored transaction submitted to Stellar Testnet relayer.",
+    title: "Sent on Stellar",
+    description: "Telya covered the network fee.",
     network: "stellar",
   },
   {
     stage: "destination_confirmed",
-    title: "Stellar Finality Confirmed",
-    description: "Transaction closed and ledger sequence finalized.",
+    title: "Permanent on Stellar",
+    description: "Stellar usually takes about five seconds.",
     network: "stellar",
   },
   {
     stage: "recipient_verified",
-    title: "Recipient & Amount Verified",
-    description: "Finalized transfer evidence matches the exact recipient and amount.",
+    title: "Checked",
+    description: "The right person, the exact amount.",
     network: "stellar",
   },
   {
     stage: "completed",
     title: "Delivered",
-    description: "Digital dollars safely transferred into recipient smart account.",
+    description: "It is theirs.",
     network: "stellar",
   },
 ];
@@ -102,32 +102,32 @@ const STELLAR_TO_STELLAR_STAGES: readonly StageBlueprint[] = [
 const BASE_TO_BASE_STAGES: readonly StageBlueprint[] = [
   {
     stage: "authorized",
-    title: "Wallet Authorization",
-    description: "Base transaction signature confirmed.",
+    title: "Approved by you",
+    description: "Your wallet approved this exact payment.",
     network: "base",
   },
   {
     stage: "submitted",
-    title: "Submitted to Base",
-    description: "USDC transfer broadcasted to Base Sepolia mempool.",
+    title: "Sent on Base",
+    description: "Usually in their wallet within seconds.",
     network: "base",
   },
   {
     stage: "destination_confirmed",
-    title: "Base Block Finality",
-    description: "Transaction receipt confirmed in Base Sepolia block.",
+    title: "Permanent on Base",
+    description: "Base takes about 20 minutes to make a payment permanent.",
     network: "base",
   },
   {
     stage: "recipient_verified",
-    title: "Recipient & Amount Verified",
-    description: "Finalized transfer evidence matches the exact recipient and amount.",
+    title: "Checked",
+    description: "The right person, the exact amount.",
     network: "base",
   },
   {
     stage: "completed",
     title: "Delivered",
-    description: "Funds settled in recipient Base address.",
+    description: "It is theirs.",
     network: "base",
   },
 ];
@@ -135,50 +135,50 @@ const BASE_TO_BASE_STAGES: readonly StageBlueprint[] = [
 const BASE_TO_STELLAR_CCTP_STAGES: readonly StageBlueprint[] = [
   {
     stage: "authorized",
-    title: "Base Authorization",
-    description: "Passkey/Wallet approval for cross-chain burn on Base.",
+    title: "Approved by you",
+    description: "Your wallet approved this exact payment.",
     network: "base",
   },
   {
     stage: "submitted",
-    title: "Burn Submitted on Base",
-    description: "Circle TokenMessenger.depositForBurn broadcasted on Base Sepolia.",
+    title: "Left your Base wallet",
+    description: "Handed to Circle to carry across.",
     network: "base",
   },
   {
     stage: "source_confirmed",
-    title: "Base Source Confirmed",
-    description: "Burn transaction finalized in Base Sepolia block.",
+    title: "Permanent on Base",
+    description: "Base takes about 20 minutes to make this permanent.",
     network: "base",
   },
   {
     stage: "awaiting_attestation",
-    title: "Circle CCTP Attestation",
-    description: "Waiting for Circle Iris cryptographic attestation signature.",
+    title: "Confirmed by Circle",
+    description: "Circle confirms the money left Base.",
     network: null,
   },
   {
     stage: "destination_submitted",
-    title: "Mint Submitted to Stellar",
-    description: "ReceiveMessage transaction sent to Stellar Soroban contract.",
+    title: "Arriving on Stellar",
+    description: "Circle’s confirmation is being delivered.",
     network: "stellar",
   },
   {
     stage: "destination_confirmed",
-    title: "Stellar Finality Confirmed",
-    description: "Stellar Testnet ledger sealed with minted native USDC.",
+    title: "Permanent on Stellar",
+    description: "The money is on Stellar.",
     network: "stellar",
   },
   {
     stage: "recipient_verified",
-    title: "Destination Recipient Verified",
-    description: "Verified recipient address and amount on Stellar Testnet.",
+    title: "Checked",
+    description: "The right person, the exact amount.",
     network: "stellar",
   },
   {
     stage: "completed",
     title: "Delivered",
-    description: "Native Stellar USDC successfully credited to recipient account.",
+    description: "It is theirs.",
     network: "stellar",
   },
 ];
@@ -186,8 +186,8 @@ const BASE_TO_STELLAR_CCTP_STAGES: readonly StageBlueprint[] = [
 const STELLAR_TO_BASE_CCTP_STAGES: readonly StageBlueprint[] = [
   {
     stage: "authorized",
-    title: "Passkey Authorization",
-    description: "Passkey signature approving CCTP burn on Stellar Testnet.",
+    title: "Approved by you",
+    description: "Your passkey approved this exact payment.",
     network: "stellar",
   },
   {
@@ -204,7 +204,7 @@ const STELLAR_TO_BASE_CCTP_STAGES: readonly StageBlueprint[] = [
   },
   {
     stage: "awaiting_attestation",
-    title: "Circle CCTP Attestation",
+    title: "Confirmed by Circle",
     description: "Circle Iris signing attestation for minted Base tokens.",
     network: null,
   },
@@ -216,23 +216,28 @@ const STELLAR_TO_BASE_CCTP_STAGES: readonly StageBlueprint[] = [
   },
   {
     stage: "destination_confirmed",
-    title: "Base Block Finality",
-    description: "Base Sepolia block sealed and confirmed.",
+    title: "Permanent on Base",
+    description: "Base takes about 20 minutes to make a payment permanent.",
     network: "base",
   },
   {
     stage: "recipient_verified",
-    title: "Destination Recipient Verified",
-    description: "Verified exact USDC credit to recipient address.",
+    title: "Checked",
+    description: "The right person, the exact amount.",
     network: "base",
   },
   {
     stage: "completed",
     title: "Delivered",
-    description: "Native Base USDC successfully settled.",
+    description: "It is theirs.",
     network: "base",
   },
 ];
+
+/** Base takes about 20 minutes to finalize, so silence is normal until well after that. */
+function usualWaitMs(route: PaymentRoute["id"]): number {
+  return route === "stellar_to_stellar" ? 90_000 : 35 * 60_000;
+}
 
 /** Return the appropriate explorer URL for a given network and transaction hash. */
 export function getExplorerUrl(network: Network, txHash: string): string {
@@ -402,7 +407,7 @@ export function computePaymentTimeline(
     "submitted", "source_confirmed", "awaiting_attestation", "destination_submitted",
     "destination_confirmed", "recipient_verified",
   ].includes(payment.status);
-  if (waitingOnNetwork && !isCompleted && !isFailed && nowMs - lastProgressMs > 90_000) {
+  if (waitingOnNetwork && !isCompleted && !isFailed && nowMs - lastProgressMs > usualWaitMs(payment.route.id)) {
     isStalled = true;
   }
 
