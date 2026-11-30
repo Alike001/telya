@@ -3,6 +3,22 @@ export function displayAmount(value: string): string {
   return value.includes(".") ? value.replace(/0+$/, "").replace(/\.$/, "") : value;
 }
 
+/** Exact decimal addition at seven places, the finest either network uses. */
+export function addAmounts(amounts: readonly string[]): string {
+  const units = amounts.reduce((sum, amount) => {
+    const [whole = "0", fraction = ""] = amount.split(".");
+    return sum + BigInt(whole) * 10_000_000n + BigInt(fraction.slice(0, 7).padEnd(7, "0"));
+  }, 0n);
+  return displayAmount(`${units / 10_000_000n}.${(units % 10_000_000n).toString().padStart(7, "0")}`);
+}
+
+/** A tiny gas estimate should read as tiny. It stays an estimate, and is never rounded to zero. */
+export function displayFee(amount: string, asset: string): string {
+  const value = Number(amount);
+  if (asset !== "ETH" || !(value > 0) || value >= 0.0001) return `${displayAmount(amount)} ${asset}`;
+  return "Under 0.0001 ETH";
+}
+
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 /** A review the person can still act on. The server re-checks everything on approval. */

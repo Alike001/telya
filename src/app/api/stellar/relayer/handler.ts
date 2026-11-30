@@ -39,6 +39,7 @@ import {
   AuthenticationUnavailableError,
   authenticateRequest,
 } from "../../../../../server/auth/privy";
+import { bindDeployedStellarWallet } from "../../../../../server/wallets/deployed.ts";
 import { rpc } from "@stellar/stellar-sdk";
 
 function errorResponse(error: unknown): Response {
@@ -283,6 +284,16 @@ export async function handleStellarRelayerRequest(
       await recordStellarAgentPassAuthorization(identity.requestHash, validated);
     }
     const result = await submitStellarRelayerTransaction(validated);
+    if (validated.kind === "deployment" && deploymentContext) {
+      // The one-use handoff proves who deployed this exact address, so a second
+      // passkey prompt is not needed to link it. If saving fails the account is
+      // still theirs, and the app falls back to asking for that proof.
+      try {
+        await bindDeployedStellarWallet(deploymentContext.userId, validated.contractId);
+      } catch {
+        // The deployment itself succeeded and must be reported as such.
+      }
+    }
     submittedOperation = {
       transactionHash: result.hash,
       ledger: result.ledger,

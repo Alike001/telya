@@ -204,6 +204,8 @@ export function createBrowserSmartAccountKit(
     acceptedWasmHashes: [config.accountWasmHash],
     acceptedBirthWasmHashes: [config.accountWasmHash],
     rpName: TelyaSmartAccount.appName,
+    // Match the sign-in lifetime, so people are not asked to reconnect in between.
+    sessionExpiryMs: 30 * 24 * 60 * 60 * 1_000,
     storage: new IndexedDBStorage(TelyaSmartAccount.storageName),
   });
 }

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rpc } from "@stellar/stellar-sdk";
 
+const bindDeployed = vi.hoisted(() => vi.fn(async (_user: string, _account: string) => undefined));
+vi.mock("../../../../../server/wallets/deployed.ts", () => ({ bindDeployedStellarWallet: bindDeployed }));
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
@@ -259,7 +261,7 @@ describe("authenticated smart-account deployment relayer boundary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.parse.mockReturnValue({ func: "signed-deployment", auth: ["passkey"] });
-    mocks.validate.mockReturnValue({ kind: "deployment" });
+    mocks.validate.mockReturnValue({ kind: "deployment", contractId: "CDEPLOYED" });
     mocks.identity.mockReturnValue({ requestHash: "request-hash", clientKeyHash: "client-key-hash" });
     mocks.reserve.mockResolvedValue({ decision: "reserved" });
     mocks.submit.mockResolvedValue({ hash: TRANSACTION_HASH, ledger: 123, returnValue: null });
@@ -286,6 +288,26 @@ describe("authenticated smart-account deployment relayer boundary", () => {
       status: "succeeded",
       transactionHash: TRANSACTION_HASH,
     });
+    expect(bindDeployed).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111", "CDEPLOYED");
+  });
+
+  it("reports a successful deployment even if linking must be retried", async () => {
+    bindDeployed.mockRejectedValueOnce(new Error("db"));
+    const response = await handleStellarRelayerRequest(new Request(
+      "https://telya.test/api/stellar/relayer/deployment",
+      { method: "POST", body: JSON.stringify({ func: "signed", auth: ["passkey"] }) },
+    ), { deployment: { userId: "11111111-1111-4111-8111-111111111111" } });
+    await expect(response.json()).resolves.toMatchObject({ success: true, hash: TRANSACTION_HASH });
+  });
+
+  it("links nothing when the deployment fails", async () => {
+    mocks.submit.mockRejectedValueOnce(new Error("network"));
+    const response = await handleStellarRelayerRequest(new Request(
+      "https://telya.test/api/stellar/relayer/deployment",
+      { method: "POST", body: JSON.stringify({ func: "signed", auth: ["passkey"] }) },
+    ), { deployment: { userId: "11111111-1111-4111-8111-111111111111" } });
+    expect(response.status).toBe(503);
+    expect(bindDeployed).not.toHaveBeenCalled();
   });
 });
 
