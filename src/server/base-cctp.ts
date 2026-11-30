@@ -681,7 +681,7 @@ export async function reconcileBaseDirectPayment(input: {
   readonly paymentId: string;
   readonly transactionHash: string;
   readonly rpc: BaseRpc;
-}): Promise<{ readonly status: "pending" | "completed"; readonly transactionHash: string }> {
+}): Promise<{ readonly status: "pending" | "completed"; readonly transactionHash: string; readonly included?: boolean }> {
   const paymentId = requirePaymentId(input.paymentId);
   const { sql, payment } = await getPaymentOperation(paymentId, ["base_to_base"]);
   if (payment.status === "completed") {
@@ -741,7 +741,9 @@ export async function reconcileBaseDirectPayment(input: {
     expectedRecipient: payment.recipient_address,
     expectedAmount: String(payment.expected_amount),
   });
-  if (verification.status === "pending") return { status: "pending", transactionHash: hash };
+  if (verification.status === "pending") {
+    return { status: "pending", transactionHash: hash, ...(verification.included ? { included: true } : {}) };
+  }
   if (verification.status !== "verified") {
     await recordBaseDirectVerificationFailure({
       paymentId,

@@ -163,6 +163,7 @@ async function blockUnsafeReapproval(
       recipient: payment.route_id === "base_to_base" ? String(payment.recipient_address) : null,
       amount: unitsToDecimal(decimalToUnits(amount, 6), 6),
       authorizedAt: at,
+      ...(Number.isFinite(Date.parse(String(payment.updated_at))) ? { lastAuthorizedAt: Date.parse(String(payment.updated_at)) } : {}),
     });
   } catch {
     return jsonResponse({ error: "base_chain_unavailable", message: RESUME_MESSAGES.unavailable }, 503);

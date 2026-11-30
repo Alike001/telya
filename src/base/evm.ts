@@ -13,6 +13,11 @@ export const BASE_SEPOLIA_MESSAGE_TRANSMITTER =
 
 const TRANSFER_TOPIC =
   "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+// A MetaMask smart account may send through MetaMask's relay. The relay submits
+// the transaction, and the Delegation Manager records whose authority it used.
+export const METAMASK_DELEGATION_MANAGER = "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3";
+export const REDEEMED_DELEGATION_TOPIC =
+  "0x40dadaa36c6c2e3d7317e24757451ffb2d603d875f0ad5e92c5dd156573b1873";
 const MESSAGE_SENT_TOPIC =
   "0x8c5261668696ce22758910d05bab8f186d6eb247ceac2af2e82c7dc17669b036";
 const ERC20_TRANSFER_SELECTOR = "0xa9059cbb";
@@ -554,7 +559,20 @@ export async function isBaseTransactionFinalized(
   return BigInt(receipt.blockNumber) <= BigInt(finalized.number);
 }
 
+/** The wallet itself authorized this call, but a relay submitted it. */
+function redeemedByWallet(receipt: BaseTransactionReceipt, transaction: BaseTransaction, wallet: string): boolean {
+  const manager = METAMASK_DELEGATION_MANAGER.toLowerCase();
+  if (transaction.to?.toLowerCase() !== manager) return false;
+  const redemptions = receipt.logs.filter((log) => log.address.toLowerCase() === manager &&
+    log.topics[0]?.toLowerCase() === REDEEMED_DELEGATION_TOPIC);
+  return redemptions.length === 1 && redemptions[0]!.topics.length === 3 &&
+    redemptions[0]!.topics[1]!.toLowerCase() === `0x${addressWord(wallet)}` &&
+    redemptions[0]!.topics[2]!.toLowerCase() === `0x${addressWord(transaction.from)}`;
+}
+
 export interface BaseUsdcTransferVerification {
+  /** Mined with the exact recipient and amount, but Base can still reorder it. */
+  readonly included?: boolean;
   readonly status: "pending" | "failed" | "mismatch" | "verified";
   readonly transactionHash: string;
   readonly recipient?: string;
@@ -577,9 +595,7 @@ export async function verifyBaseUsdcTransfer(input: {
   const receipt = await getBaseTransactionReceipt(input.rpc, txHash);
   if (!receipt) return { status: "pending", transactionHash: txHash };
   if (receipt.status !== "0x1") return { status: "failed", transactionHash: txHash };
-  if (!(await isBaseTransactionFinalized(input.rpc, receipt))) {
-    return { status: "pending", transactionHash: txHash };
-  }
+  const finalized = await isBaseTransactionFinalized(input.rpc, receipt);
   const transaction = await input.rpc.request<BaseTransaction | null>(
     "eth_getTransactionByHash",
     [txHash],
@@ -587,13 +603,26 @@ export async function verifyBaseUsdcTransfer(input: {
   if (!transaction || transaction.hash.toLowerCase() !== txHash) {
     return { status: "pending", transactionHash: txHash };
   }
+  const evidence = matchBaseUsdcTransfer(input, receipt, transaction, txHash);
+  if (finalized) return evidence;
+  // Nothing is judged, good or bad, until the block is final.
+  return { status: "pending", transactionHash: txHash, ...(evidence.status === "verified" ? { included: true } : {}) };
+}
+
+function matchBaseUsdcTransfer(
+  input: Parameters<typeof verifyBaseUsdcTransfer>[0],
+  receipt: BaseTransactionReceipt,
+  transaction: BaseTransaction,
+  txHash: string,
+): BaseUsdcTransferVerification {
   const expectedSender = requireEvmAddress(input.expectedSender, "sender");
   const transactionSender = requireEvmAddress(transaction.from, "transaction sender");
   const expectedTransactionSender = input.expectedTransactionSender ??
     (expectedSender === `0x${"0".repeat(40)}` ? undefined : expectedSender);
   if (transactionSender === `0x${"0".repeat(40)}` ||
       (expectedTransactionSender !== undefined &&
-        transactionSender !== requireEvmAddress(expectedTransactionSender, "expected transaction sender"))) {
+        transactionSender !== requireEvmAddress(expectedTransactionSender, "expected transaction sender") &&
+        !redeemedByWallet(receipt, transaction, requireEvmAddress(expectedTransactionSender, "expected transaction sender")))) {
     return {
       status: "mismatch",
       transactionHash: txHash,

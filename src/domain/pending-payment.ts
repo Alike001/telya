@@ -34,12 +34,13 @@ export function isActionable(payment: {
   const age = now - Date.parse(payment.createdAt);
   if (payment.status === "awaiting_confirmation") return age >= 0 && age < DAY_MS;
   // An approved Stellar payment belongs to the relayer; only Base can be asked again.
-  return payment.status === "authorized" && payment.routeId.startsWith("base_") && age >= 0 && age < 2 * 60 * 60 * 1_000;
+  return payment.status === "authorized" && payment.routeId.startsWith("base_") && age >= 0 && age < 30 * 60 * 1_000;
 }
 
 /** "Let's pay now" asks to see the waiting payment. It never approves it. */
 export function asksForWaitingPayment(text: string): boolean {
-  return /\b(?:let'?s|lets|let us) (?:pay|do it|go|send it|continue|finish)\b/i.test(text) ||
+  return /\bhow (?:do|can|should) i (?:approve|confirm)\b/i.test(text) ||
+    /\b(?:let'?s|lets|let us) (?:pay|do it|go|send it|continue|finish)\b/i.test(text) ||
     /\b(?:open|show|see|find|where(?:'s| is)?|bring back|continue|finish|resume)\b.{0,40}\b(?:approv\w*|review|card|ticket|payment to approve|pending payment)\b/i.test(text) ||
     /\b(?:approv\w*|review|card|ticket|payment)\b.{0,40}\b(?:not|isn'?t|doesn'?t|won'?t|can'?t)\b.{0,20}\b(?:open|show|appear|find|see|there)/i.test(text) ||
     /\bnot (?:opening|showing|appearing)\b/i.test(text) ||
@@ -55,7 +56,7 @@ export type JourneyStop = { readonly label: string; readonly line: "stellar" | "
 
 export function journeyStops(source: "stellar" | "base", destination: "stellar" | "base"): readonly JourneyStop[] {
   return source === destination
-    ? [{ label: "Approved", line: source }, { label: "Sent", line: source }, { label: "Confirmed", line: source }, { label: "Delivered", line: source }]
+    ? [{ label: "Approved", line: source }, { label: "Sent", line: source }, { label: "Becoming permanent", line: source }, { label: "Delivered", line: source }]
     : [
         { label: "Approved", line: source }, { label: `Left ${source === "base" ? "Base" : "Stellar"}`, line: source },
         { label: "Through Circle", line: "circle" }, { label: `Arriving on ${destination === "base" ? "Base" : "Stellar"}`, line: destination },

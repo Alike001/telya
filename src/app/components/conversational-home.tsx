@@ -49,6 +49,7 @@ import {
 } from "./conversation-payment-execution";
 import { resolveConversationIntent } from "./conversation-intent";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
+import { PaymentPeek } from "./payment-peek";
 import { PaymentReviewCard } from "./payment-review-card";
 import { prefillPayment } from "./prefill-payment";
 import { clarificationNeed, continueDraft, type ConversationDraft } from "../../domain/conversation-draft";
@@ -142,11 +143,11 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     if (!stream) return;
     // A review opens at its amount and recipient, never already at the approve button.
     const latest = stream.lastElementChild as HTMLElement | null;
-    const top = (messages.at(-1)?.review || latest?.classList.contains("waiting")) && latest
+    const top = (messages.at(-1)?.review) && latest
       ? stream.scrollTop + latest.getBoundingClientRect().top - stream.getBoundingClientRect().top - 12
       : stream.scrollHeight;
     stream.scrollTo({ top, behavior: "smooth" });
-  }, [messages, isProcessing, waiting]);
+  }, [messages, isProcessing]);
 
   useEffect(() => {
     sessionGuardRef.current?.cancel();
@@ -209,12 +210,11 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
       if (!guard.isActive()) return;
       await balancesReady;
       if (!guard.isActive()) return;
-      // Come back to where they were: the waiting payment first, then the conversation.
+      // Every visit starts clean. Past chats stay in the list, and a waiting payment is offered.
       const requested = new URLSearchParams(window.location.search).get("resumePayment");
-      await Promise.all([
-        loadWaiting(guard, request, requested && UUID.test(requested) ? requested : null),
-        restoreLastChat(guard, request),
-      ]).catch(() => undefined);
+      const only = requested && UUID.test(requested) ? requested : null;
+      const found = await loadWaiting(guard, request, only).catch(() => null);
+      if (only && found) { setWaiting(null); appendTelya("Here it is. Nothing moves until you approve it.", found.review, found.label, guard); }
     }
     void restore();
     return () => {
@@ -265,17 +265,6 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     return next;
   }
 
-  async function restoreLastChat(guard: SessionRequestGuard, request: AuthenticatedRequest) {
-    const response = await request("/api/conversations?limit=1", { cache: "no-store" });
-    const last = response.ok ? parseSavedChats(await response.json())?.[0] : undefined;
-    if (!last) return;
-    const saved = await fetchChat(last.id, request);
-    if (!saved || !guard.isActive() || busyRef.current || conversationRef.current) return;
-    conversationRef.current = last.id;
-    setConversationId(last.id);
-    setMessages(saved);
-  }
-
   /** A past review becomes its real state. Only a payment still waiting shows an approve button. */
   async function fetchChat(id: string, request: AuthenticatedRequest): Promise<ChatMessage[] | null> {
     const response = await request(`/api/conversations?id=${encodeURIComponent(id)}&limit=200`, { cache: "no-store" });
@@ -284,16 +273,16 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     return [conversationWelcome, ...saved.map((message): ChatMessage => ({
       id: message.id,
       sender: message.role === "user" ? "user" : "telya",
-      text: message.paymentId ? "I prepared a payment here." : message.content,
+      text: message.paymentId ? "" : message.content,
       timestamp: "",
-      ...(message.paymentId ? { link: { label: "See it in Activity", href: "#activity" } } : message.link ? { link: message.link } : {}),
+      ...(message.paymentId ? { paymentId: message.paymentId } : message.link ? { link: message.link } : {}),
     }))];
   }
 
-  async function showWaiting(): Promise<boolean> {
+  async function showWaiting(only: string | null = null): Promise<boolean> {
     const guard = sessionGuardRef.current;
     if (!guard?.isActive()) return false;
-    const found = await loadWaiting(guard, await captureOperationRequest(guard)).catch(() => null);
+    const found = await loadWaiting(guard, await captureOperationRequest(guard), only).catch(() => null);
     if (!found) return false;
     setWaiting(null);
     appendTelya("Here it is. Nothing moves until you approve it.", found.review, found.label, guard);
@@ -575,6 +564,8 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
           respondQuietly("Here it is. Approve it on the card. Saying yes never moves money.");
           return;
         }
+        respond("Nothing is waiting for your approval. Tell me who to pay and how much, and I’ll bring up the card.");
+        return;
       }
       const parsed = await resolveConversationIntent(
         text,
@@ -785,7 +776,7 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     />
   );
   return (
-    <div className={`talk ${started || waiting ? "started" : ""}`}>
+    <div className={`talk ${started ? "started" : ""}`}>
       <div className="talk-bar">
         {authenticated ? <details className="wallet-menu">
           <summary aria-label="Balances"><span>Balance</span><strong className="tabular">{total}</strong><ChevronDown aria-hidden="true" /></summary>
@@ -802,7 +793,12 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
         {started && <button type="button" className="icon-button chats-button" onClick={newChat} aria-label="New chat"><SquarePen aria-hidden="true" /></button>}
       </div>
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
-        {!started && !waiting && (
+        {waiting && !started && (
+          <button type="button" className="waiting-strip" onClick={() => { void showWaiting(waiting.review.id); }}>
+            <span><strong>{displayAmount(waiting.review.expectedRecipientAmount)} USDC</strong> is waiting for your approval</span><b>Review</b>
+          </button>
+        )}
+        {!started && (
           <div className="welcome">
             <h1>{username ? `Hi ${username.replaceAll("_", " ").trim()}, who` : "Who"} are you paying?</h1>
             {authenticated && !hasAccount
@@ -818,7 +814,8 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
         )}
         {(started ? messages : []).map((message, index) => index === 0 && message.id === conversationWelcome.id ? null : (
           <div key={message.id} className={`stream-item ${message.sender}`}>
-            <div className="stream-bubble"><p className="bubble-text">{message.text}</p></div>
+            {message.text && <div className="stream-bubble"><p className="bubble-text">{message.text}</p></div>}
+            {message.paymentId && <PaymentPeek id={message.paymentId} request={currentRequest} onReview={(id) => { void showWaiting(id); }} />}
             {message.review && message.recipientLabel && cardFor(message.review, message.recipientLabel,
               () => setMessages((previous) => previous.filter((item) => item.id !== message.id)))}
             {message.allowance && <button type="button" className="button" disabled={isProcessing}
@@ -837,12 +834,6 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
             {message.link && <a className="text-link" href={message.link.href}>{message.link.label}</a>}
           </div>
         ))}
-        {waiting && !messages.some((message) => message.review?.id === waiting.review.id) && (
-          <section className="waiting" aria-label="Payment waiting for you">
-            <p>Waiting for you</p>
-            {cardFor(waiting.review, waiting.label, () => setWaiting(null))}
-          </section>
-        )}
         {isProcessing && (
           <div className="stream-item telya" role="status">
             <div className="stream-bubble thinking"><span /><span /><span /><em>Checking</em></div>

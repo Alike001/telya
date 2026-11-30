@@ -1,11 +1,12 @@
 import { journeyStops, stopsReached } from "../../domain/pending-payment";
 
 /** Progress in plain words. A step is ticked only when a stored stage proves it. */
-export function Journey({ source, destination, status, compact = false }: {
+export function Journey({ source, destination, status, compact = false, note }: {
   readonly source: "stellar" | "base";
   readonly destination: "stellar" | "base";
   readonly status: string;
   readonly compact?: boolean;
+  readonly note?: string;
 }) {
   const stops = journeyStops(source, destination);
   const reached = status === "failed" ? 0 : stopsReached(status, source === destination);
@@ -18,7 +19,7 @@ export function Journey({ source, destination, status, compact = false }: {
         <div className="progress-bar" role="img" aria-label={`${reached} of ${stops.length} steps done`}>
           {stops.map((stop, index) => <i key={stop.label} className={index < reached ? "done" : index === reached && !waiting && status !== "failed" ? "now" : ""} />)}
         </div>
-        <span>{label}</span>
+        <span>{label}{note && reached < stops.length ? `. ${note}` : ""}</span>
       </div>
     );
   }

@@ -21,6 +21,8 @@ import {
   parseCctpMessage,
   verifyBaseCctpMint,
   verifyBaseUsdcTransfer,
+  METAMASK_DELEGATION_MANAGER,
+  REDEEMED_DELEGATION_TOPIC,
   type BaseTransactionReceipt,
   type BaseRpc,
 } from "./evm";
@@ -247,6 +249,36 @@ describe("Base Sepolia transaction encoding and verification", () => {
       expectedSender: SENDER,
       expectedAmount: "4.999999",
     })).resolves.toMatchObject({ status: "mismatch" });
+  });
+
+  describe("a transfer MetaMask relayed for the wallet", () => {
+    const RELAY = `0x${"9".repeat(40)}`;
+    const pad = (value: string) => `0x${value.slice(2).padStart(64, "0")}`;
+    const transfer = { address: BASE_SEPOLIA_USDC, topics: [TOPIC, pad(SENDER), pad(RECIPIENT)], data: `0x${word(5_000_000n)}` };
+    const redeemed = (owner = SENDER, address = METAMASK_DELEGATION_MANAGER) =>
+      ({ address, topics: [REDEEMED_DELEGATION_TOPIC, pad(owner), pad(RELAY)], data: "0x" });
+    const check = (logs: BaseTransactionReceipt["logs"], finalized = "0x200", to: string = METAMASK_DELEGATION_MANAGER) => {
+      const receipt = { transactionHash: TX_HASH, status: "0x1", blockNumber: "0x100", logs };
+      const request = async (method: string) => method === "eth_getTransactionReceipt" ? receipt
+        : method === "eth_getTransactionByHash" ? { hash: TX_HASH, from: RELAY, to, input: "0x" } : { number: finalized };
+      return verifyBaseUsdcTransfer({ rpc: { request: request as unknown as BaseRpc["request"] }, txHash: TX_HASH,
+        expectedRecipient: RECIPIENT, expectedSender: SENDER, expectedAmount: "5" });
+    };
+    it("is delivered once final, and only included before that", async () => {
+      await expect(check([transfer, redeemed()])).resolves.toMatchObject({ status: "verified", amount: "5" });
+      await expect(check([transfer, redeemed()], "0x50")).resolves.toEqual({ status: "pending", transactionHash: TX_HASH, included: true });
+    });
+    it("is refused without proof of this wallet's own authority", async () => {
+      await expect(check([transfer])).resolves.toMatchObject({ status: "mismatch" });
+      await expect(check([transfer, redeemed(RECIPIENT)])).resolves.toMatchObject({ status: "mismatch" });
+      await expect(check([transfer, redeemed(SENDER, RELAY)])).resolves.toMatchObject({ status: "mismatch" });
+      await expect(check([transfer, redeemed(), redeemed(RECIPIENT)])).resolves.toMatchObject({ status: "mismatch" });
+      await expect(check([transfer, redeemed()], "0x200", RELAY)).resolves.toMatchObject({ status: "mismatch" });
+      await expect(check([{ ...transfer, data: `0x${word(4_999_999n)}` }, redeemed()])).resolves.toMatchObject({ status: "mismatch" });
+    });
+    it("is never judged a failure before its block is final", async () => {
+      await expect(check([transfer], "0x50")).resolves.toEqual({ status: "pending", transactionHash: TX_HASH });
+    });
   });
 
   it("verifies a Circle mint from the zero address with a real nonzero transaction submitter", async () => {

@@ -50,6 +50,12 @@ interface AgentPassPanelProps {
   readonly onClose?: () => void;
 }
 
+function timeLeft(ledgers: number): string {
+  const minutes = Math.floor(ledgers * 5 / 60);
+  return minutes >= 2880 ? `About ${Math.round(minutes / 1440)} days left` : minutes >= 120 ? `About ${Math.round(minutes / 60)} hours left`
+    : minutes > 0 ? `About ${minutes} minutes left` : "Ending now";
+}
+
 export function AgentPassPanel(props: AgentPassPanelProps) {
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
     return (
@@ -105,7 +111,7 @@ function AgentPassManagement({
 
   // Creation form state
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [spendingLimitInput, setSpendingLimitInput] = useState("25.00");
+  const [spendingLimitInput, setSpendingLimitInput] = useState("5");
   const [durationHours, setDurationHours] = useState(24);
   const sessionGuardRef = useRef<SessionRequestGuard | null>(null);
 
@@ -239,7 +245,7 @@ function AgentPassManagement({
         pass: created,
         tokenContract: config.usdcContract,
       });
-      setSuccessNotice(`Agent Pass creation submitted for Rule #${created.ruleId}. Checking its recorded status.`);
+      setSuccessNotice("Your pass was sent to Stellar. Keep this tab open to use it.");
       setShowCreateModal(false);
       await fetchPass(guard, accountAddress, request);
     } catch (err) {
@@ -256,7 +262,7 @@ function AgentPassManagement({
     const accountAddress = smartAccountAddress;
     if (!accountAddress || !guard?.isActive() || pass.smartAccount !== accountAddress) return;
     const confirmRevoke = window.confirm(
-      "Are you sure you want to revoke this Agent Pass? The AI agent will immediately lose spending access.",
+      "End this pass? The agent loses its allowance as soon as Stellar confirms.",
     );
     if (!confirmRevoke) return;
 
@@ -300,7 +306,7 @@ function AgentPassManagement({
       if (!guard.isActive()) return;
       onKitChange?.(authorizedKit);
       setAgentSpendSession(null);
-      setSuccessNotice(`Revocation submitted. Check the recorded status before assuming the pass is inactive. Transaction: ${result.transactionHash.slice(0, 10)}...`);
+      setSuccessNotice("Ending the pass was sent to Stellar. It is over once it no longer shows as active here.");
       await fetchPass(guard, accountAddress, request);
     } catch (err) {
       if (!guard.isActive()) return;
@@ -389,15 +395,15 @@ function AgentPassManagement({
           <div className="active-pass-top">
             <div className="pass-badge active">
               <ShieldCheck className="badge-icon" />
-              <span>Active Agent Pass</span>
+              <span>Active</span>
             </div>
-            <span className="rule-tag">Rule #{pass.ruleId}</span>
+            {pass.validUntilLedger && pass.observedLedger ? <span className="rule-tag">{timeLeft(pass.validUntilLedger - pass.observedLedger)}</span> : null}
           </div>
 
           {/* Spending Progress Bar */}
           <div className="spending-metric-box">
             <div className="metric-labels">
-              <span className="metric-label">Allowance Spent</span>
+              <span className="metric-label">Spent</span>
               <span className="metric-values">
                 <strong>{pass.spentAmount}</strong> / {pass.spendingLimit} USDC
               </span>
@@ -409,35 +415,35 @@ function AgentPassManagement({
               />
             </div>
             <div className="metric-footer">
-              <span>{progressPercent}% consumed</span>
-              <span className="proof-text">{remainingAmount} USDC remaining</span>
+              <span>{progressPercent}% used</span>
+              <span className="proof-text">{remainingAmount} USDC left</span>
             </div>
           </div>
 
           {/* Parameters & Verification */}
-          <div className="pass-details-table">
+          <details className="pass-proof"><summary>Proof on Stellar</summary><div className="pass-details-table">
             <div className="detail-row">
-              <span className="detail-label">Agent Public Key</span>
+              <span className="detail-label">Agent key</span>
               <code className="monospace-sm">
                 {pass.agentAddress.slice(0, 8)}...{pass.agentAddress.slice(-6)}
               </code>
             </div>
 
             <div className="detail-row">
-              <span className="detail-label">Context Policy</span>
-              <span className="detail-value">USDC Spending Limit Contract</span>
+              <span className="detail-label">Enforced by</span>
+              <span className="detail-value">Spending limit contract</span>
             </div>
 
             {pass.validUntilLedger && (
               <div className="detail-row">
-                <span className="detail-label">Expires At Ledger</span>
+                <span className="detail-label">Ends at ledger</span>
                 <span className="detail-value tabular">#{pass.validUntilLedger}</span>
               </div>
             )}
 
             {pass.createTransactionHash && (
               <div className="detail-row">
-                <span className="detail-label">Creation Evidence</span>
+                <span className="detail-label">Created in</span>
                 <a
                   href={getExplorerUrl("stellar", pass.createTransactionHash)}
                   target="_blank"
@@ -452,7 +458,7 @@ function AgentPassManagement({
                 </a>
               </div>
             )}
-          </div>
+          </div></details>
 
           <AgentPassSpendPanel
             session={agentSpendSession}
@@ -475,12 +481,12 @@ function AgentPassManagement({
               {isSubmitting ? (
                 <>
                   <Loader2 className="btn-icon spinner" />
-                  <span>Revoking on Stellar...</span>
+                  <span>Ending it on Stellar…</span>
                 </>
               ) : (
                 <>
                   <Trash2 className="btn-icon" />
-                  <span>Revoke Agent Pass</span>
+                  <span>End this pass</span>
                 </>
               )}
             </button>
@@ -532,7 +538,7 @@ function AgentPassManagement({
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="create-pass-modal">
             <div className="modal-header">
-              <h3>Create Stellar Agent Pass</h3>
+              <h3>New Agent Pass</h3>
               <button
                 type="button"
                 className="close-modal-btn"
@@ -544,14 +550,14 @@ function AgentPassManagement({
 
             <form onSubmit={handleCreateAgentPass} className="create-pass-form">
               <div className="form-field">
-                <label htmlFor="limitInput">Spending Allowance (USDC)</label>
+                <label htmlFor="limitInput">How much may it spend?</label>
                 <div className="input-with-affix">
                   <span className="affix">USDC</span>
                   <input
                     id="limitInput"
                     type="number"
                     step="0.01"
-                    min="1.00"
+                    min="0.01"
                     max="1000.00"
                     value={spendingLimitInput}
                     onChange={(e) => setSpendingLimitInput(e.target.value)}
@@ -560,38 +566,37 @@ function AgentPassManagement({
                   <span className="affix">USDC</span>
                 </div>
                 <div className="preset-buttons">
-                  {["10.00", "25.00", "50.00", "100.00"].map((val) => (
+                  {["0.5", "1", "5", "20"].map((val) => (
                     <button
                       key={val}
                       type="button"
                       className={`preset-chip ${spendingLimitInput === val ? "active" : ""}`}
                       onClick={() => setSpendingLimitInput(val)}
                     >
-                      {val} USDC
+                      {val}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="form-field">
-                <label htmlFor="durationSelect">Duration Limit</label>
+                <label htmlFor="durationSelect">Until when?</label>
                 <select
                   id="durationSelect"
                   value={durationHours}
                   onChange={(e) => setDurationHours(parseInt(e.target.value, 10))}
                   className="select-input"
                 >
-                  <option value={1}>1 Hour (~720 ledgers)</option>
-                  <option value={24}>24 Hours (~17,280 ledgers)</option>
-                  <option value={168}>7 Days (~120,960 ledgers)</option>
+                  <option value={1}>1 hour</option>
+                  <option value={24}>24 hours</option>
+                  <option value={168}>7 days</option>
                 </select>
               </div>
 
               <div className="security-guarantee-box">
                 <ShieldCheck className="mini-shield" />
                 <p>
-                  <strong>Non-Custodial Enforcement:</strong> The smart account contract rejects any
-                  agent transaction exceeding <strong>{spendingLimitInput} USDC</strong> or submitted after expiration.
+                  Stellar itself refuses anything over <strong>{spendingLimitInput || "0"} USDC</strong> or after that time.
                 </p>
               </div>
 
@@ -612,10 +617,10 @@ function AgentPassManagement({
                   {isSubmitting ? (
                     <>
                       <Loader2 className="btn-icon spinner" />
-                      <span>Authorizing Passkey...</span>
+                      <span>Waiting for your passkey…</span>
                     </>
                   ) : (
-                    <span>Authorize & Create Pass</span>
+                    <span>Create with passkey</span>
                   )}
                 </button>
               </div>

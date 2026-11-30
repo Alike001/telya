@@ -76,12 +76,12 @@ export function PaymentProgressTimeline({
 
   const routeLabel =
     payment.route.id === "stellar_to_stellar"
-      ? "Stellar Direct USDC"
+      ? "Stellar to Stellar"
       : payment.route.id === "base_to_stellar_cctp"
-        ? "Circle CCTP (Base → Stellar)"
+        ? "Base to Stellar, by Circle"
         : payment.route.id === "stellar_to_base_cctp"
           ? "Circle CCTP (Stellar → Base)"
-          : "Base Direct USDC";
+          : "Base to Base";
 
   return (
     <div
@@ -175,13 +175,21 @@ export function PaymentProgressTimeline({
             <p>No source transaction is recorded. Refreshing this timeline cannot submit a payment.</p>
           </div>
         </div>
+      ) : payment.status === "authorized" && !payment.sourceTransaction && !payment.destinationTransaction ? (
+        <div className="timeline-status-banner">
+          <Clock className="status-banner-icon" />
+          <div className="banner-text">
+            <strong>Not finished</strong>
+            <p>You approved this, but Telya has no transaction for it. Check your wallet before asking again.</p>
+          </div>
+        </div>
       ) : timeline.isStalled ? (
         <div className="timeline-status-banner stalled">
           <AlertTriangle className="status-banner-icon" />
           <div className="banner-text">
-            <strong>Network Confirmation Taking Longer Than Usual</strong>
+            <strong>Taking longer than usual</strong>
             <p>
-              The last recorded stage has not changed recently. Check the transaction reference before retrying.
+              Nothing is lost. Open the transaction below to see it on the network, and don’t send it again.
             </p>
           </div>
         </div>
@@ -189,7 +197,7 @@ export function PaymentProgressTimeline({
         <div className="timeline-status-banner in-progress">
           <Loader2 className="status-banner-icon spinner" />
           <div className="banner-text">
-            <strong>In Progress</strong>
+            <strong>On its way</strong>
             <p>{timeline.latestMessage}</p>
           </div>
         </div>

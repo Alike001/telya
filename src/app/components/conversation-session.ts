@@ -10,6 +10,8 @@ export interface ChatMessage {
   /** Circle must be allowed to move this exact amount before the request can be retried. */
   readonly allowance?: { readonly amount: string; readonly retry: string };
   readonly connect?: "base" | "passkey";
+  /** A payment from earlier in a saved chat, shown in its current state. */
+  readonly paymentId?: string;
   readonly choices?: readonly string[];
   readonly link?: { readonly label: string; readonly href: string };
 }

@@ -111,4 +111,16 @@ describe("activity refresh reconciliation", () => {
       { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ sourceTransactionHash: sourceHash }) },
     );
   });
+
+  it("checks a Base payment by its recorded hash, and never without one", async () => {
+    const hash = `0x${"b".repeat(64)}`;
+    const base = { ...payment, status: "destination_submitted" as const,
+      route: { id: "base_to_base", sourceNetwork: "base", destinationNetwork: "base", rail: "base_usdc" } as PersistedPayment["route"] };
+    const request = vi.fn().mockResolvedValue(Response.json({ status: "pending", transactionHash: hash }, { status: 202 }));
+    await reconcileSubmittedActivityPayment({ ...base, destinationTransaction: { network: "base", txHash: hash } as PersistedPayment["destinationTransaction"] }, request);
+    expect(request).toHaveBeenCalledWith(`/api/payments/base/direct?id=${payment.id}`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ transactionHash: hash }) }));
+    await expect(reconcileSubmittedActivityPayment({ ...base, destinationTransaction: null }, request)).rejects.toThrow(/nothing was sent again/i);
+    expect(request).toHaveBeenCalledOnce();
+  });
 });

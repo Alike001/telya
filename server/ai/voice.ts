@@ -73,7 +73,8 @@ export function createTranscriptionHandler(options: VoiceHandlerOptions = {}) {
     const providerForm = new FormData();
     providerForm.append("file", audio, audio.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "recording.webm");
     providerForm.append("model", "whisper-large-v3-turbo");
-    providerForm.append("response_format", "json");
+    providerForm.append("response_format", "verbose_json");
+    providerForm.append("prompt", "Telya. Send 5 USDC to @ada. Check my balance. Where is my money? Base. Stellar. Approve.");
     providerForm.append("temperature", "0");
 
     try {
@@ -87,7 +88,13 @@ export function createTranscriptionHandler(options: VoiceHandlerOptions = {}) {
       const payload: unknown = await response.json();
       const text = (payload as { text?: unknown } | null)?.text;
       if (typeof text !== "string" || !text.trim() || text.length > 10_000) return providerUnavailable();
-      return jsonResponse({ text: text.trim(), inputMode: "voice" });
+      // The model invents words for silence and noise. Those must not become a request.
+      const segments = (payload as { segments?: unknown }).segments;
+      const unheard = Array.isArray(segments) && segments.length > 0 && segments.every((segment: unknown) => {
+        const { no_speech_prob: silence, avg_logprob: confidence } = segment as { no_speech_prob?: unknown; avg_logprob?: unknown };
+        return (typeof silence === "number" && silence > 0.6) || (typeof confidence === "number" && confidence < -1);
+      });
+      return jsonResponse({ text: unheard ? "" : text.trim(), inputMode: "voice" });
     } catch {
       return providerUnavailable();
     }

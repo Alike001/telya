@@ -12,7 +12,9 @@ it("trims only what carries no value", () => {
 
 it("brings back only a payment that can still be acted on", () => {
   expect(isActionable(base, now)).toBe(true);
-  expect(isActionable({ ...base, status: "authorized" }, now)).toBe(true);
+  const recent = { ...base, status: "authorized", createdAt: new Date(now - 20 * 60_000).toISOString() };
+  expect(isActionable(recent, now)).toBe(true);
+  expect(isActionable({ ...recent, createdAt: new Date(now - 31 * 60_000).toISOString() }, now)).toBe(false);
   expect(isActionable({ ...base, status: "authorized", routeId: "stellar_to_stellar" }, now)).toBe(false);
   expect(isActionable({ ...base, routeId: "stellar_to_base" }, now)).toBe(false);
   expect(isActionable({ ...base, destinationTransactionHash: "0x1" }, now)).toBe(false);
@@ -20,7 +22,7 @@ it("brings back only a payment that can still be acted on", () => {
   for (const status of ["submitted", "completed", "failed"]) expect(isActionable({ ...base, status }, now)).toBe(false);
 });
 
-it.each(["lets pay now", "let's do it", "it is not opening in the chat how do i open it", "show me the approve screen", "where is the review card", "the approve button is not showing", "pay now", "I want to approve it"])(
+it.each(["how do i approve", "lets pay now", "let's do it", "it is not opening in the chat how do i open it", "show me the approve screen", "where is the review card", "the approve button is not showing", "pay now", "I want to approve it"])(
   "understands %s as a request to see the card", (text) => expect(asksForWaitingPayment(text)).toBe(true));
 it.each(["send 5 usdc to @ada", "what can you do", "pay @ada 5 USDC", "how do agent passes work", "check my balance"])(
   "does not mistake %s", (text) => expect(asksForWaitingPayment(text)).toBe(false));

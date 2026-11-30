@@ -248,7 +248,7 @@ export async function reconcileConversationPayment(
     return {
       status: "pending",
       transactionHash: reconciliation.transactionHash,
-      message: "Stellar submission is recorded, but final recipient and amount verification is still pending.",
+      message: "Sent on Stellar. I’m checking that the right person got the right amount.",
     };
   }
   return completedReceipt(
@@ -325,7 +325,9 @@ export async function reconcileConversationBaseDirectPayment(
     return {
       status: "pending",
       transactionHash: result.transactionHash,
-      message: "The Base USDC transfer is recorded. Finality and exact recipient verification are still pending.",
+      message: result.included
+        ? "It’s in their wallet. Base makes it permanent in about 20 minutes, then I’ll mark it delivered."
+        : "Sent to Base. I’m waiting for it to appear.",
     };
   }
   return completedReceipt(
@@ -361,7 +363,7 @@ export async function reconcileConversationBaseToStellarPayment(
     return {
       status: "pending",
       transactionHash: result.sourceTransactionHash,
-      message: "The Base burn is recorded. Base finality, Circle attestation, Stellar settlement, and recipient verification are still pending.",
+      message: "It left Base. Circle waits for Base to make it permanent, which takes about 20 minutes, then delivers it on Stellar.",
     };
   }
   return completedReceipt(
