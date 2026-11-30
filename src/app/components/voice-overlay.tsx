@@ -5,7 +5,7 @@ import { Keyboard, Mic, MicOff, X } from "lucide-react";
 
 import { listen, type Listener } from "../../voice/listen";
 import { speakResponse, stopSpeechResponse } from "../../voice/speech-response";
-import { VoiceTracks } from "./voice-tracks";
+import { VoiceAura } from "./voice-aura";
 import { readPreferences } from "./preferences";
 
 type Phase = "starting" | "listening" | "thinking" | "speaking" | "muted" | "error";
@@ -106,7 +106,7 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
 
   return (
     <dialog ref={dialogRef} className="voice" aria-label="Talk to Telya" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <VoiceTracks phase={phase} level={levelRef} />
+      <VoiceAura phase={phase} level={levelRef} />
       <div className="voice-body">
         <p className="voice-state" data-phase={phase} role="status">{LABEL[phase]}</p>
         {problem

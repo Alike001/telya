@@ -9,4 +9,6 @@ it("links silently only when exactly one wallet is already proved", () => {
   expect(soleLinkedWallet([c])).toBeNull();
   expect(soleLinkedWallet([a, b])).toBeNull();
   expect(soleLinkedWallet([])).toBeNull();
+  const own = { linked: true, address: "p", walletClientType: "privy" };
+  expect(soleLinkedWallet([a, own, b])).toBe(own);
 });

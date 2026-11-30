@@ -5,9 +5,14 @@ import { useConnectWallet, usePrivy, useWallets } from "@privy-io/react-auth";
 
 import { authenticatedFetch } from "../authenticated-fetch";
 
-/** Choose only when there is nothing to choose between. */
-export function soleLinkedWallet<T extends { readonly linked: boolean }>(wallets: readonly T[]): T | null {
+/**
+ * The wallet Telya's sign-in made for this person comes first. Otherwise choose
+ * only when there is nothing to choose between.
+ */
+export function soleLinkedWallet<T extends { readonly linked: boolean; readonly walletClientType?: string }>(wallets: readonly T[]): T | null {
   const linked = wallets.filter((wallet) => wallet.linked);
+  const own = linked.filter((wallet) => wallet.walletClientType === "privy");
+  if (own.length === 1) return own[0]!;
   return linked.length === 1 ? linked[0]! : null;
 }
 

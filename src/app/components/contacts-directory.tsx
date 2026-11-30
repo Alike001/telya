@@ -53,13 +53,13 @@ function ContactsHeader({ onClose, onAdd }: {
   return (
     <div className="contacts-header">
       <div className="contacts-title-group">
-        <h2 className="contacts-title">Contacts</h2>
-        <p className="contacts-sub">People you pay, with the wallets Telya has verified for them.</p>
+        <h2 className="contacts-title">People</h2>
+        <p className="contacts-sub">Pay anyone you have saved, by name.</p>
       </div>
       <div className="contacts-header-actions">
         {onAdd && (
           <button type="button" className="cta-button primary add-contact-btn" onClick={onAdd}>
-            <UserPlus className="btn-icon" /><span>Save username</span>
+            <UserPlus className="btn-icon" /><span>Add person</span>
           </button>
         )}
         {onClose && (
@@ -216,7 +216,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
         <input
           type="text"
           className="search-input"
-          placeholder="Search saved contacts…"
+          placeholder="Search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -271,12 +271,12 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
       {showAdd && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Save verified contact">
           <div className="add-contact-modal">
-            <div className="modal-header"><h3>Save Telya username</h3><button type="button" className="close-modal-btn" onClick={() => setShowAdd(false)}><X className="close-icon" /></button></div>
+            <div className="modal-header"><h3>Add a person</h3><button type="button" className="close-modal-btn" onClick={() => setShowAdd(false)}><X className="close-icon" /></button></div>
             <form className="add-contact-form" onSubmit={(event) => { void saveContact(event); }}>
               <div className="form-field"><label htmlFor="contactUsername">Telya username</label><input id="contactUsername" className="text-input" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="@username" required /></div>
               <div className="form-field"><label htmlFor="preferredNetwork">Preferred receive network</label><select id="preferredNetwork" className="select-input" value={preferredNetwork} onChange={(event) => setPreferredNetwork(event.target.value as Network | "")}><option value="">Ask when needed</option><option value="stellar">Stellar</option><option value="base">Base</option></select></div>
               <p className="empty-sub">Telya looks up the verified wallet for this username.</p>
-              <div className="modal-actions"><button type="button" className="cancel-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="submit" className="cta-button primary" disabled={loading}>{loading ? "Saving…" : "Save contact"}</button></div>
+              <div className="modal-actions"><button type="button" className="cancel-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="submit" className="cta-button primary" disabled={loading}>{loading ? "Saving…" : "Add"}</button></div>
             </form>
           </div>
         </div>
