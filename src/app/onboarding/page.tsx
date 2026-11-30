@@ -45,9 +45,11 @@ import {
   createSessionRequestGuard,
   type SessionRequestGuard,
 } from "../session-request-guard";
-import { authorizeStellarDeployment } from "../stellar-deployment-authorization";
+import { nextOnboardingStep, parseAccountSummary, passkeyMessage, type AccountSummary } from "../account-summary";
+import { AccountExistsError, authorizeStellarDeployment } from "../stellar-deployment-authorization";
 
-type OnboardingStep = "welcome" | "username" | "creating" | "ready" | "returning";
+type OnboardingStep = "welcome" | "checking" | "unavailable" | "username" | "creating" | "ready" | "returning";
+type SetupStage = "passkey" | "ownership" | "username" | "signin";
 
 type UsernameStatus = "idle" | "checking" | "available" | "taken" | "reserved" | "invalid";
 
@@ -84,7 +86,7 @@ export default function OnboardingPage() {
 }
 
 function OnboardingFlow() {
-  const { ready: authReady, authenticated, login, getAccessToken } = usePrivy();
+  const { ready: authReady, authenticated, login, logout, getAccessToken } = usePrivy();
   const { connectWallet } = useConnectWallet();
   const { ready: walletsReady, wallets } = useWallets();
   const [step, setStep] = useState<OnboardingStep>("welcome");
@@ -95,6 +97,9 @@ function OnboardingFlow() {
   const [account, setAccount] = useState<ConnectedSmartAccount | null>(null);
   const [claimedUsername, setClaimedUsername] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [setupStage, setSetupStage] = useState<SetupStage>("passkey");
+  const [existing, setExisting] = useState<AccountSummary | null>(null);
+  const [retry, setRetry] = useState(0);
   const [selectedBaseWallet, setSelectedBaseWallet] = useState("");
   const [verifiedBaseWallet, setVerifiedBaseWallet] = useState<string | null>(null);
   const [baseWalletBusy, setBaseWalletBusy] = useState(false);
@@ -324,7 +329,8 @@ function OnboardingFlow() {
     setErrorMessage(null);
     kitRef.current = null;
     configRef.current = null;
-    setStep("welcome");
+    setExisting(null);
+    setStep(authReady && authenticated ? "checking" : "welcome");
     if (!authReady || !authenticated) return;
     const guard = createSessionRequestGuard();
     sessionGuardRef.current = guard;
@@ -332,7 +338,7 @@ function OnboardingFlow() {
       guard.cancel();
       if (sessionGuardRef.current === guard) sessionGuardRef.current = null;
     };
-  }, [authReady, authenticated]);
+  }, [authReady, authenticated, retry]);
 
   // Initialize SmartAccountKit
   useEffect(() => {
@@ -344,8 +350,15 @@ function OnboardingFlow() {
     async function init() {
       try {
         const tokenProvider = await captureSessionAccessToken(getAccessToken, guard);
-        const response = await fetch("/api/stellar/config", { cache: "no-store" });
-        if (!response.ok) return;
+        const [response, accountResponse] = await Promise.all([
+          fetch("/api/stellar/config", { cache: "no-store" }),
+          authenticatedFetch("/api/account", { cache: "no-store" }, tokenProvider),
+        ]);
+        const summary = accountResponse.ok ? parseAccountSummary(await accountResponse.json()) : null;
+        if (!guard.isActive()) return;
+        setExisting(summary);
+        setStep(response.ok ? nextOnboardingStep(summary) : "unavailable");
+        if (!response.ok || !summary) return;
         const config = (await response.json()) as SmartAccountPublicConfig;
         if (!guard.isActive()) return;
         configRef.current = config;
@@ -372,12 +385,13 @@ function OnboardingFlow() {
           }
         }
       } catch {
-        // Fallback for offline/test environments
+        // Without a verified answer, creation stays closed: this person may already have an account.
+        if (guard.isActive()) setStep((current) => current === "checking" ? "unavailable" : current);
       }
     }
 
     void init();
-  }, [authReady, authenticated, getAccessToken]);
+  }, [authReady, authenticated, getAccessToken, retry]);
 
   // Debounce username input
   useEffect(() => {
@@ -464,6 +478,7 @@ function OnboardingFlow() {
     }
     const guard = sessionGuardRef.current;
     if (!guard?.isActive()) return;
+    setSetupStage("passkey");
     setStep("creating");
     setErrorMessage(null);
 
@@ -520,10 +535,12 @@ function OnboardingFlow() {
       setAccount(created);
 
       // 2. Bind the authenticated Privy user to the live on-chain passkey signer.
+      setSetupStage("ownership");
       await bindWalletToIdentity(created, tokenProvider, guard);
       if (!guard.isActive()) return;
 
       // 3. Persist the atomic username claim only after wallet proof succeeds.
+      setSetupStage("username");
       const claimRes = await authenticatedFetch("/api/usernames/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -544,8 +561,11 @@ function OnboardingFlow() {
       setStep("ready");
     } catch (err) {
       if (!guard.isActive()) return;
-      const msg = err instanceof Error ? err.message : "Passkey authorization or username claim failed.";
-      setErrorMessage(msg);
+      setErrorMessage(passkeyMessage(err));
+      if (err instanceof AccountExistsError) {
+        setStep("returning");
+        return;
+      }
       setStep("username");
     } finally {
       creationRef.current = false;
@@ -584,6 +604,7 @@ function OnboardingFlow() {
 
     try {
       const tokenProvider = await captureSessionAccessToken(getAccessToken, guard);
+      setSetupStage("signin");
       setStep("creating");
       const connected = await connectSmartAccount(kit);
       if (!guard.isActive()) return;
@@ -616,9 +637,8 @@ function OnboardingFlow() {
       }
     } catch (err) {
       if (!guard.isActive()) return;
-      const msg = err instanceof Error ? err.message : "Sign-in passkey authorization was cancelled.";
-      setErrorMessage(msg);
-      setStep("welcome");
+      setErrorMessage(passkeyMessage(err));
+      setStep("returning");
     }
   }
 
@@ -653,23 +673,10 @@ function OnboardingFlow() {
             )}
 
             <div className="onboarding-actions">
-              <button
-                type="button"
-                className="cta-button primary"
-                onClick={() => setStep("username")}
-              >
-                <Fingerprint className="btn-icon" />
-                <span>Choose your username</span>
+              <button type="button" className="cta-button primary" onClick={login} disabled={!authReady}>
+                <span>{authReady ? "Continue" : "Loading…"}</span>
               </button>
-
-              <button
-                type="button"
-                className="cta-button secondary"
-                onClick={handleSignIn}
-              >
-                <span>Already have an account? Sign in</span>
-                <ChevronRight className="btn-icon-right" />
-              </button>
+              <p className="onboarding-hint">New or returning, start here. We will find your account.</p>
             </div>
 
             <div className="security-guarantee-row">
@@ -689,10 +696,52 @@ function OnboardingFlow() {
           </div>
         )}
 
+        {step === "checking" && (
+          <div className="onboarding-card" role="status">
+            <Loader2 className="onboarding-spinner spinner" aria-hidden="true" />
+            <h2>Finding your account</h2>
+          </div>
+        )}
+
+        {step === "unavailable" && (
+          <div className="onboarding-card" role="alert">
+            <h2>We can’t check your account</h2>
+            <p className="card-subtitle">Nothing was created. Check your connection and try again.</p>
+            <div className="onboarding-actions">
+              <button type="button" className="cta-button primary" onClick={() => setRetry((value) => value + 1)}>Try again</button>
+            </div>
+          </div>
+        )}
+
+        {step === "returning" && (
+          <div className="onboarding-card">
+            <span className="onboarding-avatar" aria-hidden="true">{(existing?.username ?? "t").slice(0, 2).toUpperCase()}</span>
+            <h2>{existing?.username ? `Welcome back, @${existing.username}` : "Welcome back"}</h2>
+            <p className="card-subtitle">Your account is already set up. Use the passkey you created it with.</p>
+            {errorMessage && (
+              <div className="onboarding-error-banner" role="alert">
+                <ShieldAlert className="error-icon" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+            <div className="onboarding-actions">
+              <button type="button" className="cta-button primary" onClick={() => { void handleSignIn(); }}>
+                <Fingerprint className="btn-icon" /><span>Continue with passkey</span>
+              </button>
+              <button type="button" className="back-text-button" onClick={() => { void logout(); }}>
+                Use a different email
+              </button>
+            </div>
+            <p className="onboarding-hint">
+              A passkey works only on the web address where it was made. An account created on another address
+              can’t be opened here.
+            </p>
+          </div>
+        )}
+
         {/* Step 2: Choose Username */}
         {step === "username" && (
           <div className="onboarding-card username-card">
-            <div className="card-step-kicker">Step 1 of 2 · Identity</div>
             <h2>Choose your username</h2>
             <p className="card-subtitle">
               This is how people pay you. It belongs only to you, in any capitalization.
@@ -756,15 +805,11 @@ function OnboardingFlow() {
                 onClick={handleCreateAccount}
               >
                 <Fingerprint className="btn-icon" />
-                <span>{authenticated ? "Confirm and authorize passkey" : "Sign in to continue"}</span>
+                <span>Create my account</span>
               </button>
 
-              <button
-                type="button"
-                className="back-text-button"
-                onClick={() => setStep("welcome")}
-              >
-                Back
+              <button type="button" className="back-text-button" onClick={() => { void logout(); }}>
+                Use a different email
               </button>
             </div>
           </div>
@@ -773,22 +818,34 @@ function OnboardingFlow() {
         {/* Step 3: Passkey Creating State */}
         {step === "creating" && (
           <div className="onboarding-card creating-card">
-            <div className="creating-visual">
-              <div className="creating-pulse-ring" aria-hidden="true" />
-              <Fingerprint className="creating-fingerprint" />
-            </div>
-
-            <h2>Account setup in progress</h2>
+            <h2>{setupStage === "signin" ? "Signing you in" : "Setting up your account"}</h2>
             <p className="card-subtitle">
-              Follow the passkey prompt on your device. Account setup will finish after the network confirms it.
+              {setupStage === "signin"
+                ? "Approve with your passkey."
+                : "Your device will ask for your passkey more than once. Telya pays the network fee."}
             </p>
-
-            <div className="creating-checklist">
-              <div className="check-item in-progress">
-                <Loader2 className="check-item-icon spinner" />
-                <span>Waiting for account setup...</span>
-              </div>
-            </div>
+            {setupStage === "signin" ? (
+              <Loader2 className="onboarding-spinner spinner" aria-label="Waiting" />
+            ) : (
+              <ol className="setup-steps" aria-live="polite">
+                {([
+                  ["passkey", "Create your passkey and account", "Approve on your device, then Stellar confirms it"],
+                  ["ownership", "Prove it’s yours", "Approve once more"],
+                  ["username", "Claim your username", "Saving it to your account"],
+                ] as const).map(([id, title, detail], index) => {
+                  const at = ["passkey", "ownership", "username"].indexOf(setupStage);
+                  const state = index < at ? "done" : index === at ? "current" : "next";
+                  return (
+                    <li key={id} className={state}>
+                      <span className="setup-mark" aria-hidden="true">
+                        {state === "done" ? <Check /> : state === "current" ? <Loader2 className="spinner" /> : index + 1}
+                      </span>
+                      <span><strong>{title}</strong>{state === "current" && <small>{detail}</small>}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </div>
         )}
 

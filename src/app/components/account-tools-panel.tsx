@@ -15,13 +15,9 @@ import { ContactsDirectory } from "./contacts-directory";
 import { JudgeTestnetDrawer } from "./judge-testnet-drawer";
 import { MoneyGramRampModal } from "./moneygram-ramp-modal";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { prefillPayment } from "./prefill-payment";
 import type { WorkspaceView } from "./use-hash-view";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
-
-function prefill(text: string) {
-  window.location.hash = "composer";
-  window.dispatchEvent(new CustomEvent("telya:prefill-payment", { detail: text }));
-}
 
 export function AccountToolsPanel({ view }: { readonly view: WorkspaceView }) {
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
@@ -91,7 +87,7 @@ function AccountToolsContent({
     <>
       <section hidden={view !== "contacts"} aria-label="Contacts">
         <ContactsDirectory
-          onSelectPayContact={(handle, network) => prefill(
+          onSelectPayContact={(handle, network) => prefillPayment(
             `Send USDC to ${handle}${network ? `, receiving on ${network === "stellar" ? "Stellar" : "Base"}` : ""}`,
           )}
         />
@@ -120,7 +116,7 @@ function AccountToolsContent({
       <JudgeTestnetDrawer
         isOpen={showJudge}
         onClose={() => setShowJudge(false)}
-        onQuickPrompt={(prompt) => prefill(prompt)}
+        onQuickPrompt={(prompt) => prefillPayment(prompt)}
       />
     </>
   );

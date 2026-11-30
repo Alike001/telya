@@ -1,225 +1,134 @@
 # Telya
 
-**Conversational money movement on Stellar.**
+**Send digital dollars by saying so.**
 
-Telya is building a conversational USDC experience across Stellar and Base. The current public Testnet app has verified passkey smart accounts, direct Stellar USDC payments with durable receipts, and limited, revocable Agent Pass spending. The conversational journey, Base routes, bidirectional Circle CCTP, usernames, and MoneyGram ramp are still being integrated or externally verified. [Current state](product/EXECUTION-TRACKER.md)
+[Open Telya](https://telya.vercel.app) · [On-chain proof](#check-it-on-chain) · [Try it](#try-it-in-five-minutes) · [How it works](#how-it-works)
 
-> Team Bravo — Stellar Buildathon 2026
+![Telya's landing page: send digital dollars by saying so](docs/assets/telya-landing.png)
 
-## How to Test
+Telya is a conversational USDC wallet on Stellar. You type or say who to pay and how much. Telya finds the
+person, works out the route, shows every fee, and tracks the money until the right recipient has the right amount.
+It also lets you give an AI agent an allowance instead of your wallet.
 
-Telya is in Build Week implementation. The public `main` deployment retains the
-previously accepted direct Stellar and Agent Pass Testnet evidence. The integrated
-branch walkthrough below remains a draft until its own browser acceptance gates pass.
+> Built by Team Bravo for the Stellar Buildathon 2026. Everything runs on public **test networks**. No real money moves.
 
-Local development:
+## The problem
 
-Node.js 22 or newer and pnpm 11 are required.
+Paying someone in digital dollars still means knowing their network, choosing a bridge, holding the right gas token and
+hoping it arrived. Letting software pay for you is worse: it usually means handing over the whole wallet.
+
+## What Telya does
+
+- **You say it, code decides.** The AI only reads your request. Ordinary code resolves the person, the route, the
+  balance and the fee, and refuses anything ambiguous. The AI cannot sign or choose an address.
+- **Passkey instead of a seed phrase.** Your Stellar smart account is controlled by your fingerprint, face or device
+  PIN. Telya sponsors the network fee.
+- **"Where is my money right now?"** Every payment shows its real stage. It is *complete* only after finality, the
+  recipient and the exact amount have all been verified.
+- **Agent Pass.** A spending limit and an end date enforced by your Stellar smart account. Overspending is refused by
+  the network, and one passkey approval revokes it.
+
+## Why Stellar
+
+Smart accounts make passkey ownership and Agent Pass possible in one account. Sponsored fees mean a newcomer needs no XLM.
+Native USDC and Circle CCTP let money arrive from Base without wrapped tokens.
+
+## Check it on-chain
+
+Real Testnet transactions made with Telya:
+
+| What happened | Evidence |
+| --- | --- |
+| Passkey payment, 0.1 USDC, fee sponsored | [Transaction](https://stellar.expert/explorer/testnet/tx/fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f) |
+| Base to Stellar through Circle CCTP, 0.1 USDC | [Base burn](https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e) · [Stellar delivery](https://stellar.expert/explorer/testnet/tx/521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4) |
+| Agent Pass created, spent, revoked; owner still in control | [Create](https://stellar.expert/explorer/testnet/tx/bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13) · [Spend](https://stellar.expert/explorer/testnet/tx/4aa9de4971dc8f300b3a4e326daabeeba74a987c9cc3b6969e137eae4b92ed84) · [Revoke](https://stellar.expert/explorer/testnet/tx/82039abc17fbb334551fb218b6e050ba7abc9637f96e8605f4a66671409ea58c) · [Owner pays](https://stellar.expert/explorer/testnet/tx/249d59b88bdc9ef57d7a99491dfbb78382abe46a087d9265cb9f0b3b23825e28) |
+
+Rejected overspending and spending after revocation have no transaction, by design. See the
+[evidence manifest](product/EVIDENCE-MANIFEST.md).
+
+## Try it in five minutes
+
+1. Open [telya.vercel.app](https://telya.vercel.app) in a browser that supports passkeys and choose **Open Telya**.
+2. Sign in, pick a username and approve the passkey prompts.
+3. Choose **Receive** and fund the address with Stellar Testnet USDC. Some faucets do not accept smart account
+   addresses beginning with `C`; another Telya user can pay your username instead.
+4. Say or type `Send 0.1 USDC to @username`. Check the review, then approve.
+5. Open **Activity** to follow it and read the receipt. Refresh: it is still there.
+6. Open **Agent Pass**, create a 1 USDC pass, spend 0.1, then try 0.95. It must be refused. Revoke it. Stay on the
+   page during this step: the agent's key is kept only in memory.
+
+Without an account: check [system health](https://telya.vercel.app/api/health) and open the transactions above.
+
+## What works today
+
+| Capability | Status |
+| --- | --- |
+| Passkey smart account, sponsored fees, usernames, contacts | Built |
+| Stellar to Stellar USDC | Verified on Testnet |
+| Base to Stellar USDC (Circle CCTP) | Verified on Testnet |
+| Agent Pass: limit, expiry, revocation | Verified on Testnet |
+| Text and voice requests, with a typed fallback | Built. Voice needs a browser with speech recognition |
+| Base to Base USDC | Built, awaiting a live test |
+| Stellar to Base USDC | Closed: Circle sets the fee after the burn, so an exact payout cannot be promised yet |
+| MoneyGram cash in and out | Not available: partner access pending |
+
+Evidence above came from acceptance runs. The current deployment has not yet completed an independent signed run;
+the [tracker](product/EXECUTION-TRACKER.md) records what is and is not proven.
+
+## How it works
+
+```mermaid
+flowchart LR
+    U[You: text or voice] --> P[Read the request<br/>AI proposes, code checks the words]
+    P --> R[Resolve person, route,<br/>balance and fees]
+    R --> V[Review card]
+    V --> A[You approve<br/>passkey or wallet]
+    A --> X[Stellar, Base or CCTP]
+    X --> F[Verify finality,<br/>recipient and amount]
+    F --> D[(Payment record<br/>and receipt)]
+    AP[Agent Pass limit<br/>enforced on Stellar] --> X
+```
+
+| Layer | Built with |
+| --- | --- |
+| App and API | Next.js, React, TypeScript on Vercel |
+| Accounts | Stellar Smart Account Kit with passkeys; Privy sign-in |
+| Money | Stellar and Base USDC, Circle CCTP Standard |
+| Records | Neon Postgres with durable, idempotent payment events |
+| Language | Groq for parsing, with a deterministic parser when it is unavailable |
+
+**Safety rules in code:** one amount, or it asks again. A network you name is never dropped. Every irreversible step is
+idempotent. One-use authorization handoffs. A source burn alone is never shown as delivered. Secrets stay on the server.
+
+## Run it locally
+
+Node.js 22+ and pnpm 11.
 
 ```bash
 pnpm install
 pnpm env:check -- --flow=onboarding
+pnpm db:migrate
 pnpm dev
 ```
 
-The preflight reports only `READY`, `MISSING`, `PLACEHOLDER` or `INVALID` beside
-configuration names; it never prints credential values. Use `--flow=stellar`,
-`--flow=base`, `--flow=cctp` or `--flow=full` when validating those paths. The
-CCTP/full checks require the exact Testnet domains, valid Stellar contract
-addresses and credential-free HTTPS RPC endpoints; they do not treat a malformed
-or Mainnet configuration as ready.
+Copy variable names from `.env.example`. Passkeys are tied to a web address, so accounts made on `localhost` do not open
+on the live site. Checks: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm secrets:check`.
 
-After the `cctp` or `full` preflight is ready, `pnpm testnet:probe` performs a
-read-only network check. It verifies the exact Base Sepolia chain, deployed code
-at the configured Base CCTP contracts, the latest Stellar Testnet ledger and the
-configured Stellar contract interfaces. It never reads a wallet balance, signs,
-submits a transaction or claims settlement evidence.
+More: [development notes](docs/DEVELOPMENT.md) · [architecture](product/ARCHITECTURE.md) ·
+[decisions](product/DECISIONS.md) · [independent testing](product/INDEPENDENT-TESTING.md)
 
-After `pnpm build`, run `pnpm secrets:check`. It scans the emitted browser assets
-for the exact configured database, Privy, AI, sponsor, Circle and MoneyGram
-server-only values. The report names variables only, never their values, and
-fails if a configured secret appears in the client bundle.
+## Who it is for
 
-Open `http://localhost:3000`. The readiness endpoint is available at
-`http://localhost:3000/api/health`; it returns HTTP `200` only when the app can
-reach Neon and HTTP `503` with a sanitized `degraded` response otherwise.
+Freelancers, remote workers and small businesses who earn or hold USDC and should not need to learn bridges to use it.
 
-Integrated passkey/onboarding flow:
+## Next
 
-1. Configure the public Stellar Testnet values from `.env.example` and keep
-   `STELLAR_FEE_SPONSOR_SECRET` server-only. Never use a `NEXT_PUBLIC_*` name for
-   the sponsor secret.
-2. Apply all migrations through `0012_stellar_deployment_execution_sessions.sql`
-   with the direct Neon connection: `pnpm db:migrate`.
-3. Open `http://localhost:3000/onboarding`, sign in through Privy and choose an
-   available username. The database remains authoritative for availability.
-4. Create the passkey account. Before Smart Account Kit submits, the browser
-   obtains a one-use authenticated deployment handoff stored only in a
-   path-scoped HttpOnly cookie. The generic relayer rejects deployment and
-   payment execution.
-5. Complete the second passkey assertion that binds the confirmed on-chain
-   account to the authenticated user, then verify the atomic username claim.
-6. Refresh and reconnect. The same authenticated user, username and `C...`
-   account must restore; cancelling a passkey prompt must not claim connection.
-7. On the home composer, resolve a verified recipient, review real balances,
-   route and fees, then authorize a small direct Stellar Testnet payment.
-8. Verify the protected payment relayer consumes its one-use handoff before
-   sponsorship. The receipt may show `completed` only after finality plus exact
-   recipient and amount verification.
-9. Refresh while pending and after completion. The same Payment and receipt must
-   restore without another signature or transfer.
+An exact or minimum-received rule for Stellar to Base, account recovery across devices, cash in and out through a licensed
+partner, an independent security review, then Mainnet.
 
-Integrated Agent Pass management:
+## Acknowledgements
 
-1. Keep the authenticated passkey account restored and open Agent Pass.
-2. Create a cumulative USDC allowance and expiry. The owner-authenticated,
-   one-use administration handoff must be consumed before sponsorship.
-3. Confirm status uses the current Stellar ledger and the exact verified owner
-   account. Before refreshing the page, create a verified direct-Stellar payment
-   review in the pass panel and inspect the exact recipient, amount, route and
-   fees before running it with the memory-only agent key.
-4. Verify the delegated payment uses the same one-use authenticated Payment
-   handoff, finality checks and durable receipt as an owner-authorized payment.
-   Refreshing discards the agent private key by design. Revoke with the owner
-   passkey when finished.
-5. The prior accepted on-chain allowed-spend, overspend-rejection and
-   post-revocation evidence remains documented on `main`. This draft integrated
-   flow still requires a live Privy/browser/Testnet acceptance run before it can
-   be claimed as complete.
+The app's layout drew inspiration from [Kawase](https://github.com/Blockchain-Oracle/Kawase). Telya's code and identity
+are its own.
 
-The UI reports deployment as connected only after the relayer returns a real
-transaction hash and Smart Account Kit verifies the confirmed deployment. A
-relayer, network, or on-chain failure remains visible as a failure and is never
-presented as account creation success.
-
-Direct Stellar payments use the configured `STELLAR_USDC_SAC` only. Smart
-Account Kit signs the exact token invocation with the user's passkey; the
-protected payment relayer requires an authenticated, one-use Payment handoff
-and revalidates its token, sender, recipient, amount and authorization before
-paying the network fee. Durable events record
-authorization, submission, destination finality, recipient verification, and
-completion. `GET /api/stellar/transfers/<transaction-hash>` returns the
-consumer-safe receipt used for refresh recovery. It never returns passkey data,
-the sponsor key, database credentials, or internal diagnostics.
-
-Agent Pass administration is also narrowly allowlisted by the protected payment
-relayer: only an owner-passkey-authorized `CallContract` rule for the configured
-USDC contract, one configured Ed25519 verifier signer, one configured
-spending-limit policy, and owner-authorized removal of a recorded Agent Pass
-rule are sponsored. Administration and delegated payments rotate mutually
-exclusive, path-scoped HttpOnly authorization cookies. Delegated payments must
-match an authenticated persisted Payment and the owner's active recorded rule;
-verified spend events are idempotent by transaction hash.
-
-Stellar CCTP integration checks:
-
-1. Apply migrations `0006_stellar_cctp.sql` and
-   `0007_stellar_cctp_recovery.sql`, then confirm
-   `GET /api/stellar/cctp/config` returns the configured Stellar Testnet CCTP
-   domains and public contract addresses without any secret.
-2. For Stellar → Base, use the trusted fee quote to pass the source burn amount
-   (recipient amount plus Circle fee) and maximum fee to
-   `submitStellarCctpBurn`. Verify the passkey signs an exact Standard-finality
-   `deposit_for_burn` and `reconcileStellarCctpSource` records only
-   `source_confirmed`.
-3. Let the Issue #16 coordinator fetch the Circle message and attestation from
-   that source hash, mint on Base, then verify the final Base recipient and
-   amount before completion.
-4. For Base → Stellar, pass the confirmed Base source hash and Circle's message
-   and attestation to `settleBaseToStellarCctp`. Verify the durable timeline
-   reaches `destination_submitted`, `destination_confirmed`,
-   `recipient_verified`, then `completed`.
-5. Repeat the same destination call and verify it reuses/reconciles the stored
-   signed envelope and transaction hash rather than creating another mint.
-   Let a submission lease expire before and after envelope persistence to prove
-   crash recovery. Change the message, attestation, recipient, or amount and
-   verify the operation fails closed.
-
-Do not check off the cross-chain acceptance tests until both directions have
-real Base Sepolia, Circle sandbox, and Stellar Testnet transaction evidence.
-
-Runtime behavior:
-
-- local and preview environments use Testnet configuration;
-- the production branch is `main` and deploys to the existing Vercel project;
-- `NEXT_PUBLIC_*` values are browser-safe and build-time inlined;
-- `DATABASE_URL` and all sponsor/provider secrets remain server-only;
-- the health endpoint never returns connection strings or provider errors.
-
-Public Testnet deployment: [telya.vercel.app](https://telya.vercel.app)
-
-Production readiness is available at
-[telya.vercel.app/api/health](https://telya.vercel.app/api/health). The exact
-judge walkthrough will be added after the end-to-end Testnet payment flow is
-verified.
-
-Planned test environment:
-- Stellar Testnet
-- Base Sepolia
-- Circle CCTP test configuration
-- MoneyGram sandbox, pending partner access and contract-wallet compatibility confirmation
-
-The final judge flow will include:
-1. Open the public Testnet app.
-2. Use a prepared Testnet profile/contact.
-3. Send USDC on a same-chain or cross-chain route.
-4. Watch real payment-state transitions.
-5. Open the final receipt and transaction references.
-6. Try Agent Pass spending and limit/revocation behavior.
-
-## Problem
-
-A simple stablecoin payment should not require users to understand wallets, networks, gas tokens, bridges, and settlement mechanics.
-
-AI agents also need safer wallet permissions than unrestricted access.
-
-## Planned P0 experience
-
-- Conversational text and voice payment intent (draft integration).
-- Stellar passkey smart account, direct sponsored Stellar USDC and durable receipts (verified on Testnet).
-- Base USDC and bidirectional Base ↔ Stellar USDC through Circle CCTP Standard (draft; final settlement evidence pending).
-- Visible payment movement, history and receipts across supported routes (draft integration).
-- Unique human-readable usernames tied to verified wallet records (draft; live claim proof pending).
-- Agent Pass: limited, expiring, revocable Stellar agent spending (verified on Testnet).
-- MoneyGram sandbox cash-in/cash-out (pending provider access and contract-wallet compatibility).
-
-## Required payment routes
-
-| Source | Destination | Rail |
-|---|---|---|
-| Stellar | Stellar | Direct Stellar USDC |
-| Base | Base | Direct Base USDC |
-| Base | Stellar | Circle CCTP Standard |
-| Stellar | Base | Circle CCTP Standard |
-
-## Trust rule
-
-Telya never marks a cross-chain payment complete because the source transaction succeeded.
-
-Completion requires destination finality plus recipient and amount verification.
-
-## Documentation
-
-If you are a developer or AI agent joining the project, start here:
-
-- [Current project status](product/STATUS.md)
-- [Codex master playbook](product/CODEX-MASTER-PLAYBOOK.md)
-- [Live execution tracker](product/EXECUTION-TRACKER.md)
-- [Buildathon execution plan](product/BUILDATHON-EXECUTION-PLAN.md)
-- [Judging and grant readiness baseline](product/JUDGING-AND-GRANT-READINESS.md)
-- [Universal agent handoff](handoffs/AGENT-HANDOFF.md)
-- [Product requirements](product/PRD.md)
-- [Architecture](product/ARCHITECTURE.md)
-- [Build plan](product/BUILD-PLAN.md)
-- [Acceptance tests](product/ACCEPTANCE-TESTS.md)
-- [Team responsibilities](product/TEAM.md)
-- [Decision log](product/DECISIONS.md)
-- [Roadmap](product/ROADMAP.md)
-- [Database setup and migrations](db/README.md)
-- [Agent operating rules](AGENTS.md)
-
-## Development status
-
-Build Week implementation is active. Codex continues from the persistent [Master Playbook](product/CODEX-MASTER-PLAYBOOK.md), [Execution Tracker](product/EXECUTION-TRACKER.md) and [Current Project Status](product/STATUS.md). These documents record task order, PR dependencies, acceptance gates and external blockers across sessions.
-
-Only real Stellar Testnet / Base Sepolia / approved provider data may drive financial UI states. Mock fixtures are for tests only and must never appear as real balances, quotes, wallet connections, or successful payments.
+[MIT License](LICENSE)

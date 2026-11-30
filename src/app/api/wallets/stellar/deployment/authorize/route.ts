@@ -6,6 +6,7 @@ import {
 } from "../../../../../../../server/auth/privy";
 import {
   STELLAR_DEPLOYMENT_RELAYER_PATH,
+  StellarAccountExistsError,
   StellarDeploymentAuthorizationError,
   createStellarDeploymentExecutionSession,
   stellarDeploymentSessionCookie,
@@ -31,6 +32,12 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json(
         { error: "unauthorized" },
         { status: 401, headers: { "cache-control": "no-store" } },
+      );
+    }
+    if (error instanceof StellarAccountExistsError) {
+      return Response.json(
+        { error: "account_exists" },
+        { status: 409, headers: { "cache-control": "no-store" } },
       );
     }
     if (error instanceof StellarDeploymentAuthorizationError) {

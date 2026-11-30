@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   consumeStellarDeploymentExecutionSession,
   createStellarDeploymentExecutionSession,
+  StellarAccountExistsError,
 } from "./deployment-session.js";
 
 describe("Stellar deployment execution handoff on PostgreSQL", () => {
@@ -52,7 +53,7 @@ describe("Stellar deployment execution handoff on PostgreSQL", () => {
         await sql`INSERT INTO wallets
           (user_id, network, address, normalized_address, verification_status, verified_at)
           VALUES (${userId}::uuid, 'stellar', ${walletAddress}, ${walletAddress}, 'verified', now())`;
-        await expect(createStellarDeploymentExecutionSession(user)).rejects.toThrow("not eligible");
+        await expect(createStellarDeploymentExecutionSession(user)).rejects.toThrow(StellarAccountExistsError);
 
         await sql`DELETE FROM wallets WHERE user_id = ${userId}::uuid`;
         const revoked = await createStellarDeploymentExecutionSession(user);

@@ -14,6 +14,14 @@ export class StellarDeploymentAuthorizationError extends Error {
   }
 }
 
+/** One sponsored account per person. The caller should sign in to it instead. */
+export class StellarAccountExistsError extends StellarDeploymentAuthorizationError {
+  constructor() {
+    super("This authenticated user is not eligible for another Stellar account deployment");
+    this.name = "StellarAccountExistsError";
+  }
+}
+
 function tokenHash(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -80,6 +88,11 @@ export async function createStellarDeploymentExecutionSession(
     SELECT expires_at FROM inserted
   `;
   if (!rows[0]) {
+    const existing = await sql`
+      SELECT 1 FROM wallets
+      WHERE user_id = ${user.id}::uuid AND network = 'stellar' AND verification_status = 'verified' LIMIT 1
+    `;
+    if (existing[0]) throw new StellarAccountExistsError();
     throw new StellarDeploymentAuthorizationError(
       "This authenticated user is not eligible for another Stellar account deployment",
     );
