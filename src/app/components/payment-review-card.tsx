@@ -12,12 +12,15 @@ import {
 
 import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
 import { useStatusPolling } from "./use-status-polling";
+import { displayAmount } from "../../domain/pending-payment";
+import { Journey } from "./journey";
 import { runPaymentActionOnce } from "./payment-action-guard";
 
 export function PaymentReviewCard({
   review,
   recipientLabel,
   canAuthorize,
+  onConnect,
   onConfirm,
   onRefresh,
   onCancel,
@@ -25,6 +28,7 @@ export function PaymentReviewCard({
   readonly review: PaymentReview;
   readonly recipientLabel: string;
   readonly canAuthorize: boolean;
+  readonly onConnect: () => void;
   readonly onConfirm: () => Promise<PaymentExecutionResult>;
   readonly onRefresh: (transactionHash?: string) => Promise<PaymentExecutionResult>;
   readonly onCancel: () => void;
@@ -102,17 +106,15 @@ export function PaymentReviewCard({
           {execution?.status === "completed" ? "Verified" : execution?.status === "failed" ? "Failed"
             : execution ? "In progress" : "Review payment"}
         </span>
-        <p className="review-amount tabular">{review.expectedRecipientAmount} USDC</p>
+        <p className="review-amount tabular">{displayAmount(review.expectedRecipientAmount)} USDC</p>
         <p className="review-to">
           to <strong>{recipientLabel.length > 24 ? `${recipientLabel.slice(0, 8)}…${recipientLabel.slice(-6)}` : recipientLabel}</strong>
           {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
         </p>
       </div>
+      <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
+        status={execution?.status === "completed" ? "completed" : execution?.status === "failed" ? "failed" : execution ? "submitted" : "awaiting_confirmation"} />
       <div className="breakdown-table">
-        <div className="breakdown-row">
-          <span className="breakdown-label">From</span>
-          <span className="breakdown-value">Your {review.sourceNetwork === "stellar" ? "Stellar account" : "Base wallet"}</span>
-        </div>
         <div className="breakdown-row">
           <span className="breakdown-label">Route</span>
           <span className="route-name-pill">{routeLabel}</span>
@@ -169,7 +171,7 @@ export function PaymentReviewCard({
           <CheckCircle2 className="success-icon" />
           <div>
             <strong>Delivered and verified</strong>
-            <p>{execution.verifiedAmount} USDC reached the exact {review.destinationNetwork === "base" ? "Base" : "Stellar"} recipient.</p>
+            <p>{displayAmount(execution.verifiedAmount)} USDC reached the exact {review.destinationNetwork === "base" ? "Base" : "Stellar"} recipient.</p>
             <a
               href={completedExplorer}
               target="_blank"
@@ -198,9 +200,9 @@ export function PaymentReviewCard({
           </button>
         )}
         {!execution && !canAuthorize && (
-          <a href="/onboarding" className="cta-button primary review-submit-btn">
-            <Fingerprint className="btn-icon" /> Connect to approve
-          </a>
+          <button type="button" className="cta-button primary review-submit-btn" onClick={onConnect}>
+            <Fingerprint className="btn-icon" /> {baseSource ? "Connect your Base wallet" : "Connect your passkey"}
+          </button>
         )}
         {(execution?.status === "pending" ||
           execution?.status === "unverified" ||

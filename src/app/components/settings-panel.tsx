@@ -7,6 +7,7 @@ import { ChevronRight, Play } from "lucide-react";
 
 import type { AccountSummary } from "../account-summary";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { goToSignIn } from "../sign-in";
 import { parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
 import { speakResponse } from "../../voice/speech-response";
 import { usePreferences } from "./preferences";
@@ -20,7 +21,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
   readonly account: AccountSummary | null;
   readonly onSignOut: () => Promise<void>;
 }) {
-  const { ready, authenticated, login, user, getAccessToken } = usePrivy();
+  const { ready, authenticated, user, getAccessToken } = usePrivy();
   const [preferences, change] = usePreferences();
   const [voices, setVoices] = useState<readonly SpeechSynthesisVoice[]>([]);
   const [status, setStatus] = useState<readonly { id: string; ok: boolean; ms: number }[] | null>(null);
@@ -95,7 +96,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
         <span className="account-mark" aria-hidden="true">{(account?.username ?? "t").slice(0, 2).toUpperCase()}</span>
         <div><strong>{account?.username ? `@${account.username}` : authenticated ? "Your account" : "You’re looking around"}</strong>
           <small>{email ?? (authenticated ? "Signed in" : "Sign in to hold and send money")}</small></div>
-        {ready && !authenticated && <button type="button" className="button" onClick={login}>Sign in</button>}
+        {ready && !authenticated && <button type="button" className="button" onClick={() => goToSignIn()}>Sign in</button>}
       </section>
 
       <h2>Account</h2>

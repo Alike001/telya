@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { PersistedPayment, PersistedPaymentEvent } from "../../domain/payment-activity";
+import { displayAmount } from "../../domain/pending-payment";
 import {
   computePaymentTimeline,
   type ComputedTimeline,
@@ -97,7 +98,7 @@ export function PaymentProgressTimeline({
           </div>
           <h3 className="timeline-route-title">{routeLabel}</h3>
           <p className="timeline-amount-meta">
-            Sending <strong>{payment.expectedAmount} USDC</strong> to{" "}
+            Sending <strong>{displayAmount(payment.expectedAmount)} USDC</strong> to{" "}
             <strong title={payment.recipientAddress}>{payment.recipientAddress.slice(0, 8)}…{payment.recipientAddress.slice(-6)}</strong>
           </p>
         </div>

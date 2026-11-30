@@ -1,190 +1,143 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Fingerprint } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+
+import { Logo } from "./logo";
+import { Journey } from "./journey";
 
 const STELLAR_TX = "https://stellar.expert/explorer/testnet/tx/";
 
 /** Public Testnet transactions, each checked against the network before listing. */
 export const VERIFIED_EVIDENCE = [
-  {
-    title: "Passkey payment on Stellar",
-    detail: "0.1 USDC delivered to the exact recipient, network fee sponsored.",
-    links: [{ label: "Transaction", href: `${STELLAR_TX}fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f` }],
-  },
-  {
-    title: "Base to Stellar, with Circle CCTP",
-    detail: "0.1 USDC burned on Base and the same amount credited on Stellar.",
+  { from: "Stellar", to: "Stellar", what: "Passkey payment, fee sponsored", amount: "0.1 USDC", line: "stellar",
+    links: [{ label: "Arrived", href: `${STELLAR_TX}fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f` }] },
+  { from: "Base", to: "Stellar", what: "Across networks, through Circle", amount: "0.1 USDC", line: "base",
     links: [
-      { label: "Base", href: "https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e" },
-      { label: "Stellar", href: `${STELLAR_TX}521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4` },
-    ],
-  },
-  {
-    title: "Agent Pass, start to finish",
-    detail: "An allowance created, spent within its limit, then revoked. The owner kept control.",
+      { label: "Left", href: "https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e" },
+      { label: "Arrived", href: `${STELLAR_TX}521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4` },
+    ] },
+  { from: "Agent", to: "Payee", what: "Agent Pass used within its limit", amount: "0.4 USDC", line: "stellar",
     links: [
-      { label: "Create", href: `${STELLAR_TX}bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13` },
-      { label: "Spend", href: `${STELLAR_TX}4aa9de4971dc8f300b3a4e326daabeeba74a987c9cc3b6969e137eae4b92ed84` },
-      { label: "Revoke", href: `${STELLAR_TX}82039abc17fbb334551fb218b6e050ba7abc9637f96e8605f4a66671409ea58c` },
-      { label: "Owner pays", href: `${STELLAR_TX}249d59b88bdc9ef57d7a99491dfbb78382abe46a087d9265cb9f0b3b23825e28` },
-    ],
-  },
-] as const;
-
-const STEPS = [
-  ["Say it", "Type or speak a payment the way you would tell a friend."],
-  ["Check it", "See who gets paid, how much arrives, the route and every fee."],
-  ["Approve it", "Confirm with your passkey or wallet. Telya never signs for you."],
-  ["Follow it", "Watch each real stage until the recipient and amount are verified."],
+      { label: "Issued", href: `${STELLAR_TX}bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13` },
+      { label: "Used", href: `${STELLAR_TX}4aa9de4971dc8f300b3a4e326daabeeba74a987c9cc3b6969e137eae4b92ed84` },
+    ] },
+  { from: "Agent", to: "Payee", what: "Agent Pass revoked, owner still pays", amount: "0.1 USDC", line: "stellar",
+    links: [
+      { label: "Revoked", href: `${STELLAR_TX}82039abc17fbb334551fb218b6e050ba7abc9637f96e8605f4a66671409ea58c` },
+      { label: "Owner paid", href: `${STELLAR_TX}249d59b88bdc9ef57d7a99491dfbb78382abe46a087d9265cb9f0b3b23825e28` },
+    ] },
 ] as const;
 
 const ROUTES = [
-  ["Stellar", "Stellar", "Verified on Testnet", "ok"],
-  ["Base", "Stellar", "Verified on Testnet", "ok"],
-  ["Base", "Base", "Built, awaiting a live test", "wait"],
-  ["Stellar", "Base", "Not available yet", "off"],
+  ["stellar", "stellar", "Open. Proven on Testnet"],
+  ["base", "stellar", "Open. Proven on Testnet"],
+  ["base", "base", "Open. First live trip still to come"],
+  ["stellar", "base", "Not available yet"],
 ] as const;
+const NAME = { stellar: "Stellar", base: "Base" } as const;
+
+/** The network drawn as a map: two lines, one interchange, one destination. */
+function LineMap() {
+  return (
+    <svg className="line-map" viewBox="0 0 1200 330" role="img" aria-label="A map of two payment lines. Stellar runs straight to the person you pay. Base changes at Circle, then joins the Stellar line.">
+      <path className="track base" d="M-20 270 H560 L730 100 H760" />
+      <path className="track stellar" d="M-20 100 H1220" />
+      <path className="train" d="M-20 270 H560 L730 100 H1060" />
+      <g className="stops">
+        <circle cx="200" cy="270" r="11" /><circle cx="430" cy="270" r="11" /><circle cx="200" cy="100" r="11" /><circle cx="430" cy="100" r="11" /><circle cx="870" cy="100" r="11" />
+      </g>
+      <circle className="interchange" cx="620" cy="210" r="19" />
+      <circle className="terminus" cx="1060" cy="100" r="22" />
+      <g className="map-names">
+        <text x="200" y="312">You say it</text><text x="430" y="312">You approve it</text>
+        <text x="200" y="68">You say it</text><text x="430" y="68">You approve it</text>
+        <text x="700" y="224">Circle</text><text x="870" y="68">Confirmed</text>
+        <text className="big" x="1060" y="170">Delivered</text>
+      </g>
+      <g className="map-lines"><text x="0" y="248">Base</text><text x="0" y="78">Stellar</text></g>
+    </svg>
+  );
+}
 
 export function LandingPage({ signInConfigured }: { readonly signInConfigured: boolean }) {
   return (
-    <div className="landing">
-      <header className="landing-header shell">
-        <span className="wordmark">Telya<span aria-hidden="true">.</span></span>
-        <nav className="landing-nav" aria-label="Page sections">
-          <a href="#how">How it works</a>
-          <a href="#agents">Agent Pass</a>
-          <a href="#proof">Proof</a>
-          <Link href="/docs">Docs</Link>
-        </nav>
-        <div className="app-header-actions">
-          <span className="testnet-tag">Testnet</span>
-          <Link className="button" href="/app">Open the app</Link>
+    <div className="land">
+      <header className="sign">
+        <div className="sign-inner">
+          <Logo /><span className="sign-tag">Testnet</span>
+          <nav aria-label="Page"><a href="#trip">How it works</a><a href="#pass">Agent Pass</a><a href="#board">Proof</a><Link href="/docs">Docs</Link></nav>
+          <Link className="sign-talk" href="/app">Open Telya</Link>
         </div>
       </header>
-
       <main>
-        <section className="landing-hero shell">
-          <div>
-            <h1>Send digital dollars by <em>saying so.</em></h1>
-            <p>
-              Tell Telya who to pay and how much. It finds the person, works out the route,
-              and shows you where your money is until it arrives.
-            </p>
-            <div className="landing-actions">
-              <Link className="button" href="/app">
-                <Fingerprint aria-hidden="true" /> Open Telya
-              </Link>
-              <Link className="button quiet" href="/docs/getting-started">See how it works</Link>
+        <section className="land-hero">
+          <div className="land-words">
+            <h1>Say where.<br />Watch it arrive.</h1>
+            <div>
+              <p>Telya sends digital dollars when you ask in your own words, and shows every stop until they are delivered.</p>
+              <div className="land-actions"><Link className="button hero" href="/app">Try it now</Link><Link className="hero-link" href="/signin">Sign in or sign up</Link></div>
+              {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
             </div>
-            <p className="landing-note">Look around without an account. No seed phrase. Test money only.</p>
-            {!signInConfigured && <p className="landing-note" role="status">Sign-in is not configured here, so payments are unavailable.</p>}
           </div>
+          <LineMap />
+        </section>
 
-          <figure className="devices" aria-label="Illustration of paying and tracking in Telya">
-            <div className="phone back" aria-hidden="true">
-              <p className="phone-title">Where is my money?</p>
-              <ol>
-                <li className="done"><span><Check /></span><div><strong>Approved</strong><small>With your wallet</small></div></li>
-                <li className="done"><span><Check /></span><div><strong>Left Base</strong><small>Burn confirmed</small></div></li>
-                <li className="done"><span><Check /></span><div><strong>Attested by Circle</strong><small>Amount matches</small></div></li>
-                <li className="now"><span /><div><strong>Arriving on Stellar</strong><small>Checking the recipient</small></div></li>
-                <li><span /><div><strong>Delivered and verified</strong></div></li>
-              </ol>
+        <section className="land-trip" id="trip">
+          <h2>One trip, start to finish</h2>
+          <div className="trip">
+            <div className="trip-say"><p>“Send 5 USDC to Ada”</p></div>
+            <figure className="ticket-example">
+              <p className="review-amount">5 USDC</p><p>to <strong>@ada</strong> on Stellar</p>
+              <Journey source="base" destination="stellar" status="awaiting_attestation" />
+              <figcaption>Illustration. Not a live payment.</figcaption>
+            </figure>
+            <div className="trip-notes">
+              <p><strong>It finds Ada.</strong> A username leads to a wallet she has proved is hers.</p>
+              <p><strong>It shows the whole fare.</strong> Amount, route and fees, before anything moves.</p>
+              <p><strong>You approve.</strong> With your fingerprint, face or wallet. Saying yes is never enough.</p>
+              <p><strong>It keeps watching.</strong> The last stop lights up only when the right person has the right amount.</p>
             </div>
-            <div className="phone front">
-              <p className="phone-title">Telya</p>
-              <div className="example-said">Send @alice 5 USDC from Base</div>
-              <div className="phone-checks">
-                <p><Check aria-hidden="true" /> Found @alice</p>
-                <p><Check aria-hidden="true" /> Route: Base to Stellar</p>
-                <p><Check aria-hidden="true" /> Checked your balance</p>
-              </div>
-              <div className="example-card">
-                <p className="example-amount">5 USDC</p>
-                <p className="example-to">to @alice on Stellar</p>
-                <span className="phone-approve"><Fingerprint aria-hidden="true" /> Approve</span>
-              </div>
-              <div className="phone-input"><span>Ask Telya to send money</span><i /></div>
-            </div>
-            <figcaption>Illustration. Not a live payment.</figcaption>
+          </div>
+        </section>
+
+        <section className="land-pass" id="pass">
+          <div>
+            <h2>A travel pass for your AI agent</h2>
+            <p>Give an agent a fixed amount and an end date. Stellar itself refuses anything beyond them, and one approval from you ends it.</p>
+            <Link className="button" href="/docs/agent-pass">How Agent Pass works</Link>
+          </div>
+          <figure className="pass-card" aria-label="Illustration of an Agent Pass">
+            <div className="pass-top"><Logo /><span>Agent Pass</span></div>
+            <p className="pass-amount">25 USDC</p>
+            <div className="pass-meter" aria-hidden="true"><i /></div>
+            <dl><div><dt>Used</dt><dd>9 USDC</dd></div><div><dt>Ends</dt><dd>In 24 hours</dd></div><div><dt>Over the limit</dt><dd>Refused</dd></div></dl>
+            <figcaption>Illustration</figcaption>
           </figure>
         </section>
 
-        <section className="landing-section shell" id="how">
-          <h2>From sentence to settled</h2>
-          <ol className="steps">
-            {STEPS.map(([title, body]) => (
-              <li key={title}><h3>{title}</h3><p>{body}</p></li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="landing-talk shell" aria-labelledby="talk-title">
-          <div className="talk-visual" aria-hidden="true"><div className="voice-orb listening"><i /><i /><i /></div><p>“Send two dollars to Ada”</p></div>
-          <div>
-            <h2 id="talk-title">Talk to it. It talks back.</h2>
-            <p>Ask in your own words, by voice or text. Telya answers, remembers the conversation, and prepares the payment for you to check.</p>
-            <p className="talk-rule">Saying “yes” never moves money. Only your approval on screen does.</p>
+        <section className="land-board" id="board">
+          <h2>Arrivals</h2>
+          <p>Real Testnet transactions made with Telya. Open any of them in a public explorer.</p>
+          <div className="board">
+            <table>
+              <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Trip</th><th scope="col">Amount</th><th scope="col">Proof</th></tr></thead>
+              <tbody>{VERIFIED_EVIDENCE.map((item) => (
+                <tr key={item.what}><td><span className="line-dot" data-line={item.line} aria-hidden="true" />{item.from}</td><td>{item.to}</td><td>{item.what}</td><td>{item.amount}</td>
+                  <td>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</td></tr>))}</tbody>
+            </table>
           </div>
         </section>
 
-        <section className="landing-agents" id="agents">
-          <div className="shell">
-            <div>
-              <h2>Give your agent an allowance, not your wallet.</h2>
-              <p>
-                Agent Pass sets a spending limit and an end date inside your Stellar smart account.
-                The network itself refuses anything beyond it, and you can revoke it whenever you like.
-              </p>
-            </div>
-            <ul>
-              <li><Check aria-hidden="true" /><span><strong>Limited.</strong> Total spending is capped on-chain.</span></li>
-              <li><Check aria-hidden="true" /><span><strong>Temporary.</strong> Every pass expires by itself.</span></li>
-              <li><Check aria-hidden="true" /><span><strong>Revocable.</strong> One passkey approval ends it.</span></li>
-              <li><Check aria-hidden="true" /><span><strong>Yours.</strong> You can always spend, with or without an agent.</span></li>
-            </ul>
-          </div>
-        </section>
-
-        <section className="landing-section shell" id="proof">
-          <h2>Check it yourself</h2>
-          <p className="section-lead">These are real Testnet transactions made with Telya. Open any of them in a public explorer.</p>
-          <div className="proof-list">
-            {VERIFIED_EVIDENCE.map((item) => (
-              <article key={item.title}>
-                <div><h3>{item.title}</h3><p>{item.detail}</p></div>
-                <div className="proof-links">
-                  {item.links.map((link) => (
-                    <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
-                      {link.label} <ArrowUpRight aria-hidden="true" />
-                    </a>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-section shell">
-          <h2>Where money can move</h2>
-          <ul className="routes">
-            {ROUTES.map(([from, to, state, tone]) => (
-              <li key={`${from}-${to}`} className={tone}>
-                <span className="route-ends">{from} <ArrowRight aria-label="to" /> {to}</span>
-                <span className="route-state">{state}</span>
-              </li>
-            ))}
-          </ul>
+        <section className="land-routes">
+          <h2>Lines in service</h2>
+          <ul>{ROUTES.map(([from, to, state]) => (
+            <li key={`${from}-${to}`} className={state.startsWith("Not") ? "closed" : ""}>
+              <span className="route-line" aria-hidden="true"><i data-line={from} /><i data-line={to} /></span>
+              <strong>{NAME[from]} to {NAME[to]}</strong><span>{state}</span></li>))}</ul>
         </section>
       </main>
-
-      <footer className="landing-footer shell">
-        <span className="wordmark">Telya<span aria-hidden="true">.</span></span>
-        <p>Built on Stellar Testnet and Base Sepolia. A payment is complete only when the recipient and amount are verified.</p>
-        <div>
-          <a href="https://github.com/Alike001/telya" target="_blank" rel="noreferrer">Source code</a>
-          <Link href="/docs">Docs</Link>
-          <Link href="/docs/judge-walkthrough">Judge walkthrough</Link>
-        </div>
+      <footer className="land-foot">
+        <Logo /><p>Stellar Testnet and Base Sepolia. Test money only.</p>
+        <nav aria-label="Footer"><Link href="/docs">Docs</Link><Link href="/docs/judge-walkthrough">Judge walkthrough</Link><a href="https://github.com/Alike001/telya" target="_blank" rel="noreferrer">Source</a></nav>
       </footer>
     </div>
   );

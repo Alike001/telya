@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Loader2, Mic } from "lucide-react";
+import { ArrowUp, AudioLines, Loader2 } from "lucide-react";
 
 export function VoiceComposer({ onSend, onTalk, isProcessing = false }: {
   readonly onSend: (text: string) => void;
@@ -31,14 +31,14 @@ export function VoiceComposer({ onSend, onTalk, isProcessing = false }: {
       setInput("");
     }}>
       <input ref={inputRef} type="text" className="composer-input" aria-label="Message Telya" autoComplete="off"
-        maxLength={1_000} placeholder="Ask Telya anything about your money" value={input}
+        maxLength={1_000} placeholder="Send money, or ask anything" value={input}
         onChange={(event) => setInput(event.target.value)} />
       {input.trim() || isProcessing ? (
         <button type="submit" className="composer-send-btn" disabled={isProcessing} aria-label="Send">
           {isProcessing ? <Loader2 className="send-icon spinner" /> : <ArrowUp className="send-icon" />}
         </button>
       ) : (
-        <button type="button" className="talk-orb" onClick={onTalk} aria-label="Talk to Telya"><Mic aria-hidden="true" /></button>
+        <button type="button" className="composer-talk" onClick={onTalk} aria-label="Talk to Telya"><AudioLines aria-hidden="true" /></button>
       )}
     </form>
   );

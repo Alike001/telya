@@ -70,3 +70,12 @@ On November 30, 2026 Hammed asked for Telya to converse back by text and voice a
 
 ## D-020 — One Stellar destination per username
 A person may have proved more than one Stellar account, for example on localhost and on the live address. A username now resolves to the most recently proved wallet on each network, and the app spends only from the account this device's passkey controls.
+
+## D-021 — A waiting payment can be approved again, only after proof
+On November 30, 2026 Hammed reported that leaving the chat lost the approve button. A payment still waiting is now pinned on the home screen. This replaces the part of D-019 that never restored an approve button. An approved Base payment without a recorded hash may be approved again only if the server proves on-chain that nothing left the wallet: no pending nonce and no unrecorded transfer of that exact amount since approval, within two hours. A transfer found this way is verified instead of sent again. Anything unclear or unreadable is refused. "Let's pay" shows the card and never approves it.
+
+## D-022 — Lower-friction access and visual identity
+One page signs people in or up. A Base wallet the identity provider already proved is linked silently when it is the only one; Circle permission and passkey connection happen in the conversation. The interface uses one idea, a line with stops, to answer "Where is my money right now?".
+
+## D-023 — Submission deadline
+On November 30, 2026 Hammed reported that the submission form is open and the deadline is December 1, 2026 at 11:59 PM. The timezone and required fields still need to be recorded from the form. This replaces the date in D-017.

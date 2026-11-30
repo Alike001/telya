@@ -45,6 +45,9 @@ import {
   createSessionRequestGuard,
   type SessionRequestGuard,
 } from "../session-request-guard";
+import { suggestUsername } from "../../domain/pending-payment";
+import { Logo } from "../components/logo";
+import { goToSignIn } from "../sign-in";
 import { nextOnboardingStep, parseAccountSummary, passkeyMessage, type AccountSummary } from "../account-summary";
 import { AccountExistsError, authorizeStellarDeployment } from "../stellar-deployment-authorization";
 
@@ -86,7 +89,7 @@ export default function OnboardingPage() {
 }
 
 function OnboardingFlow() {
-  const { ready: authReady, authenticated, login, logout, getAccessToken } = usePrivy();
+  const { ready: authReady, authenticated, logout, user, getAccessToken } = usePrivy();
   const { connectWallet } = useConnectWallet();
   const { ready: walletsReady, wallets } = useWallets();
   const [step, setStep] = useState<OnboardingStep>("welcome");
@@ -111,6 +114,8 @@ function OnboardingFlow() {
   const [approvalConfirmed, setApprovalConfirmed] = useState(false);
   const [approvalMessage, setApprovalMessage] = useState<string | null>(null);
 
+  const emailRef = useRef<string | null>(null);
+  emailRef.current = user?.email?.address ?? null;
   const kitRef = useRef<SmartAccountKit | null>(null);
   const configRef = useRef<SmartAccountPublicConfig | null>(null);
   const creationRef = useRef(false);
@@ -358,6 +363,8 @@ function OnboardingFlow() {
         if (!guard.isActive()) return;
         setExisting(summary);
         setStep(response.ok ? nextOnboardingStep(summary) : "unavailable");
+        // Offer a name from the email so there is nothing to think up. It is still checked and editable.
+        if (summary && !summary.username) setUsernameInput((current) => current || suggestUsername(emailRef.current));
         if (!response.ok || !summary) return;
         const config = (await response.json()) as SmartAccountPublicConfig;
         if (!guard.isActive()) return;
@@ -473,7 +480,7 @@ function OnboardingFlow() {
     if (!authReady) return;
     if (!authenticated) {
       setErrorMessage("Sign in to Telya first, then confirm your username and passkey account.");
-      login();
+      goToSignIn();
       return;
     }
     const guard = sessionGuardRef.current;
@@ -577,7 +584,7 @@ function OnboardingFlow() {
     setErrorMessage(null);
     if (!authReady) return;
     if (!authenticated) {
-      login();
+      goToSignIn();
       return;
     }
     const guard = sessionGuardRef.current;
@@ -646,9 +653,7 @@ function OnboardingFlow() {
     <div className="onboarding-canvas">
       {/* Top Brand Bar */}
       <header className="onboarding-header shell">
-        <Link href="/" className="wordmark" aria-label="Telya Home">
-          Telya<span className="wordmark-dot" aria-hidden="true">.</span>
-        </Link>
+        <Link href="/" aria-label="Telya home"><Logo /></Link>
         <span className="network-badge">
           <span className="status-dot pulse" aria-hidden="true" />
           Testnet
@@ -673,7 +678,7 @@ function OnboardingFlow() {
             )}
 
             <div className="onboarding-actions">
-              <button type="button" className="cta-button primary" onClick={login} disabled={!authReady}>
+              <button type="button" className="cta-button primary" onClick={() => goToSignIn()} disabled={!authReady}>
                 <span>{authReady ? "Continue" : "Loading…"}</span>
               </button>
               <p className="onboarding-hint">New or returning, start here. We will find your account.</p>

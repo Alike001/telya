@@ -1,3 +1,4 @@
+import { isActionable } from "../../domain/pending-payment";
 import { Networks, StrKey } from "@stellar/stellar-sdk";
 
 import {
@@ -184,6 +185,24 @@ export function parsePaymentReview(value: unknown): PaymentReview | null {
     reasons: payment.reasons,
     explanation: payload.explanation,
   };
+}
+
+/** Rebuild a review that still waits for its owner. Approval is re-checked by the server. */
+export function parseWaitingReview(value: unknown, requestedId: string, now = Date.now()): PaymentReview | null {
+  const payment = record(record(value)?.payment);
+  if (!payment || payment.id !== requestedId || typeof payment.status !== "string" ||
+      typeof payment.routeId !== "string" || typeof payment.createdAt !== "string" ||
+      !isActionable({
+        status: payment.status, routeId: payment.routeId, createdAt: payment.createdAt,
+        sourceTransactionHash: payment.sourceTransactionHash ?? null,
+        destinationTransactionHash: payment.destinationTransactionHash ?? null,
+      }, now)) return null;
+  const review = parsePaymentReview({
+    status: "awaiting_confirmation",
+    explanation: "This payment is waiting for you. Nothing moves until you approve it.",
+    payment: { ...payment, status: "awaiting_confirmation" },
+  });
+  return review && payment.status === "authorized" ? { ...review, status: "authorized" } : review;
 }
 
 /** Restore only an owner-scoped, already-authorized Base CCTP payment with no burn hash. */
