@@ -5,6 +5,7 @@ import {
   PaymentProviderUnavailableError,
   getPaymentWithEvents,
 } from "../payments/service.ts";
+import { STELLAR_TO_BASE_UNAVAILABLE, stellarToBaseEnabled } from "../payments/route-availability.ts";
 import { reserveBaseCctpOperation } from "../../src/server/base-cctp.ts";
 import { trustedCctpBurnIntent } from "./base-payments.ts";
 import {
@@ -115,6 +116,9 @@ export function createStellarCctpPaymentAuthorizationHandler(
     options.authenticate ?? authenticateRequest,
     async (request, user) => {
       if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+      if (!stellarToBaseEnabled()) {
+        return jsonResponse({ error: "route_unavailable", message: STELLAR_TO_BASE_UNAVAILABLE }, 409);
+      }
       const body = await readJson(request);
       if (!isRecord(body) || typeof body.paymentId !== "string") {
         return jsonResponse({ error: "payment_id_required" }, 400);
@@ -169,6 +173,9 @@ export function createStellarCctpApprovalAuthorizationHandler(
     options.authenticate ?? authenticateRequest,
     async (request, user) => {
       if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+      if (!stellarToBaseEnabled()) {
+        return jsonResponse({ error: "route_unavailable", message: STELLAR_TO_BASE_UNAVAILABLE }, 409);
+      }
       const body = await readJson(request);
       if (!isRecord(body) || typeof body.paymentId !== "string") {
         return jsonResponse({ error: "payment_id_required" }, 400);

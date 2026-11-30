@@ -1,4 +1,5 @@
 import { authenticateRequest } from "../auth/privy.ts";
+import { hasMultipleHandles, readNetworkInstruction, readPaymentAmount } from "../../src/domain/payment-text.ts";
 
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_INTENT_MODEL = "openai/gpt-oss-20b";
@@ -56,30 +57,11 @@ function authFailure(error: unknown): Response {
   return jsonResponse({ error: "unauthorized" }, 401);
 }
 
-function hasExactAmount(value: string, amount: string): boolean {
-  const escapedAmount = amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:^|[^0-9.])${escapedAmount}(?=$|[^0-9.])`).test(value);
-}
-
 function hasExactRecipient(value: string, recipient: string): boolean {
   const normalizedRecipient = recipient.trim().replace(/^@/, "");
   if (!normalizedRecipient) return false;
   const escapedRecipient = normalizedRecipient.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(?:^|[^\\p{L}\\p{N}_])@?${escapedRecipient}(?=$|[^\\p{L}\\p{N}_])`, "iu").test(value);
-}
-
-function extractExplicitNetworks(input: string): { source: Network; destination: Network } | null {
-  const direct = input.match(/\b(stellar|base)\s*(?:to|->)\s*(stellar|base)\b/i);
-  if (direct?.[1] && direct[2]) {
-    return { source: direct[1].toLowerCase() as Network, destination: direct[2].toLowerCase() as Network };
-  }
-
-  const fromOn = input.match(/\bfrom\s+(stellar|base)\b[\s\S]{0,100}?\bon\s+(stellar|base)\b/i);
-  if (fromOn?.[1] && fromOn[2]) {
-    return { source: fromOn[1].toLowerCase() as Network, destination: fromOn[2].toLowerCase() as Network };
-  }
-
-  return null;
 }
 
 function isValidAmount(value: string): boolean {
@@ -123,7 +105,7 @@ function validateModelIntent(input: string, candidate: ModelIntent): IntentResul
     };
   }
 
-  const amount = candidate.amount?.trim() ?? "";
+  const amount = candidate.amount?.trim().replaceAll(",", "") ?? "";
   const recipientInput = candidate.recipient?.trim() ?? "";
   if (!amount || !recipientInput || candidate.asset === null) {
     return {
@@ -138,10 +120,21 @@ function validateModelIntent(input: string, candidate: ModelIntent): IntentResul
       intent: null,
     };
   }
+  const written = readPaymentAmount(input);
+  const networks = readNetworkInstruction(input);
+  if (networks.conflict) {
+    return {
+      status: "needs_clarification",
+      question: "Your message names conflicting networks. Which one should this payment use?",
+      intent: null,
+    };
+  }
   if (
     !isValidAmount(amount) ||
     /^(?:usdc|stellar|base|send|transfer|payment)$/i.test(recipientInput) ||
-    !hasExactAmount(input, amount) ||
+    written.status !== "found" ||
+    written.amount !== amount ||
+    hasMultipleHandles(input) ||
     !hasExactRecipient(input, recipientInput)
   ) {
     return {
@@ -156,8 +149,8 @@ function validateModelIntent(input: string, candidate: ModelIntent): IntentResul
     amount,
     asset: "USDC",
     recipientInput,
-    requestedSourceNetwork: extractExplicitNetworks(input)?.source ?? null,
-    requestedDestinationNetwork: extractExplicitNetworks(input)?.destination ?? null,
+    requestedSourceNetwork: networks.source,
+    requestedDestinationNetwork: networks.destination,
   };
 
   return { status: "parsed", intent };

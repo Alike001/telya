@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -77,7 +77,31 @@ describe("Stellar payment reconciliation API", () => {
   });
 });
 
+describe("closed Stellar to Base route", () => {
+  it.each([
+    ["burn", createStellarCctpPaymentAuthorizationHandler],
+    ["approval", createStellarCctpApprovalAuthorizationHandler],
+  ])("refuses %s authorization before reading or reserving a payment", async (_name, create) => {
+    vi.stubEnv("FEATURE_STELLAR_TO_BASE", "");
+    const getPayment = vi.fn();
+    const reserveCctp = vi.fn();
+    const createSession = vi.fn();
+    const response = await create({
+      authenticate: vi.fn().mockResolvedValue(user), getPayment, reserveCctp, createSession,
+    })(new Request("https://telya.test/api", { method: "POST", body: "{}" }));
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ error: "route_unavailable" });
+    expect(getPayment).not.toHaveBeenCalled();
+    expect(reserveCctp).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("Stellar payment authorization handoff API", () => {
+  beforeEach(() => { vi.stubEnv("FEATURE_STELLAR_TO_BASE", "enabled"); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   it("sets a protected one-time cookie without returning its token to JavaScript", async () => {
     const createSession = vi.fn().mockResolvedValue({
       token: "A".repeat(43),

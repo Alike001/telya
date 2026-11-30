@@ -2,6 +2,7 @@ import {
   parseNaturalLanguageIntent,
   type ParsedUserIntent,
 } from "../../domain/intent-parser";
+import { readNetworkInstruction } from "../../domain/payment-text";
 import type { Network, PaymentIntentInputMode } from "../../domain/contracts";
 
 type IntentRequest = (input: string, init: RequestInit) => Promise<Response>;
@@ -63,7 +64,10 @@ export async function resolveConversationIntent(
   request: IntentRequest,
 ): Promise<ParsedUserIntent> {
   const manual = parseNaturalLanguageIntent(input, inputMode);
-  if (manual.kind === "balance_check" || manual.kind === "agent_pass_check") return manual;
+  // Account questions need no model, and text that is unsafe to read must not
+  // be reinterpreted by one.
+  if (manual.blocked || manual.kind.endsWith("_check")) return manual;
+  const networks = readNetworkInstruction(input);
 
   try {
     const response = await request("/api/intent", {
@@ -74,7 +78,15 @@ export async function resolveConversationIntent(
     });
     if (!response.ok) return manual;
     const parsed = parseAiPaymentIntent(await response.json(), input.trim(), inputMode);
-    return parsed ?? manual;
+    if (!parsed) return manual;
+    // An AI draft may name the recipient, but never replace or drop a network
+    // the user wrote, nor disagree with the written amount.
+    if (manual.amount && manual.amount !== parsed.amount) return manual;
+    return {
+      ...parsed,
+      requestedSourceNetwork: networks.source ?? undefined,
+      requestedDestinationNetwork: networks.destination ?? undefined,
+    };
   } catch {
     return manual;
   }
