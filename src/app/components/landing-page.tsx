@@ -44,7 +44,7 @@ const ROUTES = [
   ["Stellar", "Base", "Not available yet", "off"],
 ] as const;
 
-export function LandingPage({ signIn }: { readonly signIn: (() => void) | null }) {
+export function LandingPage({ signInConfigured }: { readonly signInConfigured: boolean }) {
   return (
     <div className="landing">
       <header className="landing-header shell">
@@ -53,10 +53,11 @@ export function LandingPage({ signIn }: { readonly signIn: (() => void) | null }
           <a href="#how">How it works</a>
           <a href="#agents">Agent Pass</a>
           <a href="#proof">Proof</a>
+          <Link href="/docs">Docs</Link>
         </nav>
         <div className="app-header-actions">
           <span className="testnet-tag">Testnet</span>
-          {signIn && <button type="button" className="button quiet" onClick={signIn}>Sign in</button>}
+          <Link className="button" href="/app">Open the app</Link>
         </div>
       </header>
 
@@ -69,14 +70,13 @@ export function LandingPage({ signIn }: { readonly signIn: (() => void) | null }
               and shows you where your money is until it arrives.
             </p>
             <div className="landing-actions">
-              <Link className="button" href="/onboarding">
+              <Link className="button" href="/app">
                 <Fingerprint aria-hidden="true" /> Open Telya
               </Link>
-              {signIn
-                ? <button type="button" className="button quiet" onClick={signIn}>Sign in</button>
-                : <span className="landing-note" role="status">Sign-in is not configured here, so payments are unavailable.</span>}
+              <Link className="button quiet" href="/docs/getting-started">See how it works</Link>
             </div>
-            <p className="landing-note">No seed phrase. Test money only, on public test networks.</p>
+            <p className="landing-note">Look around without an account. No seed phrase. Test money only.</p>
+            {!signInConfigured && <p className="landing-note" role="status">Sign-in is not configured here, so payments are unavailable.</p>}
           </div>
 
           <figure className="devices" aria-label="Illustration of paying and tracking in Telya">
@@ -116,6 +116,15 @@ export function LandingPage({ signIn }: { readonly signIn: (() => void) | null }
               <li key={title}><h3>{title}</h3><p>{body}</p></li>
             ))}
           </ol>
+        </section>
+
+        <section className="landing-talk shell" aria-labelledby="talk-title">
+          <div className="talk-visual" aria-hidden="true"><div className="voice-orb listening"><i /><i /><i /></div><p>“Send two dollars to Ada”</p></div>
+          <div>
+            <h2 id="talk-title">Talk to it. It talks back.</h2>
+            <p>Ask in your own words, by voice or text. Telya answers, remembers the conversation, and prepares the payment for you to check.</p>
+            <p className="talk-rule">Saying “yes” never moves money. Only your approval on screen does.</p>
+          </div>
         </section>
 
         <section className="landing-agents" id="agents">
@@ -173,7 +182,8 @@ export function LandingPage({ signIn }: { readonly signIn: (() => void) | null }
         <p>Built on Stellar Testnet and Base Sepolia. A payment is complete only when the recipient and amount are verified.</p>
         <div>
           <a href="https://github.com/Alike001/telya" target="_blank" rel="noreferrer">Source code</a>
-          <a href="/api/health">System health</a>
+          <Link href="/docs">Docs</Link>
+          <Link href="/docs/judge-walkthrough">Judge walkthrough</Link>
         </div>
       </footer>
     </div>

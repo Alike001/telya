@@ -993,10 +993,16 @@ function OnboardingFlow() {
             </div>
 
             <div className="onboarding-actions">
-              <Link href="/" className="cta-button primary">
+              <Link href="/app" className="cta-button primary">
                 <span>Start using Telya</span>
                 <ArrowRight className="btn-icon-right" />
               </Link>
+              <nav className="first-jobs" aria-label="Give Telya its first job">
+                <p>Or give Telya its first job</p>
+                <Link href="/app?start=receive">Get test USDC</Link>
+                <Link href="/app?start=ask">Ask what Telya can do</Link>
+                <Link href="/app#agent-pass">Give an agent an allowance</Link>
+              </nav>
             </div>
           </div>
         )}

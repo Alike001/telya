@@ -220,7 +220,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
           />
           {selected.status === "authorized" && selected.route.id === "base_to_stellar_cctp" &&
             selected.sourceTransaction === null && selected.destinationTransaction === null && (
-              <a className="cta-button primary" href={`/?resumePayment=${encodeURIComponent(selected.id)}`}>
+              <a className="cta-button primary" href={`/app?resumePayment=${encodeURIComponent(selected.id)}`}>
                 Resume this authorized Base payment
               </a>
             )}

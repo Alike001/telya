@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-export type WorkspaceView = "composer" | "activity" | "agent-pass" | "contacts";
+export type WorkspaceView = "composer" | "activity" | "agent-pass" | "contacts" | "settings";
 
 export function viewFromHash(hash: string): WorkspaceView {
   const value = hash.replace(/^#/, "");
-  return value === "activity" || value === "agent-pass" || value === "contacts" ? value : "composer";
+  return value === "activity" || value === "agent-pass" || value === "contacts" || value === "settings" ? value : "composer";
 }
 
 export function useHashView(): WorkspaceView {

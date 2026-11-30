@@ -1,5 +1,5 @@
-import { HomeExperience } from "./components/home-experience";
+import { LandingPage } from "./components/landing-page";
 
 export default function HomePage() {
-  return <HomeExperience />;
+  return <LandingPage signInConfigured={Boolean(process.env.NEXT_PUBLIC_PRIVY_APP_ID)} />;
 }

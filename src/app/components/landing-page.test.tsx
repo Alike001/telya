@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { LandingPage, VERIFIED_EVIDENCE } from "./landing-page";
 
 describe("landing page honesty", () => {
-  const html = renderToStaticMarkup(<LandingPage signIn={null} />);
+  const html = renderToStaticMarkup(<LandingPage signInConfigured={false} />);
 
   it("labels the example and does not present the closed route as available", () => {
     expect(html).toContain("Illustration. Not a live payment.");
