@@ -1,10 +1,10 @@
 # Telya
 
-**Send digital dollars by saying so.**
+**Say where. Watch it arrive.**
 
 [Open Telya](https://telya.vercel.app) · [On-chain proof](#check-it-on-chain) · [Try it](#try-it-in-five-minutes) · [Docs](https://telya.vercel.app/docs)
 
-![Telya's landing page: send digital dollars by saying so](docs/assets/telya-landing.png)
+![Telya's landing page: a map of two payment lines](docs/assets/telya-landing.png)
 
 Telya is a conversational USDC wallet on Stellar. You type or say who to pay and how much. Telya finds the
 person, works out the route, shows every fee, and tracks the money until the right recipient has the right amount.
