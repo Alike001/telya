@@ -4,7 +4,10 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 
 /** Shows only an address the server returned as a verified wallet of this user. */
-export function ReceiveCard({ address }: { readonly address: string | null }) {
+export function ReceiveCard({ address, username }: {
+  readonly address: string | null;
+  readonly username: string | null;
+}) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     if (!address) return;
@@ -17,11 +20,12 @@ export function ReceiveCard({ address }: { readonly address: string | null }) {
     }
   }
   return (
-    <aside className="side-card" aria-label="Receive test USDC">
+    <div className="side-card">
       <h2>Receive</h2>
       {address ? (
         <>
-          <p>Your verified Stellar address</p>
+          {username && <p>Telya users can pay you at <strong>@{username}</strong>.</p>}
+          <p>Your verified Stellar address, for USDC on Stellar Testnet:</p>
           <code className="address" title={address}>{address}</code>
           <button type="button" className="button quiet" onClick={() => { void copy(); }}>
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -44,6 +48,6 @@ export function ReceiveCard({ address }: { readonly address: string | null }) {
           <a className="button" href="/onboarding">Set up account</a>
         </>
       )}
-    </aside>
+    </div>
   );
 }

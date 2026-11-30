@@ -13,11 +13,6 @@ interface VoiceComposerProps {
   readonly disabled?: boolean;
 }
 
-const QUICK_PROMPTS = [
-  { label: "Send 1 USDC", text: "Send 1 USDC to @" },
-  { label: "Where is my money?", text: "Where is my money right now?" },
-  { label: "Check my balances", text: "Check my balances" },
-] as const;
 
 export function VoiceComposer({ onSend, isProcessing = false, disabled = false }: VoiceComposerProps) {
   const [input, setInput] = useState("");
@@ -129,24 +124,6 @@ export function VoiceComposer({ onSend, isProcessing = false, disabled = false }
 
   return (
     <div className="voice-composer-container">
-      {/* Quick Action Prompt Chips */}
-      <div className="quick-prompts-bar" role="toolbar" aria-label="Suggested prompts">
-        {QUICK_PROMPTS.map((prompt) => (
-          <button
-            key={prompt.label}
-            type="button"
-            className="quick-chip"
-            onClick={() => {
-              setInput(prompt.text);
-              inputRef.current?.focus();
-            }}
-            disabled={disabled || isProcessing}
-          >
-            <span>{prompt.label}</span>
-          </button>
-        ))}
-      </div>
-
       {/* Main Composer Box */}
       <form
         className={`composer-box ${voiceState === "listening" ? "listening-active" : ""}`}
@@ -186,8 +163,8 @@ export function VoiceComposer({ onSend, isProcessing = false, disabled = false }
           autoComplete="off"
           placeholder={
             voiceState === "listening"
-              ? "Listening…"
-              : "Send 5 USDC to @alice"
+              ? "Listening. Speak now"
+              : "Ask Telya to send money"
           }
           value={input}
           onChange={(e) => setInput(e.target.value)}

@@ -20,6 +20,13 @@ export function parseStellarDeploymentAuthorization(
   return { relayerUrl: STELLAR_DEPLOYMENT_RELAYER_PATH, expiresAt: payload.expiresAt };
 }
 
+export class AccountExistsError extends Error {
+  constructor() {
+    super("You already have a Telya account. Continue with its passkey.");
+    this.name = "AccountExistsError";
+  }
+}
+
 export async function authorizeStellarDeployment(
   getAccessToken: () => Promise<string | null>,
   request = authenticatedFetch,
@@ -34,7 +41,10 @@ export async function authorizeStellarDeployment(
     ? parseStellarDeploymentAuthorization(payload)
     : null;
   if (!authorization) {
-    throw new Error("Authenticated Stellar account deployment is unavailable.");
+    if ((payload as { error?: unknown } | null)?.error === "account_exists") throw new AccountExistsError();
+    throw new Error(response.status === 401
+      ? "Your sign-in expired. Please sign in again."
+      : "Account setup is temporarily unavailable. Nothing was created. Please try again.");
   }
   return authorization;
 }
