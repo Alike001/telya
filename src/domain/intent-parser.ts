@@ -4,6 +4,7 @@ import type {
   PaymentIntent,
   PaymentIntentInputMode,
 } from "./contracts";
+import { hasMultipleHandles, readNetworkInstruction, readPaymentAmount } from "./payment-text";
 
 export interface ParsedUserIntent {
   readonly kind:
@@ -23,6 +24,8 @@ export interface ParsedUserIntent {
   readonly requestedSourceNetwork?: Network | undefined;
   readonly requestedDestinationNetwork?: Network | undefined;
   readonly clarificationQuestion?: string | undefined;
+  /** The text is unsafe to interpret; no AI draft may override this. */
+  readonly blocked?: true | undefined;
   readonly options?: readonly {
     readonly label: string;
     readonly sourceNetwork: Network;
@@ -50,6 +53,7 @@ export function parseNaturalLanguageIntent(
   }
 
   const lower = trimmed.toLowerCase();
+  if (looksLikePayment(trimmed)) return parsePayment(trimmed, inputMode);
 
   // Balance query intent
   if (
@@ -113,76 +117,59 @@ export function parseNaturalLanguageIntent(
     };
   }
 
-  // Keep the user's decimal text exactly; digits inside a handle or address
-  // are never treated as the amount.
-  const amountMatch = trimmed.match(/(?:^|[\s$])(\d+(?:\.\d{1,7})?)(?=$|[\s,.!?])/i);
+  return parsePayment(trimmed, inputMode);
+}
 
-  // Extract recipient: @handle, or words following "to ", or 0x..., or G...
-  const handleMatch = trimmed.match(/@([a-zA-Z0-9_]{3,30})/);
-  const toAddressMatch = trimmed.match(
-    /\bto\s+([0-9a-zA-Z_]{3,56})\b/i,
-  );
+/** "Pay @history 5" is a payment even though it contains a query keyword. */
+function looksLikePayment(text: string): boolean {
+  return /^(?:please\s+)?(?:send|pay|transfer|give)\b/i.test(text) &&
+    (/@[a-z0-9_]{3,30}/i.test(text) || readPaymentAmount(text).status !== "missing");
+}
 
-  let recipientInput: string | undefined;
-  const handle = handleMatch?.[1];
-  const raw = toAddressMatch?.[1];
+const NOT_A_RECIPIENT = new Set([
+  "stellar", "base", "send", "pay", "transfer", "give", "the", "this", "that", "him", "her", "them", "you",
+]);
 
-  if (handle) {
-    recipientInput = `@${handle.toLowerCase()}`;
-  } else if (raw) {
-    if (raw.startsWith("0x") || raw.startsWith("G") || raw.startsWith("C")) {
-      recipientInput = raw;
-    } else {
-      recipientInput = `@${raw.toLowerCase()}`;
+function readRecipient(text: string): string | undefined {
+  const handle = text.match(/@([a-zA-Z0-9_]{3,30})/)?.[1];
+  if (handle) return `@${handle.toLowerCase()}`;
+  for (const match of text.matchAll(/\bto\s+([0-9a-zA-Z_]{3,56})\b/gi)) {
+    const value = match[1]!;
+    if (NOT_A_RECIPIENT.has(value.toLowerCase())) continue;
+    return /^(?:0x[0-9a-fA-F]{40}|[GC][A-Z2-7]{55})$/.test(value) ? value : `@${value.toLowerCase()}`;
+  }
+  return undefined;
+}
+
+function parsePayment(trimmed: string, inputMode: PaymentIntentInputMode): ParsedUserIntent {
+  const reading = readPaymentAmount(trimmed);
+  const recipientInput = readRecipient(trimmed);
+  const networks = readNetworkInstruction(trimmed);
+  const ask = (clarificationQuestion: string, extra: Partial<ParsedUserIntent> = {}): ParsedUserIntent => ({
+    kind: "clarification", originalInput: trimmed, inputMode, clarificationQuestion, ...extra,
+  });
+
+  if (recipientInput || reading.status === "found") {
+    if (hasMultipleHandles(trimmed)) {
+      return ask("Telya pays one person at a time. Who should receive this payment?", { blocked: true });
+    }
+    if (networks.conflict) {
+      return ask("Your message names conflicting networks. Please say the payment again with one network.", { blocked: true });
     }
   }
-
-  // Extract explicit network instructions
-  let requestedSourceNetwork: Network | undefined;
-  let requestedDestinationNetwork: Network | undefined;
-  const pair = trimmed.match(/\b(stellar|base)\s*(?:to|->)\s*(stellar|base)\b/i) ??
-    trimmed.match(/\bfrom\s+(stellar|base)\b[\s\S]{0,100}?\bon\s+(stellar|base)\b/i);
-  if (pair?.[1] && pair[2]) {
-    requestedSourceNetwork = pair[1].toLowerCase() as Network;
-    requestedDestinationNetwork = pair[2].toLowerCase() as Network;
-  } else {
-    if (/\b(?:from|on|via)\s+base\b/i.test(trimmed)) {
-      requestedSourceNetwork = "base";
-    } else if (/\b(?:from|on|via)\s+stellar\b/i.test(trimmed)) {
-      requestedSourceNetwork = "stellar";
-    }
-
-    if (/\b(?:to|into)\s+base\b/i.test(trimmed)) {
-      requestedDestinationNetwork = "base";
-    } else if (/\b(?:to|into)\s+stellar\b/i.test(trimmed)) {
-      requestedDestinationNetwork = "stellar";
-    }
+  if (reading.status === "invalid" && (recipientInput || /\b(?:send|pay|transfer|give)\b/i.test(trimmed))) {
+    return ask(
+      "I couldn't read one exact amount. Please say it again with a single positive amount, such as “Send 5 USDC to @alice”.",
+      { blocked: true },
+    );
   }
-
-  const rawAmount = amountMatch ? amountMatch[1] : undefined;
-  const amount = rawAmount && /[1-9]/.test(rawAmount) ? rawAmount : undefined;
-
-  // Ambiguity checks
+  const amount = reading.status === "found" ? reading.amount : undefined;
   if (amount && !recipientInput) {
-    return {
-      kind: "clarification",
-      originalInput: trimmed,
-      inputMode,
-      amount,
-      clarificationQuestion: `Who would you like to send ${amount} USDC to?`,
-    };
+    return ask(`Who would you like to send ${amount} USDC to?`, { amount });
   }
-
   if (recipientInput && !amount) {
-    return {
-      kind: "clarification",
-      originalInput: trimmed,
-      inputMode,
-      recipientInput,
-      clarificationQuestion: `How much USDC would you like to send to ${recipientInput}?`,
-    };
+    return ask(`How much USDC would you like to send to ${recipientInput}?`, { recipientInput });
   }
-
   if (amount && recipientInput) {
     return {
       kind: "payment",
@@ -190,15 +177,9 @@ export function parseNaturalLanguageIntent(
       inputMode,
       amount,
       recipientInput,
-      requestedSourceNetwork,
-      requestedDestinationNetwork,
+      requestedSourceNetwork: networks.source ?? undefined,
+      requestedDestinationNetwork: networks.destination ?? undefined,
     };
   }
-
-  return {
-    kind: "unknown",
-    originalInput: trimmed,
-    inputMode,
-  };
+  return { kind: "unknown", originalInput: trimmed, inputMode };
 }
-

@@ -23,6 +23,7 @@ import {
 } from "../payments/service.ts";
 import type { BalanceProvider, FeeQuoteProvider } from "../payments/service.ts";
 import { BaseApprovalRequiredError } from "../payments/quotes.ts";
+import { STELLAR_TO_BASE_UNAVAILABLE, stellarToBaseEnabled } from "../payments/route-availability.ts";
 import { resolvePaymentRoute } from "../payments/routing.ts";
 import { createAuthenticatedHandler, isRecord, jsonResponse, readJson } from "./http.ts";
 import type { AuthenticateRequest } from "./http.ts";
@@ -224,6 +225,13 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
           amount: intent.amount,
         });
         return jsonResponse({ status: route.status, reason: route.reason, reasons: route.reasons, message }, 422);
+      }
+
+      if (route.route.id === "stellar_to_base_cctp" && !stellarToBaseEnabled()) {
+        const message = await appendAssistantMessage(user, body.conversationId, STELLAR_TO_BASE_UNAVAILABLE, {
+          status: "unavailable", reason: "route_unavailable",
+        });
+        return jsonResponse({ status: "unavailable", reason: "route_unavailable", message }, 422);
       }
 
       let fees: readonly Fee[] | null;

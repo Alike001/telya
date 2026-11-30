@@ -1,3 +1,4 @@
+import { readNetworkInstruction, readPaymentAmount } from "../../src/domain/payment-text.ts";
 import type { AuthenticatedUser } from "../auth/privy.ts";
 import type { Fee, Network } from "../../src/domain/contracts.ts";
 import { getSqlClient } from "../db/client.ts";
@@ -196,8 +197,8 @@ async function getOwnedIntentMessage(userId: string, conversationId: string, int
 }
 
 function intentAppearsInMessage(message: string, amount: string, recipient: string): boolean {
-  const escapedAmount = amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const amountMatches = new RegExp(`(?:^|[^0-9.])${escapedAmount}(?=$|[^0-9.])`).test(message);
+  const written = readPaymentAmount(message);
+  const amountMatches = written.status === "found" && written.amount === amount;
   const normalizedRecipient = recipient.trim().replace(/^@/, "");
   const escapedRecipient = normalizedRecipient.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const recipientMatches = normalizedRecipient.length > 0 &&
@@ -205,17 +206,22 @@ function intentAppearsInMessage(message: string, amount: string, recipient: stri
   return amountMatches && recipientMatches;
 }
 
-function networkIsExplicit(message: string, network: Network, side: "source" | "destination"): boolean {
-  const pair = message.match(/\b(stellar|base)\s*(?:to|->)\s*(stellar|base)\b/i) ??
-    message.match(/\bfrom\s+(stellar|base)\b[\s\S]{0,100}?\bon\s+(stellar|base)\b/i);
-  if (pair) return (side === "source" ? pair[1] : pair[2])?.toLowerCase() === network;
-  // Keep this vocabulary aligned with the deterministic intent parser. It
-  // classifies "from", "on", and "via" as explicit source-network wording;
-  // rejecting two of those here would turn a valid saved intent into a 400.
-  if (side === "source") {
-    return new RegExp(`\\b(?:from|on|via)\\s+${network}\\b`, "i").test(message);
-  }
-  return new RegExp(`\\b(?:to|on|receive(?:s|d)?\\s+on)\\s+${network}\\b`, "i").test(message);
+/** The request must carry every network the user named, and no network they did not. */
+function networksMatchMessage(
+  message: string,
+  intent: Pick<CreatePaymentInput["intent"], "requestedSourceNetwork" | "requestedDestinationNetwork">,
+): boolean {
+  const written = readNetworkInstruction(message);
+  if (written.conflict) return false;
+  if (intent.requestedSourceNetwork === written.source &&
+      intent.requestedDestinationNetwork === written.destination) return true;
+  // A lone "on X" can truthfully describe either side of the payment, but it
+  // can never be dropped or turned into a different network.
+  if (!written.onlyOn) return false;
+  const named = written.source;
+  return (intent.requestedSourceNetwork === named || intent.requestedSourceNetwork === null) &&
+    (intent.requestedDestinationNetwork === named || intent.requestedDestinationNetwork === null) &&
+    (intent.requestedSourceNetwork !== null || intent.requestedDestinationNetwork !== null);
 }
 
 export async function validatePaymentIntentMessage(
@@ -224,13 +230,8 @@ export async function validatePaymentIntentMessage(
 ): Promise<void> {
   const originalInput = await getOwnedIntentMessage(user.id, input.conversationId, input.intentMessageId);
   if (
-    (
-      !intentAppearsInMessage(originalInput, input.intent.amount, input.intent.recipientInput) ||
-      (input.intent.requestedSourceNetwork !== null &&
-        !networkIsExplicit(originalInput, input.intent.requestedSourceNetwork, "source")) ||
-      (input.intent.requestedDestinationNetwork !== null &&
-        !networkIsExplicit(originalInput, input.intent.requestedDestinationNetwork, "destination"))
-    )
+    !intentAppearsInMessage(originalInput, input.intent.amount, input.intent.recipientInput) ||
+    !networksMatchMessage(originalInput, input.intent)
   ) throw new PaymentInputError("Intent details do not match the saved user message");
 }
 
