@@ -85,3 +85,10 @@ On November 30, 2026 Hammed asked for every avoidable step to be removed. Deploy
 
 ## D-025 — Visual direction
 The wayfinding identity in D-022 was rejected by the product owner. Telya now follows the restraint of widely trusted payment products: one accent, quiet type, generous space, and the request box as the first action on both the public page and the app. Saved chats never expire and stay in view.
+
+## D-026 — Relayed Base wallets and honest waiting
+On November 30, 2026 a live Base payment showed that a MetaMask smart account submits through MetaMask's relay, so the transaction submitter is not the wallet. Telya accepts that only when the known Delegation Manager was called, exactly one redemption was recorded, and it names the payment's own wallet and that submitter. The exact USDC sender, recipient and amount and block finality are still required. Nothing is judged failed before its block is final.
+
+Base blocks are no longer two seconds apart, so the check that prevents a second payment now finds its range by block time, its window is 30 minutes, and a relayed wallet waits three minutes because its nonce proves nothing.
+
+A mined, exact, not yet final Base transfer is described as in the recipient's wallet, never as delivered. Finality on Base Sepolia was measured at about 20 minutes; Stellar takes seconds. Circle Fast Transfer would shorten Base to Stellar but changes the approved CCTP Standard rail, so it is not used.
