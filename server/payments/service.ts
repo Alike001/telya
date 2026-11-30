@@ -172,7 +172,7 @@ export async function getVerifiedSourceWallets(
     SELECT id, network, address
     FROM wallets
     WHERE user_id = ${user.id}::uuid AND verification_status = 'verified'
-    ORDER BY network, created_at, id
+    ORDER BY network, created_at DESC, id
   `;
   return rows.flatMap((row): VerifiedSourceWallet[] => {
     if ((row.network !== "stellar" && row.network !== "base") || typeof row.address !== "string") return [];

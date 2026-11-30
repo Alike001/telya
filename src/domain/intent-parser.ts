@@ -3,8 +3,8 @@ import type {
   Network,
   PaymentIntent,
   PaymentIntentInputMode,
-} from "./contracts";
-import { hasMultipleHandles, readNetworkInstruction, readPaymentAmount } from "./payment-text";
+} from "./contracts.ts";
+import { hasMultipleHandles, readNetworkInstruction, readPaymentAmount } from "./payment-text.ts";
 
 export interface ParsedUserIntent {
   readonly kind:

@@ -127,6 +127,12 @@ async function contactRowsForUser(userId: string, contactId?: string): Promise<R
           SELECT w.network, w.address, true AS is_verified
           FROM wallets w
           WHERE w.user_id = c.resolved_user_id AND w.verification_status = 'verified'
+            AND NOT EXISTS (
+              SELECT 1 FROM wallets newer
+              WHERE newer.user_id = w.user_id AND newer.network = w.network
+                AND newer.verification_status = 'verified'
+                AND (newer.created_at, newer.id) > (w.created_at, w.id)
+            )
           UNION
           SELECT cw.network, cw.address, true AS is_verified
           FROM contact_wallets cw
@@ -158,6 +164,12 @@ async function contactRowsForUser(userId: string, contactId?: string): Promise<R
           SELECT w.network, w.address, true AS is_verified
           FROM wallets w
           WHERE w.user_id = c.resolved_user_id AND w.verification_status = 'verified'
+            AND NOT EXISTS (
+              SELECT 1 FROM wallets newer
+              WHERE newer.user_id = w.user_id AND newer.network = w.network
+                AND newer.verification_status = 'verified'
+                AND (newer.created_at, newer.id) > (w.created_at, w.id)
+            )
           UNION
           SELECT cw.network, cw.address, true AS is_verified
           FROM contact_wallets cw
@@ -328,6 +340,12 @@ export async function resolveRecipient(
       ) AS destinations
     FROM username_registry registry
     LEFT JOIN wallets w ON w.user_id = registry.user_id AND w.verification_status = 'verified'
+      AND NOT EXISTS (
+        SELECT 1 FROM wallets newer
+        WHERE newer.user_id = w.user_id AND newer.network = w.network
+          AND newer.verification_status = 'verified'
+          AND (newer.created_at, newer.id) > (w.created_at, w.id)
+      )
     WHERE registry.username_normalized = ${lookup}
       AND registry.status = 'active'
       AND registry.user_id <> ${user.id}::uuid

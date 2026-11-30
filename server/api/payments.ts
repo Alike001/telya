@@ -184,7 +184,13 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
       if (replay) return paymentReplayResponse(replay);
       if (!options.getBalances || !options.quoteFees) throw new PaymentProviderUnavailableError();
       const recipient = await resolveRecipient(user, intent.recipientInput);
-      const sourceWallets = await getVerifiedSourceWallets(user);
+      // A person can own several verified Stellar accounts, but this device can
+      // sign for only one. The browser may narrow the choice, never add to it.
+      const ownedWallets = await getVerifiedSourceWallets(user);
+      const deviceAccount = typeof body.deviceStellarAccount === "string" ? body.deviceStellarAccount : null;
+      const sourceWallets = deviceAccount && ownedWallets.some((wallet) => wallet.address === deviceAccount)
+        ? ownedWallets.filter((wallet) => wallet.network !== "stellar" || wallet.address === deviceAccount)
+        : ownedWallets;
       let balances: Awaited<ReturnType<BalanceProvider>>;
       try {
         balances = await options.getBalances(user, sourceWallets);
@@ -276,6 +282,16 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
       }
       const payment = result.payment;
       if (result.reused) return paymentReplayResponse(payment);
+      try {
+        await appendAssistantMessage(
+          user,
+          body.conversationId,
+          "Here is your payment to check. Nothing moves until you approve it.",
+          { status: "review", paymentId: payment.id, recipientInput: intent.recipientInput },
+        );
+      } catch {
+        // The review itself is durable; a missing chat line must not block it.
+      }
       return jsonResponse({
         status: payment.status,
         reused: result.reused,
@@ -292,7 +308,7 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
           reasons: Array.isArray(payment.route_reasons) ? payment.route_reasons : [],
           createdAt: payment.created_at,
         },
-        explanation: "Review the recipient, amount, route, and fees. No transaction has been submitted.",
+        explanation: "Here is your payment to check. Nothing moves until you approve it.",
       }, result.reused ? 200 : 201);
     },
     (error) => {

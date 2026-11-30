@@ -4,6 +4,7 @@ import {
   ConversationInputError,
   ConversationNotFoundError,
   createConversation,
+  deleteConversations,
   listConversationMessages,
   listConversations,
 } from "../conversations/service.ts";
@@ -28,6 +29,12 @@ export function createConversationsHandler(options: { authenticate?: Authenticat
         }
         const conversations = await listConversations(user, boundedLimit(url.searchParams.get("limit"), 50));
         return jsonResponse({ conversations });
+      }
+
+      if (request.method === "DELETE") {
+        const id = url.searchParams.get("id") ?? "";
+        const result = await deleteConversations(user, url.searchParams.get("all") === "true" ? "all" : id);
+        return jsonResponse(result, result.deleted === 0 && result.kept > 0 && id ? 409 : 200);
       }
 
       if (request.method === "POST") {
