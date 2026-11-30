@@ -2,7 +2,7 @@
 
 **Send digital dollars by saying so.**
 
-[Open Telya](https://telya.vercel.app) · [On-chain proof](#check-it-on-chain) · [Try it](#try-it-in-five-minutes) · [How it works](#how-it-works)
+[Open Telya](https://telya.vercel.app) · [On-chain proof](#check-it-on-chain) · [Try it](#try-it-in-five-minutes) · [Docs](https://telya.vercel.app/docs)
 
 ![Telya's landing page: send digital dollars by saying so](docs/assets/telya-landing.png)
 
@@ -19,6 +19,7 @@ hoping it arrived. Letting software pay for you is worse: it usually means handi
 
 ## What Telya does
 
+- **It talks back.** Ask by text or voice. Telya answers, saves the chat, and prepares payments. Saying "yes" never moves money.
 - **You say it, code decides.** The AI only reads your request. Ordinary code resolves the person, the route, the
   balance and the fee, and refuses anything ambiguous. The AI cannot sign or choose an address.
 - **Passkey instead of a seed phrase.** Your Stellar smart account is controlled by your fingerprint, face or device
@@ -48,7 +49,7 @@ Rejected overspending and spending after revocation have no transaction, by desi
 
 ## Try it in five minutes
 
-1. Open [telya.vercel.app](https://telya.vercel.app) in a browser that supports passkeys and choose **Open Telya**.
+1. Open [telya.vercel.app/app](https://telya.vercel.app/app) in a browser that supports passkeys. You can look around first.
 2. Sign in, pick a username and approve the passkey prompts.
 3. Choose **Receive** and fund the address with Stellar Testnet USDC. Some faucets do not accept smart account
    addresses beginning with `C`; another Telya user can pay your username instead.
@@ -67,7 +68,7 @@ Without an account: check [system health](https://telya.vercel.app/api/health) a
 | Stellar to Stellar USDC | Verified on Testnet |
 | Base to Stellar USDC (Circle CCTP) | Verified on Testnet |
 | Agent Pass: limit, expiry, revocation | Verified on Testnet |
-| Text and voice requests, with a typed fallback | Built. Voice needs a browser with speech recognition |
+| Chat replies, saved chats and spoken conversation | Built. Payments can still be typed if the AI is unavailable |
 | Base to Base USDC | Built, awaiting a live test |
 | Stellar to Base USDC | Closed: Circle sets the fee after the burn, so an exact payout cannot be promised yet |
 | MoneyGram cash in and out | Not available: partner access pending |
@@ -95,7 +96,7 @@ flowchart LR
 | Accounts | Stellar Smart Account Kit with passkeys; Privy sign-in |
 | Money | Stellar and Base USDC, Circle CCTP Standard |
 | Records | Neon Postgres with durable, idempotent payment events |
-| Language | Groq for parsing, with a deterministic parser when it is unavailable |
+| Language and speech | Groq for parsing, replies and transcription, with a deterministic parser when it is unavailable; browser speech for spoken replies |
 
 **Safety rules in code:** one amount, or it asks again. A network you name is never dropped. Every irreversible step is
 idempotent. One-use authorization handoffs. A source burn alone is never shown as delivered. Secrets stay on the server.
@@ -125,10 +126,5 @@ Freelancers, remote workers and small businesses who earn or hold USDC and shoul
 
 An exact or minimum-received rule for Stellar to Base, account recovery across devices, cash in and out through a licensed
 partner, an independent security review, then Mainnet.
-
-## Acknowledgements
-
-The app's layout drew inspiration from [Kawase](https://github.com/Blockchain-Oracle/Kawase). Telya's code and identity
-are its own.
 
 [MIT License](LICENSE)
