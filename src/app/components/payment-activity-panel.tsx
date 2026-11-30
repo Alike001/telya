@@ -11,6 +11,7 @@ import {
 } from "../../domain/payment-activity";
 import { buildPaymentReceipt } from "../../domain/payment-timeline";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { goToSignIn } from "../sign-in";
 import {
   captureSessionAccessToken,
   createSessionRequestGuard,
@@ -41,7 +42,7 @@ function ActivityUnavailable({ message }: { readonly message: string }) {
 const SETTLING = ["submitted", "source_confirmed", "awaiting_attestation", "destination_submitted", "destination_confirmed", "recipient_verified"];
 
 function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) {
-  const { ready, authenticated, login, getAccessToken } = usePrivy();
+  const { ready, authenticated, getAccessToken } = usePrivy();
   const [payments, setPayments] = useState<readonly PersistedPayment[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<PersistedPayment | null>(null);
@@ -180,7 +181,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
       <div className="activity-empty-state">
         <p className="empty-title">Sign in to see your payments</p>
         <p className="empty-sub">Your history is read from your account each time.</p>
-        <button type="button" className="cta-button primary" onClick={login}>Sign in</button>
+        <button type="button" className="cta-button primary" onClick={() => goToSignIn()}>Sign in</button>
       </div>
     );
   }

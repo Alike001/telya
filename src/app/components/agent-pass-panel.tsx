@@ -18,6 +18,7 @@ import {
 import type { SmartAccountPublicConfig } from "../../stellar/smart-account";
 import { createBrowserSmartAccountKit, restoreSmartAccount } from "../../stellar/smart-account";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { goToSignIn } from "../sign-in";
 import {
   captureSessionAccessToken,
   createSessionRequestGuard,
@@ -65,7 +66,7 @@ export function AgentPassPanel(props: AgentPassPanelProps) {
 }
 
 function AuthenticatedAgentPassPanel(props: AgentPassPanelProps) {
-  const { ready, authenticated, login, getAccessToken } = usePrivy();
+  const { ready, authenticated, getAccessToken } = usePrivy();
   if (!ready || !authenticated) {
     return (
       <div className="agent-pass-panel" role="region" aria-label="Agent Pass Management">
@@ -73,7 +74,7 @@ function AuthenticatedAgentPassPanel(props: AgentPassPanelProps) {
           <Lock className="empty-icon" />
           <h3>{ready ? "Sign In to Manage Agent Passes" : "Checking Sign-In"}</h3>
           <p>Agent Pass sponsorship requires both the authenticated Telya owner and the smart-account passkey.</p>
-          {ready && <button type="button" className="cta-button primary" onClick={login}>Sign in</button>}
+          {ready && <button type="button" className="cta-button primary" onClick={() => goToSignIn()}>Sign in</button>}
         </div>
       </div>
     );
@@ -355,11 +356,12 @@ function AgentPassManagement({
       {!smartAccountAddress ? (
         <div className="pass-empty-state">
           <Lock className="empty-icon" />
-          <h3>Connect Your Account</h3>
-          <p>You must connect with a passkey before creating or managing Agent Passes.</p>
-          <a href="/onboarding" className="cta-button primary">
-            Connect Passkey
-          </a>
+          <h3>Connect your passkey</h3>
+          <p>Only your passkey can create or end a pass.</p>
+          <button type="button" className="cta-button primary"
+            onClick={() => window.dispatchEvent(new Event("telya:connect-passkey"))}>
+            Connect passkey
+          </button>
         </div>
       ) : view === "loading" ? (
         <div className="pass-loading-state">

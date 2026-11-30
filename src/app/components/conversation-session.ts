@@ -7,6 +7,9 @@ export interface ChatMessage {
   readonly timestamp: string;
   readonly review?: PaymentReview;
   readonly recipientLabel?: string;
+  /** Circle must be allowed to move this exact amount before the request can be retried. */
+  readonly allowance?: { readonly amount: string; readonly retry: string };
+  readonly connect?: "base" | "passkey";
   readonly choices?: readonly string[];
   readonly link?: { readonly label: string; readonly href: string };
 }

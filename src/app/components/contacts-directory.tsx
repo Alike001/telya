@@ -11,6 +11,7 @@ import {
   type VerifiedContact,
 } from "../../domain/contact-directory";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { goToSignIn } from "../sign-in";
 import {
   captureSessionAccessToken,
   createSessionRequestGuard,
@@ -72,7 +73,7 @@ function ContactsHeader({ onClose, onAdd }: {
 }
 
 function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirectoryProps) {
-  const { ready, authenticated, login, getAccessToken } = usePrivy();
+  const { ready, authenticated, getAccessToken } = usePrivy();
   const [contacts, setContacts] = useState<readonly VerifiedContact[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -196,7 +197,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
           <Users className="empty-icon" />
           <p className="empty-title">Sign in to load contacts</p>
           <p className="empty-sub">Your contacts are read from your account each time.</p>
-          <button type="button" className="cta-button primary" onClick={login}>Sign in</button>
+          <button type="button" className="cta-button primary" onClick={() => goToSignIn()}>Sign in</button>
         </div>
       </div>
     );

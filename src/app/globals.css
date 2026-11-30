@@ -130,7 +130,7 @@ a:focus-visible {
 }
 
 .header-onboard-link:hover {
-  background: #1c2763;
+  background: #2b313b;
   transform: translateY(-1px);
 }
 
@@ -1381,7 +1381,7 @@ h2 {
 }
 
 .cta-button.primary:hover:not(:disabled) {
-  background: #1c2763;
+  background: #2b313b;
   transform: translateY(-1px);
 }
 

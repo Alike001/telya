@@ -62,8 +62,13 @@ function AuthenticatedAccountToolsPanel({ view }: { readonly view: WorkspaceView
         }
       }
     }
+    const again = () => { void restore(); };
     void restore();
-    return () => { active = false; };
+    window.addEventListener("telya:passkey-connected", again);
+    return () => {
+      active = false;
+      window.removeEventListener("telya:passkey-connected", again);
+    };
   }, [authenticated, getAccessToken, ready]);
 
   return <AccountToolsContent view={view} account={account} kit={kit} onKitChange={setKit} />;
@@ -85,14 +90,14 @@ function AccountToolsContent({
 
   return (
     <>
-      <section hidden={view !== "contacts"} aria-label="Contacts">
+      <section hidden={view !== "contacts"} aria-label="Contacts" className="page">
         <ContactsDirectory
           onSelectPayContact={(handle, network) => prefillPayment(
             `Send USDC to ${handle}${network ? `, receiving on ${network === "stellar" ? "Stellar" : "Base"}` : ""}`,
           )}
         />
       </section>
-      <section hidden={view !== "agent-pass"} aria-label="Agent Pass">
+      <section hidden={view !== "agent-pass"} aria-label="Agent Pass" className="page">
         <AgentPassPanel
           smartAccountAddress={account?.contractId ?? null}
           {...(kit ? { kit } : {})}

@@ -6,13 +6,15 @@ import { X } from "lucide-react";
 
 import { parseAccountSummary, type AccountSummary } from "../account-summary";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { goToSignIn } from "../sign-in";
 import { AccountToolsPanel } from "./account-tools-panel";
-import { AppSidebar } from "./app-sidebar";
+import { AppBar } from "./app-bar";
 import { ConversationalHome } from "./conversational-home";
-import { MobileBottomDock } from "./mobile-bottom-dock";
+import { LinePanel } from "./line-panel";
 import { PaymentActivityPanel } from "./payment-activity-panel";
 import { ReceiveCard } from "./receive-card";
 import { SettingsPanel } from "./settings-panel";
+import { useBaseWallet } from "./use-base-wallet";
 import { useHashView } from "./use-hash-view";
 
 /**
@@ -21,7 +23,7 @@ import { useHashView } from "./use-hash-view";
  */
 export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<void> }) {
   const view = useHashView();
-  const { ready, authenticated, login, getAccessToken, user } = usePrivy();
+  const { ready, authenticated, getAccessToken, user } = usePrivy();
   const userId: string | undefined = user?.id;
   const [account, setAccount] = useState<AccountSummary | null>(null);
   const receiveRef = useRef<HTMLDialogElement>(null);
@@ -42,8 +44,12 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
     return () => { active = false; };
   }, [authenticated, getAccessToken, ready, userId]);
 
+  const base = useBaseWallet(account !== null, account?.baseAddress ?? null, (address) => {
+    setAccount((current) => current ? { ...current, baseAddress: address } : current);
+    window.dispatchEvent(new Event("telya:wallet-linked"));
+  });
   const openReceive = () => {
-    if (ready && !authenticated) login();
+    if (ready && !authenticated) goToSignIn();
     else receiveRef.current?.showModal();
   };
   const talk = () => {
@@ -51,36 +57,23 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
     setTimeout(() => window.dispatchEvent(new Event("telya:talk")), 60);
   };
   return (
-    <div className="workspace">
-      <AppSidebar view={view} username={account?.username ?? null}
-        signedIn={!ready || authenticated} onSignIn={login} onTalk={talk} onReceive={openReceive} onSignOut={onSignOut} />
-      <div className="workspace-body">
-        <header className="mobile-top">
-          <a className="wordmark" href="#composer" aria-label="Telya home">Telya<span aria-hidden="true">.</span></a>
-          <span className="testnet-tag">Testnet</span>
-          {ready && !authenticated
-            ? <button type="button" className="button" onClick={login}>Sign in</button>
-            : <a href="#settings" className="text-link">{account?.username ? `@${account.username}` : "Settings"}</a>}
-        </header>
-        <main className="workspace-main" id="top">
-          <section hidden={view !== "composer"} aria-label="Home">
-            <ConversationalHome username={account?.username ?? null} onReceive={openReceive} />
-          </section>
-          <section hidden={view !== "activity"} aria-label="Activity">
-            <PaymentActivityPanel active={view === "activity"} />
-          </section>
-          <AccountToolsPanel view={view} />
-          <section hidden={view !== "settings"} aria-label="Settings">
-            <SettingsPanel active={view === "settings"} account={account} onSignOut={onSignOut} />
-          </section>
-        </main>
-      </div>
-      <MobileBottomDock view={view} />
+    <div className="app">
+      <AppBar view={view} username={account?.username ?? null} signedIn={!ready || authenticated} onSignIn={() => goToSignIn()} onTalk={talk} />
+      <main className="app-main">
+        <section hidden={view !== "composer"} aria-label="Pay" className="platform">
+          <ConversationalHome username={account?.username ?? null} onReceive={openReceive} onLinkBase={base.link} linkingBase={base.busy} />
+          <LinePanel active={view === "composer"} username={account?.username ?? null} stellarAddress={account?.stellarAddress ?? null}
+            baseAddress={account?.baseAddress ?? null} onReceive={openReceive} onLinkBase={base.link} linking={base.busy} linkProblem={base.problem} />
+        </section>
+        <section hidden={view !== "activity"} aria-label="Activity" className="page"><PaymentActivityPanel active={view === "activity"} /></section>
+        <AccountToolsPanel view={view} />
+        <section hidden={view !== "settings"} aria-label="Settings" className="page">
+          <SettingsPanel active={view === "settings"} account={account} onSignOut={onSignOut} />
+        </section>
+      </main>
       <dialog ref={receiveRef} className="receive-dialog" aria-label="Receive USDC"
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-        <button type="button" className="icon-button receive-close" onClick={() => receiveRef.current?.close()} aria-label="Close">
-          <X aria-hidden="true" />
-        </button>
+        <button type="button" className="icon-button receive-close" onClick={() => receiveRef.current?.close()} aria-label="Close"><X aria-hidden="true" /></button>
         <ReceiveCard address={account?.stellarAddress ?? null} username={account?.username ?? null} />
       </dialog>
     </div>

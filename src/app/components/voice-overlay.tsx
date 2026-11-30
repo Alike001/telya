@@ -5,6 +5,7 @@ import { Keyboard, Mic, MicOff, X } from "lucide-react";
 
 import { listen, type Listener } from "../../voice/listen";
 import { speakResponse, stopSpeechResponse } from "../../voice/speech-response";
+import { VoiceTracks } from "./voice-tracks";
 import { readPreferences } from "./preferences";
 
 type Phase = "starting" | "listening" | "thinking" | "speaking" | "muted" | "error";
@@ -30,7 +31,7 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
   const [said, setSaid] = useState("");
   const [problem, setProblem] = useState("");
   const [muted, setMuted] = useState(false);
-  const orbRef = useRef<HTMLDivElement>(null);
+  const levelRef = useRef(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const latest = useRef({ transcribe, ask, onClose });
   latest.current = { transcribe, ask, onClose };
@@ -41,7 +42,7 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
   useEffect(() => {
     let active = true;
     let listener: Listener | null = null;
-    const level = (value: number) => orbRef.current?.style.setProperty("--level", value.toFixed(3));
+    const level = (value: number) => { levelRef.current = value; };
     async function say(text: string) {
       setSaid(text);
       const preferences = readPreferences();
@@ -105,10 +106,9 @@ export function VoiceOverlay({ name, transcribe, ask, onClose }: {
 
   return (
     <dialog ref={dialogRef} className="voice" aria-label="Talk to Telya" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <div className={`voice-ring ${phase}`} aria-hidden="true" />
+      <VoiceTracks phase={phase} level={levelRef} />
       <div className="voice-body">
-        <div ref={orbRef} className={`voice-orb ${phase}`} aria-hidden="true"><i /><i /><i /></div>
-        <p className="voice-state" role="status">{LABEL[phase]}</p>
+        <p className="voice-state" data-phase={phase} role="status">{LABEL[phase]}</p>
         {problem
           ? <p className="voice-said" role="alert">{problem}</p>
           : <>

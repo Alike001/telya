@@ -29,7 +29,7 @@ export const DOCS: readonly DocPage[] = [
     sections: [
       { title: "Look around", blocks: [text("Open the app and explore every screen without an account. Nothing you do as a guest can move money.")] },
       { title: "Create your account", blocks: [steps(
-        ["Sign in", "Use your email. New and returning people start in the same place."],
+        ["Sign in or sign up", "One page for both. You stay signed in on that device until you sign out, or for about 30 days."],
         ["Choose a username", "This is how people pay you. It belongs only to you, in any capitalization."],
         ["Approve your passkey", "Your device asks more than once: to create the passkey, then to prove the account is yours."],
         ["Start", "Telya pays the Stellar network fee. There is no seed phrase to write down."],
@@ -61,8 +61,8 @@ export const DOCS: readonly DocPage[] = [
     sections: [
       { title: "Things to say", blocks: [say("Send 5 USDC to @alice", "Send 5 USDC to @alice from Base", "Check my balances", "Where is my money?", "What can you do?")] },
       { title: "Answering a question", blocks: [text("If a detail is missing, Telya asks. Answer with just that detail and it completes the same request.")] },
-      { title: "Talking", blocks: [text("Choose Talk to Telya, allow the microphone and speak. When you pause, Telya answers aloud and listens again. If you ask for a payment, voice closes and the review card opens."), note("Saying yes never moves money. You always approve on screen."), text("Choose the voice, the speed and whether Telya speaks first in Settings.")] },
-      { title: "Your chats", blocks: [text("Chats are saved to your account. Use the history button to search, reopen or delete them, and Settings to export them all. A chat that made a payment is kept as part of that payment's record."), text("Reopening an old chat never brings back an approve button.")] },
+      { title: "Talking", blocks: [text("Choose Talk, allow the microphone and speak. When you pause, Telya answers aloud and listens again. If you ask for a payment, voice closes and the review card opens."), note("Saying yes never moves money. You always approve on screen."), text("Choose the voice, the speed and whether Telya speaks first in Settings.")] },
+      { title: "Your chats", blocks: [text("Chats are saved to your account. Use the clock button to search, reopen or delete them, and Settings to export them all. A chat that made a payment is kept as part of that payment's record."), text("A payment that still waits for you stays on the Pay screen until you approve or cancel it. If your wallet already sent it, Telya finds that and will not ask again.")] },
       { title: "What the AI is allowed to do", blocks: [text("It reads what you asked and holds a conversation. Balances, addresses, stages and receipts come from verified records, and a reply that invents one is discarded.")] },
     ],
   },
@@ -84,7 +84,7 @@ export const DOCS: readonly DocPage[] = [
     slug: "base-to-stellar", group: "Using Telya", title: "Base to Stellar",
     summary: "Bring USDC from Base Sepolia with Circle CCTP.",
     sections: [
-      { title: "Before you start", blocks: [list("Link a Base wallet in your account", "Hold test USDC and a little ETH on Base Sepolia", "Approve the exact USDC amount for Circle, in your account")] },
+      { title: "Before you start", blocks: [list("Link a Base wallet. If your sign-in already has one, this happens by itself", "Hold test USDC and a little ETH on Base Sepolia", "Let Circle move the exact amount when the chat asks")] },
       { title: "What happens", blocks: [steps(
         ["Approved", "Your wallet signs the exact payment."], ["Left Base", "The USDC is burned and confirmed."],
         ["Attested", "Circle confirms the burn. This can take several minutes."], ["Arriving", "Telya submits the matching amount on Stellar."],
@@ -132,7 +132,7 @@ export const DOCS: readonly DocPage[] = [
         ["Open the evidence below", "Each link is a public explorer."], ["Open the app", "Look around as a guest."], ["Open Settings", "Service status is checked live."],
       )] },
       { title: "With an account", blocks: [steps(
-        ["Create an account", "Sign in, pick a username, approve your passkey."], ["Talk to it", "Choose Talk to Telya and ask what it can do."],
+        ["Create an account", "Sign in, pick a username, approve your passkey."], ["Talk to it", "Choose Talk and ask what it can do."],
         ["Fund it", "Use Receive to get test USDC."], ["Pay", "Say: Send 0.1 USDC to a username. Check the card and approve."],
         ["Follow it", "Open Activity, read the receipt, then refresh. It is still there."], ["Agent Pass", "Create 1 USDC, spend 0.1, try 0.95, see it refused, then revoke."],
       )] },

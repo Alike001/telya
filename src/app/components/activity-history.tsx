@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { displayAmount } from "../../domain/pending-payment";
 import type { PersistedPayment } from "../../domain/payment-activity";
 import {
   CheckCircle2,
@@ -110,10 +111,10 @@ export function ActivityHistory({
         {filteredPayments.length === 0 ? (
           <div className="activity-empty-state">
             <History className="empty-icon" />
-            <p className="empty-title">No transactions found</p>
+            <p className="empty-title">No payments yet</p>
             <p className="empty-sub">
               {payments.length === 0
-                ? "Send USDC using voice or prompt to see your live settlement history."
+                ? "Every payment you make will be listed here."
                 : "No transactions match your current search or filter."}
             </p>
           </div>
@@ -175,7 +176,7 @@ export function ActivityHistory({
                 <div className="activity-card-right">
                   <div className="activity-amount-box">
                     <span className="activity-amount tabular">
-                      -{payment.expectedAmount} {payment.asset}
+                      {displayAmount(payment.expectedAmount)} {payment.asset}
                     </span>
                   </div>
 
