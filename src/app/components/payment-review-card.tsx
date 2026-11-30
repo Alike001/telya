@@ -1,0 +1,224 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Fingerprint,
+  Loader2,
+  RefreshCw,
+  X,
+} from "lucide-react";
+
+import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
+import { useStatusPolling } from "./use-status-polling";
+import { runPaymentActionOnce } from "./payment-action-guard";
+
+export function PaymentReviewCard({
+  review,
+  recipientLabel,
+  canAuthorize,
+  onConfirm,
+  onRefresh,
+  onCancel,
+}: {
+  readonly review: PaymentReview;
+  readonly recipientLabel: string;
+  readonly canAuthorize: boolean;
+  readonly onConfirm: () => Promise<PaymentExecutionResult>;
+  readonly onRefresh: (transactionHash?: string) => Promise<PaymentExecutionResult>;
+  readonly onCancel: () => void;
+}) {
+  const [phase, setPhase] = useState<"idle" | "authorizing" | "refreshing" | "error">("idle");
+  const [execution, setExecution] = useState<PaymentExecutionResult | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const actionGuard = useRef<Promise<PaymentExecutionResult> | null>(null);
+  const operationInFlight = useRef(false);
+  const routeLabel = review.routeId === "stellar_to_stellar"
+    ? "Direct on Stellar"
+    : review.routeId === "stellar_to_base"
+      ? "Circle CCTP Standard · Stellar to Base"
+    : review.routeId === "base_to_stellar"
+      ? "Circle CCTP, Base to Stellar"
+    : review.routeId === "base_to_base"
+      ? "Direct on Base"
+    : review.routeId.replaceAll("_", " ");
+  const baseSource = review.sourceNetwork === "base";
+  const completedExplorer = review.destinationNetwork === "base"
+    ? `https://sepolia.basescan.org/tx/${execution?.transactionHash ?? ""}`
+    : `https://stellar.expert/explorer/testnet/tx/${execution?.transactionHash ?? ""}`;
+
+  async function confirm() {
+    if (operationInFlight.current) return;
+    operationInFlight.current = true;
+    setPhase("authorizing");
+    setErrorMessage(null);
+    try {
+      setExecution(await runPaymentActionOnce(actionGuard, onConfirm));
+      setPhase("idle");
+    } catch (error) {
+      setPhase("error");
+      setErrorMessage(error instanceof Error
+        ? error.message
+        : "Passkey authorization could not be verified. Check payment status before retrying.");
+    } finally {
+      operationInFlight.current = false;
+    }
+  }
+
+  async function refresh() {
+    if (!execution || operationInFlight.current) return;
+    operationInFlight.current = true;
+    const transactionHash = execution.transactionHash ?? undefined;
+    setPhase("refreshing");
+    setErrorMessage(null);
+    try {
+      setExecution(await runPaymentActionOnce(
+        actionGuard,
+        () => onRefresh(transactionHash),
+      ));
+      setPhase("idle");
+    } catch (error) {
+      setPhase("error");
+      setErrorMessage(error instanceof Error
+        ? error.message
+        : "The persisted payment status is temporarily unavailable.");
+    } finally {
+      operationInFlight.current = false;
+    }
+  }
+
+  // Reconciliation only reads or advances a payment that was already submitted.
+  useStatusPolling(
+    execution?.status === "pending" && phase !== "refreshing",
+    review.sourceNetwork === review.destinationNetwork ? 6_000 : 15_000,
+    refresh,
+  );
+
+  return (
+    <div className="payment-review-card" role="region" aria-label="Payment review">
+      <div className="review-summary">
+        <span className={`review-state ${execution?.status ?? "review"}`}>
+          {execution?.status === "completed" ? "Verified" : execution?.status === "failed" ? "Failed"
+            : execution ? "In progress" : "Review payment"}
+        </span>
+        <p className="review-amount tabular">{review.expectedRecipientAmount} USDC</p>
+        <p className="review-to">
+          to <strong>{recipientLabel.length > 24 ? `${recipientLabel.slice(0, 8)}…${recipientLabel.slice(-6)}` : recipientLabel}</strong>
+          {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
+        </p>
+      </div>
+      <div className="breakdown-table">
+        <div className="breakdown-row">
+          <span className="breakdown-label">From</span>
+          <span className="breakdown-value">Your {review.sourceNetwork === "stellar" ? "Stellar account" : "Base wallet"}</span>
+        </div>
+        <div className="breakdown-row">
+          <span className="breakdown-label">Route</span>
+          <span className="route-name-pill">{routeLabel}</span>
+        </div>
+        <div className="breakdown-row">
+          <span className="breakdown-label">Address</span>
+          <span className="breakdown-value tabular" title={review.recipientAddress}>
+            {review.recipientAddress.slice(0, 8)}…{review.recipientAddress.slice(-6)}
+          </span>
+        </div>
+        {review.fees.length === 0 && (
+          <div className="breakdown-row">
+            <span className="breakdown-label">Network fee</span>
+            <span className="breakdown-value">Sponsored by Telya</span>
+          </div>
+        )}
+        {review.fees.map((fee, index) => (
+          <div className="breakdown-row" key={`${fee.kind}:${fee.label}:${index}`}>
+            <span className="breakdown-label">{fee.label}</span>
+            <span className="breakdown-value tabular">{fee.amount === "0" ? "Free" : `${fee.amount} ${fee.asset}`}</span>
+          </div>
+        ))}
+      </div>
+
+      {!execution && !errorMessage && (
+        <p className="review-note">
+          Nothing moves until you approve with your {baseSource ? "Base wallet" : "passkey"}.
+        </p>
+      )}
+      {execution?.status === "pending" && (
+        <div className="review-progress" role="status">
+          <Loader2 className="spinner" aria-hidden="true" />
+          <span>{execution.message} This updates by itself. Do not send it again.</span>
+        </div>
+      )}
+      {execution?.status === "unverified" && (
+        <div className="review-error-banner" role="alert">
+          {execution.message} The hash alone is not proof of submission or completion.
+        </div>
+      )}
+      {execution?.status === "status_unknown" && (
+        <div className="review-error-banner" role="alert">
+          {execution.message}
+        </div>
+      )}
+      {execution?.status === "failed" && (
+        <div className="review-error-banner" role="alert">
+          {execution.message}
+        </div>
+      )}
+      {errorMessage && <div className="review-error-banner" role="alert">{errorMessage}</div>}
+      {execution?.status === "completed" && (
+        <div className="review-success-banner" role="status">
+          <CheckCircle2 className="success-icon" />
+          <div>
+            <strong>Delivered and verified</strong>
+            <p>{execution.verifiedAmount} USDC reached the exact {review.destinationNetwork === "base" ? "Base" : "Stellar"} recipient.</p>
+            <a
+              href={completedExplorer}
+              target="_blank"
+              rel="noreferrer"
+              className="tx-hash-link"
+            >
+              {execution.transactionHash.slice(0, 8)}…{execution.transactionHash.slice(-6)} <ExternalLink className="inline-check" />
+            </a>
+          </div>
+        </div>
+      )}
+
+      <div className="review-card-actions">
+        {!execution && canAuthorize && (
+          <button
+            type="button"
+            className="cta-button primary review-submit-btn"
+            onClick={() => { void confirm(); }}
+            disabled={phase === "authorizing"}
+          >
+            {phase === "authorizing" ? (
+              <><Loader2 className="btn-icon spinner" /><span>Authorizing {baseSource ? "Base wallet" : "passkey"}…</span></>
+            ) : (
+              <><Fingerprint className="btn-icon" /><span>{baseSource ? "Approve with wallet" : "Approve with passkey"}</span></>
+            )}
+          </button>
+        )}
+        {!execution && !canAuthorize && (
+          <a href="/onboarding" className="cta-button primary review-submit-btn">
+            <Fingerprint className="btn-icon" /> Connect to approve
+          </a>
+        )}
+        {(execution?.status === "pending" ||
+          execution?.status === "unverified" ||
+          execution?.status === "status_unknown") && (
+          <button
+            type="button"
+            className="cta-button primary review-submit-btn"
+            onClick={() => { void refresh(); }}
+            disabled={phase === "refreshing"}
+          >
+            <RefreshCw className={`btn-icon ${phase === "refreshing" ? "spinner" : ""}`} />
+            {phase === "refreshing" ? "Checking…" : "Check now"}
+          </button>
+        )}
+        <button type="button" className="cancel-btn" onClick={onCancel} disabled={phase === "authorizing"}>
+          <X className="btn-icon" /> {execution ? "Hide" : "Cancel"}
+        </button>
+      </div>
+    </div>
+  );
+}
