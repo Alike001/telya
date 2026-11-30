@@ -574,6 +574,7 @@ describe("linked Stellar direct payment execution on PostgreSQL", () => {
         });
         const events = await sql`
           SELECT event_key FROM payment_events WHERE payment_id = ${paymentId}::uuid
+          ORDER BY occurred_at, id
         `;
         expect(events.map((event) => event.event_key)).toEqual([
           `stellar_cctp_allowance_${approvalRequestHash.slice(0, 16)}`,

@@ -372,6 +372,25 @@ export async function reconcileConversationBaseToStellarPayment(
   );
 }
 
+const DECLINED = "You declined in your wallet, so nothing moved. You can approve when you’re ready.";
+
+/** EIP-1193 code 4001 is the wallet's own statement that the person said no. */
+export function declinedInWallet(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
+    if ((current as { code?: unknown }).code === 4001) return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/** The server found this exact transfer on-chain, so it is verified instead of sent again. */
+export function alreadySubmittedHash(payload: unknown): string | null {
+  const value = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
+  return value.error === "already_submitted" && typeof value.transactionHash === "string" &&
+    /^0x[0-9a-f]{64}$/.test(value.transactionHash) ? value.transactionHash : null;
+}
+
 export async function executeConversationPayment(
   review: PaymentReview,
   input: {
@@ -418,6 +437,8 @@ export async function executeConversationPayment(
       method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}",
     });
     const payload: unknown = await response.json();
+    const lost = alreadySubmittedHash(payload);
+    if (lost) return reconcileConversationBaseDirectPayment(review, lost, input.request);
     const authorization = response.ok ? parseBaseDirectAuthorization(payload) : null;
     if (!authorization || authorization.recipient !== review.recipientAddress.toLowerCase() ||
         !equalAmount(authorization.amount, review.expectedRecipientAmount)) {
@@ -427,7 +448,8 @@ export async function executeConversationPayment(
     let transactionHash: string;
     try {
       transactionHash = await input.submitBaseTransfer({ provider, ...authorization });
-    } catch {
+    } catch (error) {
+      if (declinedInWallet(error)) throw new Error(DECLINED);
       return {
         status: "status_unknown", transactionHash: null,
         message: "Base wallet submission did not return a verifiable hash. Check the wallet and Activity before creating another payment.",
@@ -448,6 +470,8 @@ export async function executeConversationPayment(
       method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}",
     });
     const payload: unknown = await response.json();
+    const lost = alreadySubmittedHash(payload);
+    if (lost) return reconcileConversationBaseToStellarPayment(review, lost, input.request);
     const authorization = response.ok ? parseBaseCctpAuthorization(payload) : null;
     if (!authorization || !baseCctpAuthorizationMatchesReview(review, authorization)) {
       throw new Error(apiMessage(payload, "The Base CCTP authorization does not match this review."));
@@ -457,7 +481,8 @@ export async function executeConversationPayment(
     try {
       const submitted = await input.submitBaseCctpBurn({ provider, ...authorization });
       sourceTransactionHash = submitted.transactionHash;
-    } catch {
+    } catch (error) {
+      if (declinedInWallet(error)) throw new Error(DECLINED);
       return {
         status: "status_unknown", transactionHash: null,
         message: "Base CCTP submission did not return a verifiable burn hash. Check the wallet and Activity before creating another payment.",

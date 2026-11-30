@@ -11,6 +11,7 @@ import {
   encodeCctpForwarderHookData,
   normalizeBaseUsdcAmount,
 } from "../../src/base/evm.ts";
+import { checkUnrecordedBaseTransfer, RESUME_MESSAGES } from "../../src/server/base-resume.ts";
 import type { DecimalAmount } from "../../src/domain/contracts.ts";
 import { CircleCctpError } from "../../src/base/circle.ts";
 import { BaseCctpPersistenceError } from "../../src/server/base-cctp.ts";
@@ -141,7 +142,40 @@ export function trustedCctpBurnIntent(payment: Record<string, unknown>): Trusted
   };
 }
 
-export function createBaseDirectPaymentHandler(options: { authenticate?: AuthenticateRequest } = {}) {
+type CheckTransfer = typeof checkUnrecordedBaseTransfer;
+
+/** First approval passes through. Asking again requires proof that nothing already left. */
+async function blockUnsafeReapproval(
+  payment: Record<string, unknown>,
+  amount: string,
+  check: CheckTransfer = checkUnrecordedBaseTransfer,
+): Promise<Response | null> {
+  if (payment.status !== "authorized") return null;
+  const events: unknown = typeof payment.events === "string" ? JSON.parse(payment.events) : payment.events;
+  const authorized = (Array.isArray(events) ? events : []).find((event) => isRecord(event) && event.stage === "authorization");
+  const at = isRecord(authorized) ? Date.parse(String(authorized.occurredAt)) : Number.NaN;
+  if (typeof payment.source_address !== "string") return jsonResponse({ error: "payment_state_conflict" }, 409);
+  let result: Awaited<ReturnType<CheckTransfer>>;
+  try {
+    result = await check({
+      rpc: createBaseRpc(baseEvmConfigFromEnvironment()),
+      sender: payment.source_address,
+      recipient: payment.route_id === "base_to_base" ? String(payment.recipient_address) : null,
+      amount: unitsToDecimal(decimalToUnits(amount, 6), 6),
+      authorizedAt: at,
+    });
+  } catch {
+    return jsonResponse({ error: "base_chain_unavailable", message: RESUME_MESSAGES.unavailable }, 503);
+  }
+  if (result.status === "clear") return null;
+  return jsonResponse({
+    error: result.status === "found" ? "already_submitted" : `resume_${result.status}`,
+    message: RESUME_MESSAGES[result.status],
+    ...(result.status === "found" ? { transactionHash: result.transactionHash } : {}),
+  }, 409);
+}
+
+export function createBaseDirectPaymentHandler(options: { authenticate?: AuthenticateRequest; checkTransfer?: CheckTransfer } = {}) {
   return createAuthenticatedHandler(
     options.authenticate ?? authenticateRequest,
     async (request, user) => {
@@ -155,6 +189,8 @@ export function createBaseDirectPaymentHandler(options: { authenticate?: Authent
         if (!isRecord(body) || Object.keys(body).length !== 0) {
           return jsonResponse({ error: "invalid_transaction_hash" }, 400);
         }
+        const blocked = await blockUnsafeReapproval(payment, String(payment.expected_recipient_amount), options.checkTransfer);
+        if (blocked) return blocked;
         const intent = await authorizeBaseDirectOperation({ paymentId: id });
         return jsonResponse({
           paymentId: id,
@@ -181,7 +217,7 @@ export function createBaseDirectPaymentHandler(options: { authenticate?: Authent
 }
 
 /** Reserve trusted source amount and Circle fee only after the owner confirmed the payment. */
-export function createBaseCctpAuthorizationHandler(options: { authenticate?: AuthenticateRequest } = {}) {
+export function createBaseCctpAuthorizationHandler(options: { authenticate?: AuthenticateRequest; checkTransfer?: CheckTransfer } = {}) {
   return createAuthenticatedHandler(
     options.authenticate ?? authenticateRequest,
     async (request, user) => {
@@ -198,6 +234,8 @@ export function createBaseCctpAuthorizationHandler(options: { authenticate?: Aut
       }
       encodeCctpForwarderHookData(payment.recipient_address);
       const forwarder = stellarContractToBytes32(stellar.forwarder);
+      const blocked = await blockUnsafeReapproval(payment, intent.burnAmount, options.checkTransfer);
+      if (blocked) return blocked;
       const operation = await authorizeBaseCctpOperation({ paymentId: id, ...intent });
       return jsonResponse({
         paymentId: id,

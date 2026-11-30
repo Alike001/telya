@@ -1,15 +1,17 @@
 export type AccountSummary = {
   readonly username: string | null;
   readonly stellarAddress: string | null;
+  readonly baseAddress: string | null;
 };
 
 export function parseAccountSummary(value: unknown): AccountSummary | null {
   const account = value && typeof value === "object" ? (value as { account?: unknown }).account : null;
   if (!account || typeof account !== "object") return null;
-  const { username, stellarAddress } = account as Record<string, unknown>;
+  const { username, stellarAddress, baseAddress = null } = account as Record<string, unknown>;
   if (!(username === null || (typeof username === "string" && /^[a-z0-9_]{3,30}$/.test(username)))) return null;
   if (!(stellarAddress === null || (typeof stellarAddress === "string" && /^C[A-Z2-7]{55}$/.test(stellarAddress)))) return null;
-  return { username, stellarAddress };
+  if (!(baseAddress === null || (typeof baseAddress === "string" && /^0x[0-9a-f]{40}$/i.test(baseAddress)))) return null;
+  return { username, stellarAddress, baseAddress };
 }
 
 /** Where a signed-in person continues. An unknown account must never reach account creation. */
