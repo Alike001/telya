@@ -1,8 +1,8 @@
-# Telya
+# Development and verification notes
 
 **Conversational money movement on Stellar.**
 
-Telya is building a conversational USDC experience across Stellar and Base. The current public Testnet app has verified passkey smart accounts, direct Stellar USDC payments with durable receipts, and limited, revocable Agent Pass spending. The conversational journey, Base routes, bidirectional Circle CCTP, usernames, and MoneyGram ramp are still being integrated or externally verified. [Current state](product/EXECUTION-TRACKER.md)
+Telya is building a conversational USDC experience across Stellar and Base. The current public Testnet app has verified passkey smart accounts, direct Stellar USDC payments with durable receipts, and limited, revocable Agent Pass spending. The conversational journey, Base routes, bidirectional Circle CCTP, usernames, and MoneyGram ramp are still being integrated or externally verified. [Current state](../product/EXECUTION-TRACKER.md)
 
 > Team Bravo — Stellar Buildathon 2026
 
@@ -202,24 +202,24 @@ Completion requires destination finality plus recipient and amount verification.
 
 If you are a developer or AI agent joining the project, start here:
 
-- [Current project status](product/STATUS.md)
-- [Codex master playbook](product/CODEX-MASTER-PLAYBOOK.md)
-- [Live execution tracker](product/EXECUTION-TRACKER.md)
-- [Buildathon execution plan](product/BUILDATHON-EXECUTION-PLAN.md)
-- [Judging and grant readiness baseline](product/JUDGING-AND-GRANT-READINESS.md)
-- [Universal agent handoff](handoffs/AGENT-HANDOFF.md)
-- [Product requirements](product/PRD.md)
-- [Architecture](product/ARCHITECTURE.md)
-- [Build plan](product/BUILD-PLAN.md)
-- [Acceptance tests](product/ACCEPTANCE-TESTS.md)
-- [Team responsibilities](product/TEAM.md)
-- [Decision log](product/DECISIONS.md)
-- [Roadmap](product/ROADMAP.md)
-- [Database setup and migrations](db/README.md)
-- [Agent operating rules](AGENTS.md)
+- [Current project status](../product/STATUS.md)
+- [Codex master playbook](../product/CODEX-MASTER-PLAYBOOK.md)
+- [Live execution tracker](../product/EXECUTION-TRACKER.md)
+- [Buildathon execution plan](../product/BUILDATHON-EXECUTION-PLAN.md)
+- [Judging and grant readiness baseline](../product/JUDGING-AND-GRANT-READINESS.md)
+- [Universal agent handoff](../handoffs/AGENT-HANDOFF.md)
+- [Product requirements](../product/PRD.md)
+- [Architecture](../product/ARCHITECTURE.md)
+- [Build plan](../product/BUILD-PLAN.md)
+- [Acceptance tests](../product/ACCEPTANCE-TESTS.md)
+- [Team responsibilities](../product/TEAM.md)
+- [Decision log](../product/DECISIONS.md)
+- [Roadmap](../product/ROADMAP.md)
+- [Database setup and migrations](../db/README.md)
+- [Agent operating rules](../AGENTS.md)
 
 ## Development status
 
-Build Week implementation is active. Codex continues from the persistent [Master Playbook](product/CODEX-MASTER-PLAYBOOK.md), [Execution Tracker](product/EXECUTION-TRACKER.md) and [Current Project Status](product/STATUS.md). These documents record task order, PR dependencies, acceptance gates and external blockers across sessions.
+Build Week implementation is active. Codex continues from the persistent [Master Playbook](../product/CODEX-MASTER-PLAYBOOK.md), [Execution Tracker](../product/EXECUTION-TRACKER.md) and [Current Project Status](../product/STATUS.md). These documents record task order, PR dependencies, acceptance gates and external blockers across sessions.
 
 Only real Stellar Testnet / Base Sepolia / approved provider data may drive financial UI states. Mock fixtures are for tests only and must never appear as real balances, quotes, wallet connections, or successful payments.
