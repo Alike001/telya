@@ -7,6 +7,8 @@ export interface ChatMessage {
   readonly timestamp: string;
   readonly review?: PaymentReview;
   readonly recipientLabel?: string;
+  readonly choices?: readonly string[];
+  readonly link?: { readonly label: string; readonly href: string };
 }
 
 export interface ConversationSessionState {
@@ -17,7 +19,7 @@ export interface ConversationSessionState {
 export const conversationWelcome: ChatMessage = {
   id: "welcome-1",
   sender: "telya",
-  text: "Tell Telya who you want to pay and how much. A payment review appears only after the recipient, balance, route and fees are verified.",
+  text: "Who would you like to pay? You’ll see the recipient, amount, route and fees before anything moves.",
   timestamp: "Just now",
 };
 

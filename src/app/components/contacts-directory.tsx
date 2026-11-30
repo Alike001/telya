@@ -52,9 +52,8 @@ function ContactsHeader({ onClose, onAdd }: {
   return (
     <div className="contacts-header">
       <div className="contacts-title-group">
-        <div className="contacts-kicker"><Users className="mini-icon" /><span>Verified recipients</span></div>
-        <h2 className="contacts-title">Contacts Directory</h2>
-        <p className="contacts-sub">Owner-scoped usernames and verified wallet destinations from Telya persistence.</p>
+        <h2 className="contacts-title">Contacts</h2>
+        <p className="contacts-sub">People you pay, with the wallets Telya has verified for them.</p>
       </div>
       <div className="contacts-header-actions">
         {onAdd && (
@@ -196,7 +195,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
         <div className="contacts-empty-state">
           <Users className="empty-icon" />
           <p className="empty-title">Sign in to load contacts</p>
-          <p className="empty-sub">Contacts are never restored from browser storage.</p>
+          <p className="empty-sub">Your contacts are read from your account each time.</p>
           <button type="button" className="cta-button primary" onClick={login}>Sign in</button>
         </div>
       </div>
@@ -222,12 +221,12 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
         />
       </div>
       {loading && contacts.length === 0 ? (
-        <div className="contacts-empty-state" role="status"><Loader2 className="empty-icon spinner" /><p>Loading persisted contacts…</p></div>
+        <div className="contacts-empty-state" role="status"><Loader2 className="empty-icon spinner" /><p>Loading contacts…</p></div>
       ) : filtered.length === 0 ? (
         <div className="contacts-empty-state" role="status">
           <Users className="empty-icon" />
-          <p className="empty-title">No verified contacts found</p>
-          <p className="empty-sub">Save an active Telya username; payment actions remain disabled until it has a verified wallet.</p>
+          <p className="empty-title">No contacts yet</p>
+          <p className="empty-sub">Save someone’s Telya username to pay them faster.</p>
         </div>
       ) : (
         <div className="contacts-list">
@@ -275,7 +274,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
             <form className="add-contact-form" onSubmit={(event) => { void saveContact(event); }}>
               <div className="form-field"><label htmlFor="contactUsername">Telya username</label><input id="contactUsername" className="text-input" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="@username" required /></div>
               <div className="form-field"><label htmlFor="preferredNetwork">Preferred receive network</label><select id="preferredNetwork" className="select-input" value={preferredNetwork} onChange={(event) => setPreferredNetwork(event.target.value as Network | "")}><option value="">Ask when needed</option><option value="stellar">Stellar</option><option value="base">Base</option></select></div>
-              <p className="empty-sub">Telya resolves the active username server-side. No wallet address is entered or trusted here.</p>
+              <p className="empty-sub">Telya looks up the verified wallet for this username.</p>
               <div className="modal-actions"><button type="button" className="cancel-btn" onClick={() => setShowAdd(false)}>Cancel</button><button type="submit" className="cta-button primary" disabled={loading}>{loading ? "Saving…" : "Save contact"}</button></div>
             </form>
           </div>

@@ -642,7 +642,7 @@ function OnboardingFlow() {
           <div className="onboarding-card welcome-card">
             <h1>Move digital dollars with a touch.</h1>
             <p className="card-subtitle">
-              Create a Stellar smart account with a device passkey, then use a verified handle to receive USDC.
+              Pick a username, then secure your account with the fingerprint, face or PIN you already use on this device.
             </p>
 
             {errorMessage && (
@@ -659,7 +659,7 @@ function OnboardingFlow() {
                 onClick={() => setStep("username")}
               >
                 <Fingerprint className="btn-icon" />
-                <span>Choose a handle and create an account</span>
+                <span>Choose your username</span>
               </button>
 
               <button
@@ -693,10 +693,9 @@ function OnboardingFlow() {
         {step === "username" && (
           <div className="onboarding-card username-card">
             <div className="card-step-kicker">Step 1 of 2 · Identity</div>
-            <h2>Claim your unique handle</h2>
+            <h2>Choose your username</h2>
             <p className="card-subtitle">
-              Choose the username friends and agents will use to pay you digital dollars.
-              Usernames are globally unique and case-insensitive.
+              This is how people pay you. It belongs only to you, in any capitalization.
             </p>
 
             {errorMessage && (
@@ -708,7 +707,7 @@ function OnboardingFlow() {
 
             <div className="handle-input-box">
               <label htmlFor="username-input" className="input-label">
-                Personal Handle
+                Username
               </label>
               <div className="handle-field-wrapper">
                 <span className="handle-at-symbol" aria-hidden="true">@</span>
@@ -826,10 +825,6 @@ function OnboardingFlow() {
                   </span>
                 </div>
                 <div>
-                  <span className="detail-label">Balance</span>
-                  <span className="detail-val">Unavailable</span>
-                </div>
-                <div>
                   <span className="detail-label">Primary Chain</span>
                   <span className="detail-val">Stellar (Sponsored)</span>
                 </div>
@@ -942,7 +937,7 @@ function OnboardingFlow() {
 
             <div className="onboarding-actions">
               <Link href="/" className="cta-button primary">
-                <span>Enter Telya Application</span>
+                <span>Start using Telya</span>
                 <ArrowRight className="btn-icon-right" />
               </Link>
             </div>

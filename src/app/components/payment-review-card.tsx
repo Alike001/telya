@@ -7,12 +7,11 @@ import {
   Fingerprint,
   Loader2,
   RefreshCw,
-  ShieldCheck,
   X,
 } from "lucide-react";
 
 import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
-import type { CctpApprovalResult } from "./conversation-payment-execution";
+import { useStatusPolling } from "./use-status-polling";
 import { runPaymentActionOnce } from "./payment-action-guard";
 
 export function PaymentReviewCard({
@@ -20,7 +19,6 @@ export function PaymentReviewCard({
   recipientLabel,
   canAuthorize,
   onConfirm,
-  onApprove,
   onRefresh,
   onCancel,
 }: {
@@ -28,25 +26,22 @@ export function PaymentReviewCard({
   readonly recipientLabel: string;
   readonly canAuthorize: boolean;
   readonly onConfirm: () => Promise<PaymentExecutionResult>;
-  readonly onApprove?: () => Promise<CctpApprovalResult>;
   readonly onRefresh: (transactionHash?: string) => Promise<PaymentExecutionResult>;
   readonly onCancel: () => void;
 }) {
   const [phase, setPhase] = useState<"idle" | "authorizing" | "refreshing" | "error">("idle");
   const [execution, setExecution] = useState<PaymentExecutionResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [approvalMessage, setApprovalMessage] = useState<string | null>(null);
   const actionGuard = useRef<Promise<PaymentExecutionResult> | null>(null);
-  const approvalGuard = useRef<Promise<CctpApprovalResult> | null>(null);
   const operationInFlight = useRef(false);
   const routeLabel = review.routeId === "stellar_to_stellar"
-    ? "Stellar Direct USDC"
+    ? "Direct on Stellar"
     : review.routeId === "stellar_to_base"
       ? "Circle CCTP Standard · Stellar to Base"
     : review.routeId === "base_to_stellar"
-      ? "Circle CCTP Standard · Base to Stellar"
+      ? "Circle CCTP, Base to Stellar"
     : review.routeId === "base_to_base"
-      ? "Base Direct USDC"
+      ? "Direct on Base"
     : review.routeId.replaceAll("_", " ");
   const baseSource = review.sourceNetwork === "base";
   const completedExplorer = review.destinationNetwork === "base"
@@ -93,74 +88,64 @@ export function PaymentReviewCard({
     }
   }
 
-  async function approve() {
-    if (!onApprove || operationInFlight.current || approvalGuard.current) return;
-    operationInFlight.current = true;
-    setPhase("authorizing");
-    setErrorMessage(null);
-    const action = onApprove();
-    approvalGuard.current = action;
-    try {
-      const result = await action;
-      setApprovalMessage(result.message);
-      setPhase("idle");
-    } catch (error) {
-      setPhase("error");
-      setErrorMessage(error instanceof Error ? error.message : "Circle approval could not be verified.");
-    } finally {
-      approvalGuard.current = null;
-      operationInFlight.current = false;
-    }
-  }
+  // Reconciliation only reads or advances a payment that was already submitted.
+  useStatusPolling(
+    execution?.status === "pending" && phase !== "refreshing",
+    review.sourceNetwork === review.destinationNetwork ? 6_000 : 15_000,
+    refresh,
+  );
 
   return (
     <div className="payment-review-card" role="region" aria-label="Payment review">
-      <div className="review-card-header">
-        <div className="recipient-pill">
-          <div className="recipient-avatar">{recipientLabel.replace(/^@/, "").slice(0, 2).toUpperCase()}</div>
-          <div className="recipient-meta">
-            <strong>{recipientLabel}</strong>
-            <span className="destination-network-tag">
-              {review.destinationNetwork === "stellar" ? "Stellar Testnet" : "Base Sepolia"}
-            </span>
-          </div>
-        </div>
-        <span className="review-ready-pill">
-          <ShieldCheck className="mini-shield" />
-          {execution?.status === "completed" ? "Verified" : "Review"}
+      <div className="review-summary">
+        <span className={`review-state ${execution?.status ?? "review"}`}>
+          {execution?.status === "completed" ? "Verified" : execution?.status === "failed" ? "Failed"
+            : execution ? "In progress" : "Review payment"}
         </span>
+        <p className="review-amount tabular">{review.expectedRecipientAmount} USDC</p>
+        <p className="review-to">
+          to <strong>{recipientLabel.length > 24 ? `${recipientLabel.slice(0, 8)}…${recipientLabel.slice(-6)}` : recipientLabel}</strong>
+          {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
+        </p>
       </div>
       <div className="breakdown-table">
         <div className="breakdown-row">
-          <span className="breakdown-label">Recipient gets</span>
-          <span className="breakdown-value tabular">{review.expectedRecipientAmount} USDC</span>
+          <span className="breakdown-label">From</span>
+          <span className="breakdown-value">Your {review.sourceNetwork === "stellar" ? "Stellar account" : "Base wallet"}</span>
         </div>
         <div className="breakdown-row">
-          <span className="breakdown-label">Chosen route</span>
+          <span className="breakdown-label">Route</span>
           <span className="route-name-pill">{routeLabel}</span>
         </div>
         <div className="breakdown-row">
-          <span className="breakdown-label">Verified destination</span>
+          <span className="breakdown-label">Address</span>
           <span className="breakdown-value tabular" title={review.recipientAddress}>
             {review.recipientAddress.slice(0, 8)}…{review.recipientAddress.slice(-6)}
           </span>
         </div>
+        {review.fees.length === 0 && (
+          <div className="breakdown-row">
+            <span className="breakdown-label">Network fee</span>
+            <span className="breakdown-value">Sponsored by Telya</span>
+          </div>
+        )}
         {review.fees.map((fee, index) => (
           <div className="breakdown-row" key={`${fee.kind}:${fee.label}:${index}`}>
             <span className="breakdown-label">{fee.label}</span>
-            <span className="breakdown-value tabular">{fee.amount} {fee.asset} · {fee.payer}</span>
+            <span className="breakdown-value tabular">{fee.amount === "0" ? "Free" : `${fee.amount} ${fee.asset}`}</span>
           </div>
         ))}
       </div>
 
       {!execution && !errorMessage && (
-        <div className="review-error-banner" role="status">
-          Review the exact recipient, amount, route and fees. Nothing is submitted until your {baseSource ? "connected Base wallet" : "device passkey"} authorizes this payment.
-        </div>
+        <p className="review-note">
+          Nothing moves until you approve with your {baseSource ? "Base wallet" : "passkey"}.
+        </p>
       )}
       {execution?.status === "pending" && (
-        <div className="review-error-banner" role="status">
-          {execution.message} Do not submit again; refresh the persisted status.
+        <div className="review-progress" role="status">
+          <Loader2 className="spinner" aria-hidden="true" />
+          <span>{execution.message} This updates by itself. Do not send it again.</span>
         </div>
       )}
       {execution?.status === "unverified" && (
@@ -179,13 +164,12 @@ export function PaymentReviewCard({
         </div>
       )}
       {errorMessage && <div className="review-error-banner" role="alert">{errorMessage}</div>}
-      {approvalMessage && <div className="review-error-banner" role="status">{approvalMessage}</div>}
       {execution?.status === "completed" && (
         <div className="review-success-banner" role="status">
           <CheckCircle2 className="success-icon" />
           <div>
-            <strong>Payment completed and recipient verified</strong>
-            <p>{execution.verifiedAmount} USDC reached the exact saved {review.destinationNetwork === "base" ? "Base" : "Stellar"} recipient.</p>
+            <strong>Delivered and verified</strong>
+            <p>{execution.verifiedAmount} USDC reached the exact {review.destinationNetwork === "base" ? "Base" : "Stellar"} recipient.</p>
             <a
               href={completedExplorer}
               target="_blank"
@@ -199,12 +183,6 @@ export function PaymentReviewCard({
       )}
 
       <div className="review-card-actions">
-        {!execution && canAuthorize && onApprove && (
-          <button type="button" className="cta-button review-submit-btn"
-            onClick={() => { void approve(); }} disabled={phase === "authorizing"}>
-            {phase === "authorizing" ? "Checking Circle approval…" : "Review exact Circle allowance"}
-          </button>
-        )}
         {!execution && canAuthorize && (
           <button
             type="button"
@@ -215,13 +193,13 @@ export function PaymentReviewCard({
             {phase === "authorizing" ? (
               <><Loader2 className="btn-icon spinner" /><span>Authorizing {baseSource ? "Base wallet" : "passkey"}…</span></>
             ) : (
-              <><Fingerprint className="btn-icon" /><span>Confirm exact payment</span></>
+              <><Fingerprint className="btn-icon" /><span>{baseSource ? "Approve with wallet" : "Approve with passkey"}</span></>
             )}
           </button>
         )}
         {!execution && !canAuthorize && (
           <a href="/onboarding" className="cta-button primary review-submit-btn">
-            <Fingerprint className="btn-icon" /> Connect verified passkey
+            <Fingerprint className="btn-icon" /> Connect to approve
           </a>
         )}
         {(execution?.status === "pending" ||
@@ -234,11 +212,11 @@ export function PaymentReviewCard({
             disabled={phase === "refreshing"}
           >
             <RefreshCw className={`btn-icon ${phase === "refreshing" ? "spinner" : ""}`} />
-            {phase === "refreshing" ? "Checking verified status…" : "Refresh verified status"}
+            {phase === "refreshing" ? "Checking…" : "Check now"}
           </button>
         )}
         <button type="button" className="cancel-btn" onClick={onCancel} disabled={phase === "authorizing"}>
-          <X className="btn-icon" /> Dismiss
+          <X className="btn-icon" /> {execution ? "Hide" : "Cancel"}
         </button>
       </div>
     </div>

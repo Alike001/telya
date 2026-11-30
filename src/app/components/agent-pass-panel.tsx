@@ -322,14 +322,10 @@ function AgentPassManagement({
       {/* Header */}
       <div className="pass-panel-header">
         <div className="panel-title-group">
-          <div className="pass-kicker">
-            <KeyRound className="mini-icon" />
-            <span>Autonomous Spending Controls</span>
-          </div>
-          <h2 className="panel-title">Stellar Agent Pass</h2>
+          <h2 className="panel-title">Agent Pass</h2>
           <p className="panel-sub">
-            Authorize an ephemeral agent key within an on-chain USDC spending limit and expiry.
-            Owner passkey authorization is required to create or revoke the rule.
+            Give an agent an allowance, not your wallet. Stellar enforces the limit and end date,
+            and only your passkey can create or revoke it.
           </p>
         </div>
 
@@ -513,10 +509,9 @@ function AgentPassManagement({
           <div className="no-pass-icon-box">
             <Shield className="shield-icon-lg" />
           </div>
-          <h3>No Active Agent Pass</h3>
+          <h3>No active pass</h3>
           <p>
-            You currently have no delegated agents authorized. Create a scoped Agent Pass to let
-            autonomous agents pay subscriptions, invoices, or team members on your behalf.
+            Create one with a limit and an end date. Anything beyond it is refused by the network.
           </p>
 
           <button

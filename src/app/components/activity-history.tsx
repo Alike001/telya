@@ -60,7 +60,7 @@ export function ActivityHistory({
           <input
             type="text"
             className="activity-search-input"
-            placeholder="Search by @handle or amount..."
+            placeholder="Search by address or amount"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
