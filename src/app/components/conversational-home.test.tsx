@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ConversationalHome } from "./conversational-home";
+import { ConversationalHome, greeting } from "./conversational-home";
 
 describe("conversation financial boundary", () => {
   it("shows unavailable balances and no local payment success on first render", () => {
@@ -10,4 +10,8 @@ describe("conversation financial boundary", () => {
     expect(html).not.toContain("Delivered");
     expect(html).not.toContain("submitted!");
   });
+});
+
+it("greets by the person's own clock", () => {
+  expect([2, 9, 14, 21].map(greeting)).toEqual(["Good evening", "Good morning", "Good afternoon", "Good evening"]);
 });

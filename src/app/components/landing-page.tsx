@@ -63,35 +63,47 @@ export function LandingPage({ signIn }: { readonly signIn: (() => void) | null }
       <main>
         <section className="landing-hero shell">
           <div>
-            <h1>Send digital dollars by saying so.</h1>
+            <h1>Send digital dollars by <em>saying so.</em></h1>
             <p>
               Tell Telya who to pay and how much. It finds the person, works out the route,
               and shows you where your money is until it arrives.
             </p>
             <div className="landing-actions">
               <Link className="button" href="/onboarding">
-                <Fingerprint aria-hidden="true" /> Create your account
+                <Fingerprint aria-hidden="true" /> Open Telya
               </Link>
               {signIn
-                ? <button type="button" className="button quiet" onClick={signIn}>I already have one</button>
+                ? <button type="button" className="button quiet" onClick={signIn}>Sign in</button>
                 : <span className="landing-note" role="status">Sign-in is not configured here, so payments are unavailable.</span>}
             </div>
             <p className="landing-note">No seed phrase. Test money only, on public test networks.</p>
           </div>
 
-          <figure className="example" aria-label="Illustration of a Telya payment review">
-            <div className="example-said">Send @alice 5 USDC from Base</div>
-            <div className="example-card">
-              <p className="example-amount">5 USDC</p>
-              <p className="example-to">to @alice on Stellar</p>
-              <dl>
-                <div><dt>From</dt><dd>Your Base wallet</dd></div>
-                <div><dt>Route</dt><dd>Circle CCTP</dd></div>
-                <div><dt>Alice receives</dt><dd>5 USDC</dd></div>
-              </dl>
-              <div className="example-track" aria-hidden="true">
-                <span>Approved</span><span>Left Base</span><span>Attested</span><span>Arrived</span>
+          <figure className="devices" aria-label="Illustration of paying and tracking in Telya">
+            <div className="phone back" aria-hidden="true">
+              <p className="phone-title">Where is my money?</p>
+              <ol>
+                <li className="done"><span><Check /></span><div><strong>Approved</strong><small>With your wallet</small></div></li>
+                <li className="done"><span><Check /></span><div><strong>Left Base</strong><small>Burn confirmed</small></div></li>
+                <li className="done"><span><Check /></span><div><strong>Attested by Circle</strong><small>Amount matches</small></div></li>
+                <li className="now"><span /><div><strong>Arriving on Stellar</strong><small>Checking the recipient</small></div></li>
+                <li><span /><div><strong>Delivered and verified</strong></div></li>
+              </ol>
+            </div>
+            <div className="phone front">
+              <p className="phone-title">Telya</p>
+              <div className="example-said">Send @alice 5 USDC from Base</div>
+              <div className="phone-checks">
+                <p><Check aria-hidden="true" /> Found @alice</p>
+                <p><Check aria-hidden="true" /> Route: Base to Stellar</p>
+                <p><Check aria-hidden="true" /> Checked your balance</p>
               </div>
+              <div className="example-card">
+                <p className="example-amount">5 USDC</p>
+                <p className="example-to">to @alice on Stellar</p>
+                <span className="phone-approve"><Fingerprint aria-hidden="true" /> Approve</span>
+              </div>
+              <div className="phone-input"><span>Ask Telya to send money</span><i /></div>
             </div>
             <figcaption>Illustration. Not a live payment.</figcaption>
           </figure>

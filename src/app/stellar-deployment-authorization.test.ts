@@ -1,11 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  AccountExistsError,
   authorizeStellarDeployment,
   parseStellarDeploymentAuthorization,
 } from "./stellar-deployment-authorization";
 
 describe("Stellar deployment browser authorization", () => {
+  it.each([
+    [409, "account_exists", AccountExistsError],
+    [401, "unauthorized", /sign in again/],
+    [503, "deployment_authorization_unavailable", /Nothing was created/],
+  ])("explains HTTP %s instead of hiding the reason", async (status, error, expected) => {
+    await expect(authorizeStellarDeployment(vi.fn(), vi.fn().mockResolvedValue(Response.json({ error }, { status }))))
+      .rejects.toThrow(expected);
+  });
+
   it("accepts only the protected, unexpired relayer handoff", () => {
     expect(parseStellarDeploymentAuthorization({
       relayerUrl: "/api/stellar/relayer/deployment",

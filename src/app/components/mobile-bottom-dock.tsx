@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Clock, KeyRound, Users } from "lucide-react";
+import { MessageCircle, Clock, KeyRound, Users } from "lucide-react";
 
 import type { WorkspaceView } from "./use-hash-view";
 
@@ -12,7 +12,7 @@ type DockTab = {
 };
 
 export const DOCK_TABS: readonly DockTab[] = [
-  { id: "composer", label: "Pay", href: "#composer", icon: ArrowLeftRight },
+  { id: "composer", label: "Home", href: "#composer", icon: MessageCircle },
   { id: "activity", label: "Activity", href: "#activity", icon: Clock },
   { id: "agent-pass", label: "Agent Pass", href: "#agent-pass", icon: KeyRound },
   { id: "contacts", label: "Contacts", href: "#contacts", icon: Users },

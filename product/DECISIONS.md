@@ -61,3 +61,6 @@ Use the exact term **Stellar Smart Account Kit** for Telya's passkey smart-walle
 Hammed confirmed the final submission date as **November 30, 2026**.
 
 The exact cutoff time and timezone still need to be recorded from organizer guidance before Issue #22 is closed. Required artifacts, judging criteria, public-link requirements, and any mandatory demo/video format remain governed by the confirmed organizer instructions and must not be guessed.
+
+## D-018 — Stellar to Base closed for the submission
+On November 30, 2026 Hammed approved disabling new Stellar → Base payments for the submission. Circle settles the forwarding fee at attestation, so the exact payout required by D-005 cannot be promised. Reading and reconciling existing payments is unaffected. P0 otherwise stands; reopening requires `FEATURE_STELLAR_TO_BASE=enabled` and an accepted fee model.

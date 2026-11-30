@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePrivy, useWallets } from "@privy-io/react-auth";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowDownLeft, CheckCircle2, Clock, KeyRound, Send } from "lucide-react";
 
 import { authenticatedFetch } from "../authenticated-fetch";
 import {
@@ -47,7 +47,7 @@ import {
 import { resolveConversationIntent } from "./conversation-intent";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
 import { PaymentReviewCard } from "./payment-review-card";
-import { ReceiveCard } from "./receive-card";
+import { prefillPayment } from "./prefill-payment";
 import { clarificationNeed, continueDraft, type ConversationDraft } from "../../domain/conversation-draft";
 import { VoiceComposer } from "./voice-composer";
 import {
@@ -55,9 +55,15 @@ import {
   type ChatMessage,
 } from "./conversation-session";
 
-export function ConversationalHome() {
+type HomeProps = { readonly username?: string | null; readonly onReceive?: () => void };
+
+export function greeting(hour: number): string {
+  return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+export function ConversationalHome(props: HomeProps) {
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) return <UnavailableConversation />;
-  return <AuthenticatedConversation />;
+  return <AuthenticatedConversation {...props} />;
 }
 
 function UnavailableConversation() {
@@ -72,7 +78,7 @@ function UnavailableConversation() {
   );
 }
 
-function AuthenticatedConversation() {
+function AuthenticatedConversation({ username = null, onReceive }: HomeProps) {
   const { ready: authReady, authenticated, login, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const [smartAccount, setSmartAccount] = useState<ConnectedSmartAccount | null>(null);
@@ -481,31 +487,40 @@ function AuthenticatedConversation() {
 
   const stellarBalance = balances.find((balance) => balance.network === "stellar" && balance.status === "verified");
   const baseBalance = balances.find((balance) => balance.network === "base" && balance.status === "verified");
-  const stellarAddress = balances.find((balance) => balance.network === "stellar")?.address ?? null;
+  const started = messages.length > 1;
   return (
-    <div className="pay-layout">
-    <div className="pay-conversation">
-      <div className="balances" aria-label="Balances">
-        <div>
-          <span>Stellar</span>
-          <strong className="tabular">{stellarBalance?.amount ? `${stellarBalance.amount} USDC` : "Unavailable"}</strong>
-        </div>
-        <div>
-          <span>Base</span>
-          <strong className="tabular">{baseBalance?.amount ? `${baseBalance.amount} USDC` : "Unavailable"}</strong>
-        </div>
-        <div className="balances-account">
-          {smartAccount ? (
-            <span className="connected"><CheckCircle2 aria-hidden="true" /> Passkey connected</span>
-          ) : authenticated ? (
-            <a href="/onboarding" className="button quiet">Connect passkey</a>
-          ) : (
-            <button type="button" className="button quiet" onClick={login}>Sign in</button>
-          )}
-        </div>
+    <div className={`home ${started ? "started" : ""}`}>
+      <div className="home-balances" aria-label="Balances">
+        <div><span>Stellar</span><strong className="tabular">{stellarBalance?.amount ? `${stellarBalance.amount} USDC` : "Unavailable"}</strong></div>
+        <div><span>Base</span><strong className="tabular">{baseBalance?.amount ? `${baseBalance.amount} USDC` : "Unavailable"}</strong></div>
+        {smartAccount
+          ? <span className="connected"><CheckCircle2 aria-hidden="true" /> Passkey connected</span>
+          : authenticated
+            ? <a href="/onboarding" className="button quiet">Connect passkey</a>
+            : <button type="button" className="button quiet" onClick={login}>Sign in</button>}
       </div>
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
-        {messages.map((message) => (
+        {!started && (
+          <div className="home-welcome">
+            <h1>{greeting(new Date().getHours())}{username ? `, @${username}` : ""}</h1>
+            <p>Who would you like to pay?</p>
+            <div className="home-actions">
+              <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>
+                <Send aria-hidden="true" /><strong>Send to someone</strong><span>By username or address</span>
+              </button>
+              <button type="button" onClick={onReceive}>
+                <ArrowDownLeft aria-hidden="true" /><strong>Receive</strong><span>Your address and test USDC</span>
+              </button>
+              <a href="#agent-pass">
+                <KeyRound aria-hidden="true" /><strong>Give an agent an allowance</strong><span>Limited, and yours to revoke</span>
+              </a>
+              <a href="#activity">
+                <Clock aria-hidden="true" /><strong>Where is my money?</strong><span>Every payment, stage by stage</span>
+              </a>
+            </div>
+          </div>
+        )}
+        {(started ? messages : []).map((message) => (
           <div key={message.id} className={`stream-item ${message.sender}`}>
             <div className="stream-bubble"><p className="bubble-text">{message.text}</p></div>
             {message.review && message.recipientLabel && (
@@ -539,10 +554,8 @@ function AuthenticatedConversation() {
       </div>
       <div className="docked-composer-area">
         <VoiceComposer onSend={(text, mode) => { void handleSendMessage(text, mode); }} isProcessing={isProcessing} />
+        <p className="composer-note">Nothing moves until you review it and approve.</p>
       </div>
-    </div>
-    <ReceiveCard address={stellarAddress} />
     </div>
   );
 }
-
