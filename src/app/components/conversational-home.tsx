@@ -67,7 +67,7 @@ import { ownTransferText } from "../../domain/own-transfer";
 import { clarificationNeed, continueDraft, type ConversationDraft } from "../../domain/conversation-draft";
 import type { SmartAccountKit } from "smart-account-kit";
 import { passkeyMessage } from "../account-summary";
-import { goToSignIn, takeDraft } from "../sign-in";
+import { goToSignIn, takeDraft, takeReview } from "../sign-in";
 import { addAmounts, asksForWaitingPayment, displayAmount, isActionable } from "../../domain/pending-payment";
 import { isBareApproval } from "../../domain/reply-guard";
 import { parseLink, parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
@@ -145,6 +145,8 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
   const [messages, setMessages] = useState<readonly ChatMessage[]>(
     () => resetConversationSession().messages,
   );
+  const reviewRef = useRef<string | null>(null);
+  const restoredRef = useRef(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [balancesLoading, setBalancesLoading] = useState(false);
@@ -202,6 +204,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     configRef.current = null;
     const guard = createSessionRequestGuard();
     sessionGuardRef.current = guard;
+    restoredRef.current = false;
     async function restore() {
       let request: AuthenticatedRequest;
       try {
@@ -211,6 +214,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
           setSmartAccount(null);
           setBalances([]);
           setBalancesLoading(false);
+          if (reviewRef.current) { prefillPayment(reviewRef.current); reviewRef.current = null; }
         }
         return;
       }
@@ -244,6 +248,8 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
       const requested = new URLSearchParams(window.location.search).get("resumePayment");
       const only = requested && UUID.test(requested) ? requested : null;
       const found = await loadWaiting(guard, request, only, true).catch(() => null);
+      restoredRef.current = true;
+      startReview();
       if (only && found) { setWaiting(null); appendTelya("Here it is. Nothing moves until you approve it.", found.review, found.label, guard); }
     }
     void restore();
@@ -549,6 +555,14 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
       submitBaseTransfer: submitBaseUsdcTransfer,
       submitBaseCctpBurn,
     });
+  }
+
+  /** Once the account is ready, bring up the card for a payment the person already pressed. Approving stays theirs. */
+  function startReview() {
+    const draft = reviewRef.current;
+    if (!draft || !restoredRef.current) return;
+    reviewRef.current = null;
+    setTimeout(() => { void actionsRef.current.send(draft, "text"); }, 60);
   }
 
   async function handleSendMessage(said: string, inputMode: "text" | "voice"): Promise<VoiceAnswer> {
@@ -909,7 +923,9 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     if (!authReady) return;
     if (!authenticated) return;
     const draft = takeDraft();
-    if (draft) prefillPayment(draft);
+    const go = takeReview();
+    if (draft && go) { reviewRef.current = draft; startReview(); }
+    else if (draft) prefillPayment(draft);
     const url = new URL(window.location.href);
     const start = url.searchParams.get("start");
     if (!start) return;

@@ -26,8 +26,9 @@ export function ConnectPage() {
       </section>
       <section className="connect-apps" aria-label="AI apps">{AI_APPS.map((app) => (
         <article key={app.id}><h2>{app.name}</h2><p>{app.how}</p>
-          {app.add ? <a className="button" href={app.add} {...(app.add.startsWith("https") ? { target: "_blank", rel: "noreferrer" } : {})}>Add to {app.name}<ArrowUpRight aria-hidden="true" /></a>
+          {app.add ? <a className="button" href={app.add} onClick={() => copy("url", MCP_URL)} {...(app.add.startsWith("https") ? { target: "_blank", rel: "noreferrer" } : {})}>Add to {app.name}<ArrowUpRight aria-hidden="true" /></a>
             : button(app.id, app.command ?? MCP_URL, app.command ? "Copy command" : "Copy address")}
+          {app.steps && <details><summary>If nothing opens</summary><ol>{app.steps.map((step) => <li key={step}>{step}</li>)}</ol></details>}
           {app.command && <code>{app.command}</code>}</article>))}</section>
       <section className="connect-more">
         <div><h2>Then ask</h2><ul><li>Pay @webghost 1 USDC with Telya</li><li>Send 2 USDC from Base to @webghost on Stellar</li><li>Split 30 dollars between three of us, I’m @ada</li><li>Is @webghost on Telya?</li></ul></div>

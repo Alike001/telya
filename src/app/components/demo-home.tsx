@@ -14,7 +14,7 @@ import { usePreferences } from "./preferences";
 import { DemoInOut, DemoReceipt, DemoSteps, DemoWelcome } from "./demo-panels";
 import { tone } from "../../domain/received";
 import { AmountCard, LinkCard, MissingCard, OpenLinks, PersonCard, RequestCard, Suggestions, type ChatCard } from "./chat-cards";
-import { goToSignIn, takeDraft } from "../sign-in";
+import { goToSignIn, takeDraft, takeReview } from "../sign-in";
 import { Delivered } from "./delivered";
 import { BaseLogo, StellarLogo, UsdcLogo } from "./token-logos";
 import { VoiceComposer } from "./voice-composer";
@@ -83,7 +83,14 @@ export function DemoHome() {
     setKola(null);
     void open();
   }
-  useEffect(() => { void open(); const draft = takeDraft(); if (draft) setTimeout(() => window.dispatchEvent(new CustomEvent("telya:prefill-payment", { detail: draft })), 80); }, []);
+  const sayRef = useRef<(text: string) => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    const draft = takeDraft();
+    const go = takeReview();
+    if (draft && go) changeDemo({ welcomed: true });
+    void open().then(() => { if (draft && go) void sayRef.current(draft); });
+    if (draft && !go) setTimeout(() => window.dispatchEvent(new CustomEvent("telya:prefill-payment", { detail: draft })), 80);
+  }, []);
   const passAt = store?.pass ? `${store.pass.account}.${store.pass.spent}` : "";
   useEffect(() => { if (passAt) void refresh(demo()).catch(() => undefined); }, [passAt]);
   useEffect(() => { if (lines.length) stream.current?.scrollTo({ top: stream.current.scrollHeight, behavior: "smooth" }); }, [lines, busy]);
@@ -130,6 +137,8 @@ export function DemoHome() {
       setBusy(false);
     }
   }
+
+  sayRef.current = say;
 
   async function approve(line: Line) {
     if (!line.pay || !store || working.current) return;

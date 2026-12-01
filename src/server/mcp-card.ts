@@ -1,8 +1,10 @@
-export const CARD_URI = "ui://telya/pay-card-v1.html";
+export const CARD_URI = "ui://telya/pay-card-v2.html";
+/** Chats drew the first card under this name, so it keeps working. */
+export const OLD_CARD_URI = "ui://telya/pay-card-v1.html";
 export const CARD_MIME = "text/html;profile=mcp-app";
 
 /** Telya's card inside an AI chat. It shows what was asked and opens Telya. It holds no key and can't pay. */
-export const CARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Telya</title><style>
+export const CARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Telya</title><style>:root{color-scheme:light dark}html{background:transparent}
 *{box-sizing:border-box}body{margin:0;padding:8px;font:16px/1.4 system-ui,sans-serif;color:#13211b;background:transparent}
 .c{max-width:420px;padding:26px;border-radius:30px;background:#0f3d2e;color:#cfe3d7}.t{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#fff}.t span{padding:4px 12px;border-radius:99px;background:#1d5341;font-size:13px;font-weight:500;color:#cfe3d7}
 .a{margin:22px 0 2px;color:#fff;font-size:46px;font-weight:700;letter-spacing:-.04em;line-height:1.05;overflow-wrap:anywhere}.a small{font-size:20px;letter-spacing:0}.w{margin:0 0 18px;font-size:18px;overflow-wrap:anywhere}.w b{color:#fff}
