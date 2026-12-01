@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, Fingerprint } from "lucide-react";
 import { FlowDemo } from "./flow-demo";
 import { HeroStory } from "./hero-story";
 import { Understand } from "./understand";
+import { ANSWERS } from "../docs/answers";
 import { Stories } from "./stories";
 import { LandingAccount } from "./landing-account";
 import { Logo } from "./logo";
@@ -101,6 +102,11 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
             <li key={item.what}><strong>{item.amount}</strong><span>{item.what}</span>
               <p>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</p></li>))}</ul>
           <Link className="plain" href="/docs/judge-walkthrough">Every transaction, with links</Link>
+        </section>
+
+        <section className="answers">
+          <h2>Straight answers</h2>
+          <div>{ANSWERS.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
         </section>
 
         <section className="closing">

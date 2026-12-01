@@ -18,7 +18,8 @@ const MOVING = ["submitted", "source_confirmed", "awaiting_attestation", "destin
 export function MovingBanner({ active }: { readonly active: boolean }) {
   const { ready, authenticated, getAccessToken } = usePrivy();
   const [moving, setMoving] = useState<readonly PersistedPayment[]>([]);
-  const payment = moving[0] ?? null;
+  // Still checked until permanent, but a person who has the money is not news.
+  const payment = moving.find((item) => !hasArrived(item)) ?? null;
   const load = useCallback(async () => {
     if (!ready || !authenticated) return;
     const response = await authenticatedFetch("/api/payments?limit=20", { cache: "no-store" }, getAccessToken);
@@ -53,7 +54,7 @@ export function MovingBanner({ active }: { readonly active: boolean }) {
     window.addEventListener("telya:payment-changed", refresh);
     return () => window.removeEventListener("telya:payment-changed", refresh);
   }, [load]);
-  useStatusPolling(payment !== null, 15_000, check);
+  useStatusPolling(moving.length > 0, 15_000, check);
   if (!payment || !active) return null;
   return (
     <button type="button" className="moving" onClick={() => openPayment(payment.id)}>
