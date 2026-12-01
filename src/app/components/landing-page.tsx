@@ -5,6 +5,7 @@ import { FlowDemo } from "./flow-demo";
 import { HeroStory } from "./hero-story";
 import { Understand } from "./understand";
 import { ANSWERS } from "../docs/answers";
+import { BaseLogo, StellarLogo, UsdcLogo } from "./token-logos";
 import { Stories } from "./stories";
 import { LandingAccount } from "./landing-account";
 import { Logo } from "./logo";
@@ -53,8 +54,8 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <div className="hero-words">
             <h1>Say it.<br />Touch.<br />It’s there.</h1>
             <p>Tell Telya who to pay, the way you’d tell a friend. You approve with your finger. They get digital dollars, and you both get proof.</p>
-            <div className="hero-go"><Link className="button big" href="/app">Open Telya</Link><a className="plain" href="https://youtu.be/3VpPL_NQNsc" target="_blank" rel="noreferrer">Watch the film</a></div>
-            <p className="hero-tags"><span>Built on Stellar</span><span>USDC</span><span>No seed phrase</span><span>English and Pidgin</span></p>
+            <div className="hero-go"><Link className="button big" href="/app">Try it, no sign-in</Link><a className="plain" href="https://youtu.be/3VpPL_NQNsc" target="_blank" rel="noreferrer">Watch the film</a></div>
+            <p className="hero-tags"><span><StellarLogo />Built on Stellar</span><span><UsdcLogo />USDC</span><span>No seed phrase</span><span>English and Pidgin</span></p>
           </div>
           <HeroStory />
           {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
@@ -62,13 +63,21 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
         <section className="routes" aria-label="What works today">
           <h2>What works today</h2>
           <ul>
-            <li><b>Stellar to Stellar</b><span>Seconds. Fee covered.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
-            <li><b>Base to Stellar</b><span>About a minute, or free in 20.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
-            <li><b>Base to Base</b><span>Seconds. A little gas.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
-            <li className="off"><b>Stellar to Base</b><span>Not until we can promise the exact amount.</span><em>Not yet</em></li>
+            <li><i className="marks"><StellarLogo /><StellarLogo /></i><b>Stellar to Stellar</b><span>Seconds. Fee covered.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
+            <li><i className="marks"><BaseLogo /><StellarLogo /></i><b>Base to Stellar</b><span>About a minute, or free in 20.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
+            <li><i className="marks"><BaseLogo /><BaseLogo /></i><b>Base to Base</b><span>Seconds. A little gas.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
+            <li className="off"><i className="marks"><StellarLogo /><BaseLogo /></i><b>Stellar to Base</b><span>Not until we can promise the exact amount.</span><em>Not yet</em></li>
           </ul>
         </section>
         <FlowDemo />
+        <section className="bento">
+          <h2>More than sending.</h2>
+          <div>
+            <article className="b-link"><h3>Pay people who aren’t here yet</h3><p>Send a link on WhatsApp or by email. They open it and the money is theirs: in a new Telya account, in Freighter, or at any Stellar address. Changed your mind? Take it back until they do.</p></article>
+            <article className="b-mcp"><h3>Plug in any AI agent</h3><p>Telya is an MCP server. Give your agent one pass key and it can find people and pay them, inside a limit your Stellar account enforces.</p><Link className="text-link" href="/docs/mcp">Connect an agent</Link></article>
+            <article className="b-demo"><h3>A demo that moves real testnet money</h3><p>No sign-in. We open a Stellar account in your browser, fund it on Stellar’s own exchange, and every payment has public proof.</p><Link className="button" href="/app">Open the demo wallet</Link></article>
+          </div>
+        </section>
         <Understand />
         <section className="why">
           <h2>Made for people, not for wallets.</h2>

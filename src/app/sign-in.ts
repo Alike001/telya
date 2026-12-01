@@ -2,7 +2,7 @@ export const DRAFT_KEY = "telya.draft";
 
 /** Only ever return to a page inside Telya. */
 export function safeNext(value: string | null | undefined): string {
-  return value && /^\/(?:app|onboarding|docs)(?:[/?#][A-Za-z0-9_\-/?=&#.%]*)?$/.test(value) ? value : "/app";
+  return value && /^\/(?:app|onboarding|docs|claim)(?:[/?#][A-Za-z0-9_\-/?=&#.%]*)?$/.test(value) ? value : "/app";
 }
 
 export function signInPath(next: string): string {

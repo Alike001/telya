@@ -44,6 +44,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { AgentConnect } from "./agent-connect";
+import { encodePassKey } from "../../stellar/pass-key";
 import { AgentPassSpendPanel } from "./agent-pass-spend-panel";
 import { forgetAgentKey, loadAgentKey, saveAgentKey } from "./agent-key-store";
 import { useHashView } from "./use-hash-view";
@@ -115,6 +117,17 @@ function AgentPassManagement({
     readonly tokenContract: string;
   } | null>(null);
 
+  const [passKey, setPassKey] = useState<string | null>(null);
+  // Only the device that made this pass holds its key, so only it can hand it to an agent.
+  useEffect(() => {
+    let current = true;
+    setPassKey(null);
+    if (pass?.status !== "active" || !agentSpendSession) return;
+    void loadAgentKey(pass.smartAccount, pass).then((key) => {
+      if (current && key) setPassKey(encodePassKey({ smartAccount: pass.smartAccount, ruleId: key.ruleId, secret: key.secret }));
+    });
+    return () => { current = false; };
+  }, [agentSpendSession, pass]);
   const sessionRef = useRef(agentSpendSession);
   sessionRef.current = agentSpendSession;
   const hashView = useHashView();
@@ -526,6 +539,7 @@ function AgentPassManagement({
             )}
           </div></details>
 
+          {passKey && <AgentConnect passKey={passKey} />}
           <AgentPassSpendPanel
             session={agentSpendSession}
             remaining={remainingAmount}

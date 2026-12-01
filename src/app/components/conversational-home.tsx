@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useConnectWallet, usePrivy, useWallets } from "@privy-io/react-auth";
-import { Bot, ChevronDown, Eye, EyeOff, History, Search, Send, SquarePen, X } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, History, SquarePen, X } from "lucide-react";
 
 import { authenticatedFetch } from "../authenticated-fetch";
 import {
@@ -56,6 +55,10 @@ import { resolveConversationIntent } from "./conversation-intent";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
 import { HomeFeed, MoneyInOut, PayPeople, usePeople } from "./home-panels";
 import { ReceivedStrip } from "./received-payments";
+import { createLink, findLink } from "../../demo/claim-link";
+import { AmountCard, LinkCard, MissingCard, OpenLinks, PendingClaim, PersonCard, RequestCard } from "./chat-cards";
+import { DemoHome } from "./demo-home";
+import { BaseLogo, NetworkLogo, StellarLogo } from "./token-logos";
 import { PaymentPeek } from "./payment-peek";
 import { PaymentReviewCard } from "./payment-review-card";
 import { prefillPayment } from "./prefill-payment";
@@ -68,6 +71,7 @@ import { goToSignIn, takeDraft } from "../sign-in";
 import { addAmounts, asksForWaitingPayment, displayAmount, isActionable } from "../../domain/pending-payment";
 import { isBareApproval } from "../../domain/reply-guard";
 import { parseLink, parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
+import { readAsk } from "../../domain/pay-request";
 import { readPaymentAmount } from "../../domain/payment-text";
 import { ChatHistory } from "./chat-history";
 import { usePreferences } from "./preferences";
@@ -89,7 +93,7 @@ type HomeProps = {
   readonly linkingBase?: boolean;
   readonly hasAccount?: boolean;
 };
-type MessageExtra = Pick<ChatMessage, "choices" | "link" | "allowance" | "connect" | "request">;
+type MessageExtra = Pick<ChatMessage, "card" | "choices" | "link" | "allowance" | "connect" | "request">;
 type Waiting = { readonly review: PaymentReview; readonly label: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -146,6 +150,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
   const [balancesLoading, setBalancesLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const names = usePeople();
+  const [paidLinks, setPaidLinks] = useState<readonly string[]>([]);
   const [talking, setTalking] = useState(false);
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -554,7 +559,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     const respond = (text: string, extra: MessageExtra = {}, review?: PaymentReview, label?: string) => {
       spoken = text;
       // Anything that needs a press is on the screen behind, so voice steps aside.
-      endsTurn = Boolean(review || extra.allowance || extra.connect || extra.choices);
+      endsTurn = Boolean(review || extra.card || extra.allowance || extra.connect || extra.choices);
       appendTelya(text, review, label, sessionGuardRef.current ?? undefined, extra);
     };
     try {
@@ -609,16 +614,44 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         respond("Nothing is waiting for your approval. Tell me who to pay and how much, and I’ll bring up the card.");
         return;
       }
+      const ask = readAsk(text);
+      if (ask?.kind === "email") { respond("", { card: { kind: "missing", to: ask.email, amount: ask.amount } }); return; }
+      if (ask?.kind === "request") {
+        if (username ?? stellarAddress) respond("", { card: { kind: "request", to: (username ?? stellarAddress)!, amount: ask.amount, people: ask.people } });
+        else respond("Finish setting up your account first, so there is somewhere to be paid.");
+        return;
+      }
       const parsed = await resolveConversationIntent(
         text,
         inputMode,
         request,
       );
       if (!guard.isActive()) return;
+      const wantsLink = /\b(?:by|with|make|create|send)\b.{0,12}\b(?:a )?link\b/i.test(text);
+      if (wantsLink && parsed.kind !== "payment") {
+        respond("Who is it for, and how much? They don’t need Telya to claim it.", { card: { kind: "missing", to: "A friend", amount: parsed.amount ?? null } });
+        return;
+      }
+      const adding = /^(?:please\s+)?(?:add|save|invite)\b/i.test(text) ? text.toLowerCase().replace(/\b(?:please|add|save|invite|a|the|new|recipient|recipent|person|people|contact|friend|as|to)\b/g, " ").trim().replace(/^@/, "") : null;
+      if (adding !== null && parsed.kind !== "payment") {
+        if (!/^[a-z0-9_]{3,30}$/.test(adding)) { respond("You don’t need to add anyone before paying. Who is it for?", { card: { kind: "person", amount: "?" } }); return; }
+        if (adding === username?.toLowerCase()) { respond("That’s your own username. Who else is it for?", { card: { kind: "person", amount: "?" } }); return; }
+        const kept = await request("/api/contacts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: adding, preferredReceiveNetwork: null }) });
+        if (kept.ok) {
+          window.dispatchEvent(new Event("telya:people-changed"));
+          respond(`@${adding} is saved. How much shall we send?`, { card: { kind: "amount", to: `@${adding}` } });
+        } else respond(kept.status === 404 ? "" : "I couldn’t save that person just now.", kept.status === 404 ? { card: { kind: "missing", to: `@${adding}`, amount: null } } : {});
+        return;
+      }
       if (parsed.kind !== "payment" || !parsed.amount || !parsed.recipientInput) {
         if (parsed.kind === "clarification" && !parsed.blocked) {
           if (parsed.amount && !parsed.recipientInput) draftRef.current = { text, need: "recipient" };
           if (parsed.recipientInput && !parsed.amount) draftRef.current = { text, need: "amount" };
+        }
+        if (parsed.kind === "clarification" && !parsed.blocked && (parsed.recipientInput || parsed.amount)) {
+          if (parsed.recipientInput && !parsed.amount) respond(`How much for ${parsed.recipientInput}?`, { card: { kind: "amount", to: parsed.recipientInput } });
+          else respond(`Who gets the ${parsed.amount} USDC?`, { card: { kind: "person", amount: parsed.amount! } });
+          return;
         }
         const response = await request("/api/chat", {
           method: "POST",
@@ -720,6 +753,14 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
       { choices: toBase ? ["Base"] : ["Stellar", "Base"] });
       return null;
     }
+    if (details.error === "recipient_unavailable" && username && paymentRequest.recipientInput.toLowerCase() === `@${username.toLowerCase()}`) {
+      respond("That’s your own username, so there’s nobody to pay. Nothing moved.");
+      return null;
+    }
+    if (details.error === "recipient_unavailable" && paymentRequest.recipientInput.startsWith("@")) {
+      respond("", { card: { kind: "missing", to: paymentRequest.recipientInput, amount: paymentRequest.amount } });
+      return null;
+    }
     if (details.reason === "insufficient_balance" && source) {
       // Offer the other network only when it verifiably has enough.
       const other = source === "stellar" ? "base" : "stellar";
@@ -743,6 +784,28 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
       ...(details.reason === "source_wallet_unavailable" ? { connect: source === "stellar" ? "passkey" as const : "base" as const } : {}),
     });
     return null;
+  }
+
+  /** Someone who isn't here yet can still be paid: the money waits in a link. */
+  async function payByLink(to: string, amount: string) {
+    const guard = sessionGuardRef.current;
+    if (!guard?.isActive() || busyRef.current) return;
+    const held = balances.find((balance) => balance.network === "stellar" && balance.status === "verified" && (!smartAccount || balance.address === smartAccount.contractId))?.amount ?? "0";
+    if (Number(held) < Number(amount)) {
+      appendTelya(`Links are paid from Stellar, and you have ${displayAmount(held)} USDC there. Move some first.`, undefined, undefined, guard, { choices: [`Move ${amount} USDC from Base to Stellar`] });
+      return;
+    }
+    setIsProcessing(true);
+    let address: string;
+    try {
+      address = (await createLink({ amount, name: to, from: username ?? "" })).address;
+    } catch (error) {
+      setIsProcessing(false);
+      appendTelya(error instanceof Error ? error.message : "The link couldn’t be made. Nothing moved.", undefined, undefined, guard);
+      return;
+    }
+    setIsProcessing(false);
+    await handleSendMessage(`Send ${amount} USDC from Stellar to ${address} on Stellar`, "text");
   }
 
   /** Price the same request the other way. The earlier card is replaced, never approved. */
@@ -838,9 +901,9 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
   }, []);
   useEffect(() => {
     if (!authReady) return;
+    if (!authenticated) return;
     const draft = takeDraft();
     if (draft) prefillPayment(draft);
-    if (!authenticated) return;
     const url = new URL(window.location.href);
     const start = url.searchParams.get("start");
     if (!start) return;
@@ -884,6 +947,10 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
   const total = preferences.hideBalances ? "* * * *" : known.length === 0
     ? balancesLoading ? "Checking…" : "Unavailable"
     : `${addAmounts(known)} USDC`;
+  const noteLink = (review: PaymentReview, result: PaymentExecutionResult) => {
+    if (result.status === "completed" && findLink(review.recipientAddress)) setPaidLinks((before) => [...before, review.id]);
+    return result;
+  };
   const started = messages.length > 1;
   const baseLinked = balances.some((balance) => balance.network === "base");
   const cardFor = (review: PaymentReview, label: string, onCancel: () => void, message?: ChatMessage) => (
@@ -892,12 +959,14 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
       recipientLabel={label}
       canAuthorize={Boolean(authenticated && (review.sourceNetwork !== "base" || wallets.length > 0))}
       onConnect={() => { if (review.sourceNetwork === "base") connectWallet(); else void connectPasskey(); }}
-      onConfirm={async () => refreshBalancesAfter(await confirmPayment(review))}
-      onRefresh={async (transactionHash) => refreshBalancesAfter(await reconcilePayment(review, transactionHash))}
+      onConfirm={async () => noteLink(review, await refreshBalancesAfter(await confirmPayment(review)))}
+      onRefresh={async (transactionHash) => noteLink(review, await refreshBalancesAfter(await reconcilePayment(review, transactionHash)))}
       onCancel={onCancel}
       {...(message?.request && review.routeId === "base_to_stellar" ? { onSpeed: (speed: "fast" | "standard") => { void changeSpeed(message, speed); } } : {})}
     />
   );
+  // A guest gets a wallet that really works, not a locked door.
+  if (authReady && !authenticated) return <DemoHome />;
   return (
     <div className={`talk ${started ? "started" : ""} ${!authenticated || hasAccount ? "member" : ""}`}>
       <div className="talk-bar">
@@ -916,6 +985,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         {started && <button type="button" className="chats-button" onClick={newChat} ><SquarePen aria-hidden="true" />New</button>}
       </div>
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
+        {authenticated && !started && <PendingClaim />}
         {authenticated && !started && <ReceivedStrip />}
         {waiting && !started && (
           <div className="waiting-strip">
@@ -933,11 +1003,13 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
                     <button type="button" className="wallet-eye" aria-pressed={preferences.hideBalances} aria-label={preferences.hideBalances ? "Show my balance" : "Hide my balance"}
                       onClick={() => changePreferences({ hideBalances: !preferences.hideBalances })}>{preferences.hideBalances ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button></p>
                   <strong className="tabular">{total}</strong>
-                  <dl><div><dt>Stellar</dt><dd className="tabular">{shown(stellarBalance)}</dd></div>
-                    <div><dt>Base</dt><dd className="tabular">{baseLinked ? shown(baseBalance) : "Not linked"}</dd></div></dl>
+                  <dl><div><dt><StellarLogo />Stellar</dt><dd className="tabular">{shown(stellarBalance)}</dd></div>
+                    <div><dt><BaseLogo />Base</dt><dd className="tabular">{baseLinked ? shown(baseBalance) : "Not linked"}</dd></div></dl>
                   <div className="wallet-do">
-                    <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send</button>
+                    <button type="button" onClick={() => appendTelya("Who are you paying?", undefined, undefined, sessionGuardRef.current ?? undefined, { card: { kind: "person", amount: "?" } })}>Send</button>
                     <button type="button" onClick={onReceive}>Add money</button>
+                    <button type="button" onClick={() => appendTelya("They don’t need Telya. They just open the link.", undefined, undefined, sessionGuardRef.current ?? undefined, { card: { kind: "missing", to: "A friend", amount: null } })}>Pay by link</button>
+                    <button type="button" onClick={() => { void handleSendMessage("Request money", "text"); }}>Request</button>
                     {baseLinked && Number(baseBalance?.amount ?? 0) > 0 && <button type="button" onClick={() => prefillPayment("Move 2 USDC from Base to Stellar")}>Base to Stellar</button>}
                   </div>
                   {otherStellar && <small>An older account (…{otherStellar.address.slice(-4)}) is not counted.</small>}
@@ -945,21 +1017,10 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
                 <PayPeople names={names.filter((name) => name !== username)} />
                 <MoneyInOut hidden={preferences.hideBalances} />
                 <HomeFeed hidden={preferences.hideBalances} />
+                <OpenLinks backTo={smartAccount?.contractId ?? stellarAddress} />
               </div>
             ) : !authReady ? <div className="home-wait" role="status" aria-label="Loading" /> : authenticated ? <h1>Almost there.</h1> : (
-              <div className="hello">
-                <figure><Image src="/people/receiver.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 90vw, 420px" />
-                  <figcaption aria-hidden="true">Who dey owe me?</figcaption></figure>
-                <div>
-                  <h1>Hello! Look around.</h1>
-                  <p>Ask anything. Nothing can move until you sign in and say yes with your finger.</p>
-                  <div className="hello-try">
-                    {([["Pay a friend", Send], ["Where is my money?", Search], ["Can an AI spend for me?", Bot]] as const).map(([line, Icon]) => (
-                      <button key={line} type="button" onClick={() => { if (line === "Pay a friend") prefillPayment("Send 1 USDC to @"); else void handleSendMessage(line, "text"); }}><Icon aria-hidden="true" />{line}</button>))}
-                  </div>
-                  <div className="hello-go"><button type="button" className="button big" onClick={() => goToSignIn()}>Create my account</button><button type="button" className="text-link" onClick={() => goToSignIn()}>I already have one</button></div>
-                </div>
-              </div>
+              <h1>Look around.</h1>
             )}
             {authenticated && !hasAccount
               ? <><p>One thing first: secure your account with your fingerprint, face or PIN. It takes a few seconds.</p>
@@ -981,11 +1042,16 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
             {message.connect && <button type="button" className="button" disabled={linkingBase || connecting}
               onClick={() => { if (message.connect === "base") onLinkBase?.(); else void connectPasskey(); }}>
               {message.connect === "base" ? linkingBase ? "Linking…" : "Link a Base wallet" : connecting ? "Connecting…" : "Connect passkey"}</button>}
+            {message.card?.kind === "amount" && <AmountCard to={message.card.to} balances={{ stellar: stellarBalance?.amount ?? null, base: baseBalance?.amount ?? null }} disabled={isProcessing} onSay={(text) => { void handleSendMessage(text, "text"); }} />}
+            {message.card?.kind === "person" && <PersonCard amount={message.card.amount} people={names.filter((name) => name !== username)} disabled={isProcessing} onSay={(text) => { void handleSendMessage(text, "text"); }} />}
+            {message.card?.kind === "missing" && <MissingCard to={message.card.to} amount={message.card.amount} busy={isProcessing} onLink={(amount) => { if (message.card?.kind === "missing") void payByLink(message.card.to, amount); }} onOther={() => prefillPayment(`Send ${message.card?.kind === "missing" ? message.card.amount ?? "1" : "1"} USDC to @`)} />}
+            {message.card?.kind === "request" && <RequestCard to={message.card.to} amount={message.card.amount} people={message.card.people} />}
+            {message.review && paidLinks.includes(message.review.id) && findLink(message.review.recipientAddress) && <LinkCard link={findLink(message.review.recipientAddress)!} backTo={smartAccount?.contractId ?? stellarAddress} onBack={() => { void refreshBalances(); }} />}
             {message.choices && (
               <div className="stream-choices">
                 {message.choices.map((choice) => (
                   <button key={choice} type="button" className="button quiet" disabled={isProcessing}
-                    onClick={() => { void handleSendMessage(choice, "text"); }}>{choice}</button>
+                    onClick={() => { void handleSendMessage(choice, "text"); }}>{(choice === "Stellar" || choice === "Base") && <NetworkLogo network={choice === "Stellar" ? "stellar" : "base"} />}{choice}</button>
                 ))}
               </div>
             )}

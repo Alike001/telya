@@ -126,12 +126,31 @@ export const DOCS: readonly DocPage[] = [
     ],
   },
   {
+    slug: "links", group: "Using Telya", title: "Pay by link",
+    summary: "Pay someone who has no Telya account, or ask to be paid.",
+    sections: [
+      { title: "How it works", blocks: [steps(["Say who and how much", "If nobody has that name, Telya offers a link."], ["Approve", "Your passkey sends the money to a fresh Stellar account made for this link."], ["Share it", "WhatsApp, email or anywhere."], ["They claim it", "Into a new Telya account, Freighter, or any Stellar address."])] },
+      { title: "Pay an email address", blocks: [list("Say: Send 5 USDC to ada@example.com", "Approve, then press Email. Your own mail app opens with the message ready", "Telya never sees the link, so it doesn't send the email itself")] },
+      { title: "Ask to be paid", blocks: [list("Say: Request 5 USDC, or: Split 30 between 3", "Telya makes a QR code and a link that hold only public details", "They can pay from Telya, Freighter or the demo wallet, and approve it themselves")] },
+      { title: "Good to know", blocks: [list("The key is in the part of the link after #, which browsers never send to any server", "Anyone holding the link can take the money, so send it to one person", "You can take it back until it is claimed, from the device that made it", "Clearing this browser's data removes your copy of the link")] },
+    ],
+  },
+  {
+    slug: "mcp", group: "Using Telya", title: "Connect an AI agent (MCP)",
+    summary: "Let any agent that speaks the Model Context Protocol pay from a pass.",
+    sections: [
+      { title: "Connect", blocks: [steps(["Make an Agent Pass", "Choose an amount and an end time. Your passkey approves it."], ["Press Connect an AI agent", "Copy the server address and the pass key."], ["Add it to your agent", "Server: https://telya.vercel.app/api/mcp. Header: Authorization: Bearer, then the key."], ["Ask it", "For example: check my Telya allowance, then pay @webghost 0.1."])] },
+      { title: "What the agent can do", blocks: [list("telya_about: what Telya is. Needs no key", "telya_pass: what is left and when it ends", "telya_find: check that a person exists", "telya_pay: pay inside the pass, once for each request_id", "telya_pay_link: pay someone without Telya into a claim link", "telya_request: make a link that asks someone to pay the owner", "telya_prepare: prepare a payment the pass can't make, such as from Base, for the owner to approve", "telya_payments: what it has paid, with proof")] },
+      { title: "What it can’t do", blocks: [list("Spend over the pass, or after its end: your smart account on Stellar refuses", "See or use the rest of your wallet", "Make, change or end a pass", "Pay from Base by itself. It can only prepare that for the owner"), note("The pass key travels with each request and is used in memory. Telya does not store or log it. Whoever holds it can spend what is left on that pass, so end the pass if it leaks.")] },
+    ],
+  },
+  {
     slug: "roadmap", group: "Trust", title: "Roadmap",
     summary: "What is done, what comes next, and what must be true before Mainnet.",
     sections: [
-      { title: "Done", blocks: [list("Passkey smart accounts with sponsored fees", "Stellar to Stellar, Base to Stellar (fast and free) and Base to Base USDC", "Agent Pass: limit, end time, refusal and ending, enforced on Stellar", "Usernames, chat, voice, receipts and activity")] },
+      { title: "Done", blocks: [list("Passkey smart accounts with sponsored fees", "Stellar to Stellar, Base to Stellar (fast and free) and Base to Base USDC", "Agent Pass: limit, end time, refusal and ending, enforced on Stellar", "Usernames, chat, voice, receipts and activity", "A demo wallet, payment links and an MCP server for AI agents")] },
       { title: "Next: the first three months", blocks: [list("An exact rule for Stellar to Base, then opening it", "Cash in and out through a licensed Stellar partner, using SEP-24 and SEP-45", "Payment requests and recurring payments", "Passkey recovery across devices", "Better Nigerian Pidgin, then Hausa, Igbo, Yoruba and Twi", "Base payments without buying gas")] },
-      { title: "After that: agents and teams", blocks: [list("Agent Pass for teams, with approvals and statements", "An agent key held in the agent's own service instead of a browser", "Payouts to many people at once", "A developer API for Agent Pass")] },
+      { title: "After that: agents and teams", blocks: [list("Agent Pass for teams, with approvals and statements", "Payouts to many people at once", "A developer API for Agent Pass")] },
       { title: "Before Mainnet", blocks: [list("An independent security review", "Production providers and monitoring, with alerts and a pause", "Risk limits for each account and each day", "Legal and licensing advice for each country"), note("These are plans. Telya runs on test networks today, and no date is promised.")] },
     ],
   },

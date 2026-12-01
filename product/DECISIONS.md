@@ -118,3 +118,21 @@ On December 1, 2026 Hammed asked how the chat chooses a network and for Stellar 
 
 ## D-032 — Remembered people, plain permissions and receipts as pictures
 On December 1, 2026 Hammed asked whether a person must be saved before being paid. They need not be: a username works at once, and people actually paid, or who paid, appear from verified records until saved. "Steller" and "Stella" are read as Stellar outside usernames, and "on Stellar to X on Stellar" names both sides; two different networks are still refused. Receipts are drawn as a picture on the device from facts already verified. Plain answers about limits are kept in one file used by the landing page and docs, and repeated in the README.
+
+## D-033 — A demo that works, links, cards and MCP
+On December 1, 2026 a senior developer reviewed Telya for Hammed, who approved acting on all of it and adding MCP. Guests get a disposable Testnet account in the browser, opened by friendbot and funded on Stellar's exchange. It makes real payments, shares no server key, and is labelled a demo. A public endpoint returns the Stellar address of an active username, rate limited, because a username exists to be paid.
+
+Missing details are asked for with cards. Someone who is not on Telya is paid by link: a fresh account whose key travels only in the URL fragment. Whoever holds the link can claim it, and the interface says so. The sender's browser keeps a copy so it can be taken back; clearing that browser loses it. Friendbot opens these accounts on Testnet; Mainnet needs sponsored reserves.
+
+This widens D-029: the owner may copy an Agent Pass key to connect an agent over MCP. The key is sent with each request, used in memory and neither stored nor logged by Telya's code. It must match an active recorded pass, and the smart account enforces the limit and end. A request_id cannot pay twice. Verified on Testnet on December 1 with a separate smart account: 0.1 paid, 0.45 refused by the contract with 0.4 left, 0.4 paid.
+
+Sign-in leads with the Stellar passkey account. The EVM option remains for people who signed up with it. Freighter can fund a Telya account and receive a link.
+
+## D-034 — A complete demo, payment requests and more MCP
+Hammed asked on December 1, 2026 for guided onboarding, a demo that does everything without signing in, saved people, an assistant that answers open questions, email, exciting Stellar features and a wider MCP. All four tabs now work for a visitor. The demo Agent Pass deploys a real smart account owned by a key in that browser; on Testnet 0.5 was paid and 1.5 refused by the contract. Assets and routes are unchanged.
+
+Payment requests and bill splits are links holding public details only. Opening one fills in a draft; it never sends. Paying an email address makes a claim link and opens the person's own mail app. Telya does not send it, because the link is the money. Visitors' open questions go to the same constrained model, with no account or tools, limited per server instance to 8 a minute per visitor and 40 overall.
+
+MCP gains telya_pay_link, telya_request and telya_prepare. A link's key is derived from the pass key and request_id, so it can be recovered and is not stored; unlike browser links it passes through the server response and the agent. telya_prepare only makes a link the owner reviews. An agent still cannot pay from Base: that needs the owner's wallet.
+
+Freighter sign-in stays out of P0. Usernames belong to a verified login identity, so it needs a server-checked wallet signature bridged to that login, and account recovery. The account it opened would still be a passkey smart account.

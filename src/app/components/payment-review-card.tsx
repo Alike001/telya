@@ -17,6 +17,7 @@ import { useStatusPolling } from "./use-status-polling";
 import { isFastReview } from "../../domain/circle-fast";
 import { displayAmount, displayFee } from "../../domain/pending-payment";
 import { openPayment } from "./open-payment";
+import { NetworkLogo, UsdcLogo } from "./token-logos";
 import { Journey } from "./journey";
 import { runPaymentActionOnce } from "./payment-action-guard";
 
@@ -125,10 +126,10 @@ export function PaymentReviewCard({
     <div className="payment-review-card" role="region" aria-label="Payment review">
       <div className="review-summary">
         <span className="avatar big" aria-hidden="true">{recipientLabel.replace(/^@|^0x/, "").slice(0, 1).toUpperCase()}</span>
-        <p className="review-amount tabular">{displayAmount(review.expectedRecipientAmount)} USDC</p>
+        <p className="review-amount tabular"><UsdcLogo />{displayAmount(review.expectedRecipientAmount)} USDC</p>
         <p className="review-to">
           to <strong>{shortName}</strong>
-          {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
+          {" "}on <NetworkLogo network={review.destinationNetwork} />{review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
         </p>
       </div>
       {execution?.status === "completed" && <Delivered name={shortName} />}

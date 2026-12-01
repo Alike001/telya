@@ -1,3 +1,4 @@
+import type { ChatCard } from "./chat-cards";
 import type { PaymentReview } from "./conversation-payment";
 
 export type PaymentRequest = {
@@ -26,6 +27,7 @@ export interface ChatMessage {
   readonly connect?: "base" | "passkey";
   /** A payment from earlier in a saved chat, shown in its current state. */
   readonly paymentId?: string;
+  readonly card?: ChatCard;
   readonly choices?: readonly string[];
   readonly link?: { readonly label: string; readonly href: string };
 }
