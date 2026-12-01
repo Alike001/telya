@@ -31,10 +31,15 @@ A working payments app on Stellar Testnet, live at telya.vercel.app.
 2. Payments by typing or speaking. Telya finds the person by username, shows the exact amount, fee and route, and nothing moves until the person approves.
 3. Three working routes: Stellar to Stellar, Base to Stellar through Circle CCTP (fast or free), and Base to Base. Three live fast transfers took 27, 31 and 48 seconds from approval to verified delivery.
 4. Agent Pass: a USDC allowance with an end time, enforced by an on-chain spending policy in the owner's smart account. In our live test an agent paid 0.1 USDC without the owner's passkey, then asked for 0.45 with 0.40 left, and Stellar refused.
-5. A payment is called delivered only after finality, the recipient and the exact amount are verified. Every receipt links to public proof.
+5. An MCP server, so any AI agent can connect with one Agent Pass key and pay inside a limit Stellar enforces.
+6. A demo wallet that needs no sign-in: a real testnet account opened in the browser and funded on Stellar's own exchange.
+7. Payment links for people without Telya: they claim the money into a new account, Freighter or any Stellar address, and the sender can take it back until they do.
+8. Pay an email address, ask to be paid with a QR code, or split a bill, in one sentence.
+9. A demo Agent Pass anyone can try without signing in: a real smart account that refuses an overspend on Stellar.
+10. A payment is called delivered only after finality, the recipient and the exact amount are verified. Every receipt links to public proof.
 
 AI only reads and talks. Deterministic code chooses the recipient, route and amount, and only the person can approve.
 
 ## Anything else we should know?
 
-You can look around without an account, and the judge walkthrough with every transaction is at https://telya.vercel.app/docs/judge-walkthrough. The film's app screens are our real interface replaying real testnet payments, and say so on screen. Honest limits: Stellar to Base is closed because the arriving amount cannot yet be promised exactly, and cash in and out is planned, not built. Everything runs on test networks with no real money.
+Please try it at https://telya.vercel.app/app with no sign-in: the demo wallet makes real testnet payments. The judge walkthrough with every transaction is at https://telya.vercel.app/docs/judge-walkthrough. The film's app screens are our real interface replaying real testnet payments, and say so on screen. Honest limits: Stellar to Base is closed because the arriving amount cannot yet be promised exactly, and cash in and out is planned, not built. Everything runs on test networks with no real money.

@@ -32,12 +32,37 @@ Letting software pay is worse. An AI agent gets the whole wallet, or nothing.
 | --- | --- |
 | ![A delivered payment](docs/assets/telya-delivered.jpg) | ![Choosing the speed](docs/assets/telya-fast.jpg) |
 
+### Try it with no sign-in
+
+Open [the demo wallet](https://telya.vercel.app/app). It is a real Stellar testnet account made in your browser: friendbot
+opens it, Stellar's own exchange supplies 20 test USDC, and every payment has public proof. No server key is involved.
+
+All four tabs work in the demo. You can even open a real Agent Pass and watch Stellar refuse an overspend.
+
+### Ask to be paid, or split the bill
+
+Say *Request 5 USDC* or *Split 30 between 3*. Telya makes a QR code and link, payable from Telya, Freighter or the demo.
+
+### Pay people who aren't here yet
+
+Nobody called @abu? Telya makes a payment link. They open it and claim the money into a new Telya account, Freighter, or
+any Stellar address. You can take it back until they do. The key is in the part of the link browsers never send to a server.
+
 ### Agent Pass: an allowance, not your wallet
 
 Give an AI agent a fixed amount and an end date. It pays by itself inside that limit. The limit lives in your Stellar
 smart account, so going over it is refused by the network, not by our server. End it whenever you like.
 
 ![The agent asked for 0.45 with 0.4 left, and Stellar said no](docs/assets/telya-agent-refused.jpg)
+
+**Plug in any AI agent.** Telya is an MCP server. Make a pass, press *Connect an AI agent*, and give your agent the key:
+
+```bash
+claude mcp add --transport http telya https://telya.vercel.app/api/mcp --header "Authorization: Bearer <your pass key>"
+```
+
+It can check its allowance, find people, pay, pay by link, ask to be paid, and prepare a Base payment for you to approve. The limit is checked by the owner's smart account on
+Stellar, so it holds even against a misbehaving agent or our own server. [How to connect](https://telya.vercel.app/docs/mcp)
 
 <sub>The app screens above are Telya's real interface replaying real testnet payments listed below. Names and photos on the landing page are illustrations.</sub>
 
@@ -53,6 +78,9 @@ smart account, so going over it is refused by the network, not by our server. En
 | Base to Base USDC | Proven live. In their wallet in seconds, permanent in about 20 minutes |
 | Agent Pass: create, pay, refuse over limit, end | Proven live |
 | Passkey account, sponsored fees, usernames | Proven live |
+| Demo wallet with no sign-in | Built. Run end to end on Testnet |
+| Payment links: pay, claim, take back | Built. Demo wallet to claim run end to end on Testnet; paying one from a passkey account not yet proven live |
+| MCP server for AI agents | Built. Signing and refusal proven on Testnet with a separate smart account; a live agent on the deployed app not yet recorded |
 | Chat, voice, saved chats, receipts as pictures | Built. Payments can still be typed if the AI is unavailable |
 | Stellar to Base USDC | **Not yet.** Circle's delivery fee can change after approval, so an exact payout cannot be promised |
 | Cash in and out, other tokens | **Not yet** |
