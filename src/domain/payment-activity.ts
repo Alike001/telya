@@ -248,3 +248,10 @@ export function parsePaymentActivityDetail(value: unknown): PersistedPayment | n
   const payload = record(value);
   return parsePersistedPayment(payload?.payment, true);
 }
+
+/** The exact transfer is in the recipient's wallet. Only completion says it cannot be undone. */
+export function hasArrived(payment: Pick<PersistedPayment, "status" | "events" | "destinationTransaction">): boolean {
+  return payment.status === "completed" || (payment.status === "destination_submitted" && payment.events.some((event) =>
+    event.recordStage === "destination_confirmation" && event.stage === "destination_submitted" &&
+    event.txHash !== null && event.txHash === payment.destinationTransaction?.txHash));
+}

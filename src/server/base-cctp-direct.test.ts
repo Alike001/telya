@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getSqlClient: vi.fn(),
   completionRows: true,
   completionQuery: "",
+  arrivalQuery: "",
   failureRows: true,
   failureQuery: "",
   submissionQuery: "",
@@ -27,7 +28,7 @@ const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a
 
 function word(value: bigint): string { return value.toString(16).padStart(64, "0"); }
 
-function finalizedRpc(recipient = RECIPIENT): BaseRpc {
+function finalizedRpc(recipient = RECIPIENT, finalized = "0x200"): BaseRpc {
   const receipt: BaseTransactionReceipt = {
     transactionHash: TX_HASH,
     status: "0x1",
@@ -45,7 +46,7 @@ function finalizedRpc(recipient = RECIPIENT): BaseRpc {
   return {
     request: vi.fn(async (method: string) => {
       if (method === "eth_getTransactionReceipt") return receipt;
-      if (method === "eth_getBlockByNumber") return { number: "0x200" };
+      if (method === "eth_getBlockByNumber") return { number: finalized };
       if (method === "eth_getTransactionByHash") {
         return { hash: TX_HASH, from: SOURCE, to: BASE_SEPOLIA_USDC, input: "0xa9059cbb" };
       }
@@ -69,7 +70,8 @@ beforeEach(() => {
         route_id: "base_to_base",
         status: "authorized",
         recipient_address: RECIPIENT.toUpperCase().replace("0X", "0x"),
-        expected_amount: "5",
+        // Exactly what PostgreSQL returns for numeric(38,18).
+        expected_amount: "5.000000000000000000",
         source_transaction_hash: null,
         destination_transaction_hash: null,
         verified_recipient_address: null,
@@ -85,6 +87,7 @@ beforeEach(() => {
       mocks.submissionQuery = query;
       return [{ id: PAYMENT_ID }];
     }
+    if (query.startsWith("INSERT INTO payment_events")) { mocks.arrivalQuery = query; return []; }
     if (query.startsWith("WITH eligible AS MATERIALIZED")) {
       mocks.completionQuery = query;
       return mocks.completionRows ? [{ id: PAYMENT_ID }] : [];
@@ -110,6 +113,13 @@ describe("Base direct payment completion persistence", () => {
     expect(mocks.submissionQuery).toContain("base_direct_submitted");
     expect(mocks.completionQuery).toContain("JOIN operation ON operation.payment_id = payment.id");
     expect(mocks.completionQuery).toContain("FROM payment CROSS JOIN (VALUES");
+  });
+
+  it("records arrival once mined, without completing it", async () => {
+    await expect(reconcileBaseDirectPayment({ paymentId: PAYMENT_ID, transactionHash: TX_HASH, rpc: finalizedRpc(RECIPIENT, "0x50") }))
+      .resolves.toEqual({ status: "pending", transactionHash: TX_HASH, included: true });
+    expect(mocks.arrivalQuery).toContain("base_direct_arrived");
+    expect(mocks.completionQuery).toBe("");
   });
 
   it("does not report completion when the guarded transition updates no payment row", async () => {

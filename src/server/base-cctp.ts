@@ -676,6 +676,22 @@ export async function recordBaseCctpAttestation(input: {
   }
 }
 
+/** Mined with the exact recipient and amount. This is evidence of arrival, never completion. */
+export async function recordBaseDirectArrival(paymentId: string, transactionHash: string): Promise<void> {
+  const sql = getSqlClient();
+  await sql`
+    INSERT INTO payment_events (
+      payment_id, event_key, stage, status, network, transaction_hash, public_message, completed_at
+    )
+    SELECT id, 'base_direct_arrived', 'destination_confirmation', 'destination_submitted', 'base',
+      ${transactionHash}, 'The recipient has the exact amount. Base is making it permanent.', now()
+    FROM payments
+    WHERE id = ${paymentId}::uuid AND route_id = 'base_to_base'
+      AND status = 'destination_submitted' AND destination_transaction_hash = ${transactionHash}
+    ON CONFLICT (payment_id, event_key) DO NOTHING
+  `;
+}
+
 /** Records Base -> Base only after a finalized exact USDC transfer is proven. */
 export async function reconcileBaseDirectPayment(input: {
   readonly paymentId: string;
@@ -739,9 +755,11 @@ export async function reconcileBaseDirectPayment(input: {
     txHash: hash,
     expectedSender: payment.source_address,
     expectedRecipient: payment.recipient_address,
-    expectedAmount: String(payment.expected_amount),
+    // PostgreSQL returns all 18 stored decimals; USDC on Base has six.
+    expectedAmount: canonicalDatabaseDecimal(payment.expected_amount),
   });
   if (verification.status === "pending") {
+    if (verification.included) await recordBaseDirectArrival(paymentId, hash);
     return { status: "pending", transactionHash: hash, ...(verification.included ? { included: true } : {}) };
   }
   if (verification.status !== "verified") {
@@ -1390,7 +1408,8 @@ export async function reconcileStellarToBaseDestination(input: {
     message: operation.circle_message,
     attestation: operation.circle_attestation,
     expectedRecipient: payment.recipient_address,
-    expectedAmount: String(payment.expected_amount),
+    // PostgreSQL returns all 18 stored decimals; USDC on Base has six.
+    expectedAmount: canonicalDatabaseDecimal(payment.expected_amount),
   });
   if (verification.status === "pending") return { status: "pending", destinationTransactionHash: hash };
   if (verification.status !== "verified") {
