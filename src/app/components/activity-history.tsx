@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { displayAmount } from "../../domain/pending-payment";
-import type { PersistedPayment } from "../../domain/payment-activity";
+import { tone } from "../../domain/received";
+import { payeeName, type PersistedPayment } from "../../domain/payment-activity";
 import {
   CheckCircle2,
   Clock,
@@ -43,7 +44,7 @@ export function ActivityHistory({
     // Filter by search query (handle, amount, or id)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchRecipient = payment.recipientAddress.toLowerCase().includes(q);
+      const matchRecipient = payeeName(payment).toLowerCase().includes(q) || payment.recipientAddress.toLowerCase().includes(q);
       const matchAmount = payment.expectedAmount.includes(q);
       const matchId = payment.id.toLowerCase().includes(q);
       return matchRecipient || matchAmount || matchId;
@@ -61,7 +62,7 @@ export function ActivityHistory({
           <input
             type="text"
             className="activity-search-input"
-            placeholder="Search by address or amount"
+            placeholder="Search a name or amount"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -123,7 +124,9 @@ export function ActivityHistory({
             const isCompleted = payment.status === "completed";
             const isFailed = payment.status === "failed";
             const isAwaitingConfirmation = payment.status === "awaiting_confirmation";
-            const isInProgress = !isCompleted && !isFailed && !isAwaitingConfirmation;
+            // Nothing was sent, so nothing is moving.
+            const isUnsent = payment.status === "authorized" && !payment.sourceTransaction && !payment.destinationTransaction;
+            const isInProgress = !isCompleted && !isFailed && !isAwaitingConfirmation && !isUnsent;
             const isSelected = payment.id === activePaymentId;
 
             const routeLabel =
@@ -148,18 +151,18 @@ export function ActivityHistory({
               >
                 {/* Left: Avatar & Info */}
                 <div className="activity-card-left">
-                  <div className={`activity-avatar ${isInProgress ? "pulsing" : ""}`}>
+                  <div className={`activity-avatar ${isInProgress ? "pulsing" : ""}`} data-tone={tone(payeeName(payment))}>
                     <span>
-                      {payment.recipientAddress.slice(0, 2).toUpperCase()}
+                      {payeeName(payment).replace(/^@|^0x/, "").slice(0, 1).toUpperCase()}
                     </span>
                   </div>
 
                   <div className="activity-meta">
                     <div className="recipient-row">
                       <strong className="recipient-handle">
-                        {payment.recipientAddress.slice(0, 10)}…{payment.recipientAddress.slice(-6)}
+                        {payeeName(payment)}
                       </strong>
-                      <span className="route-tag">{routeLabel}</span>
+                      <span className="route-tag">{payment.byAgent ? "By agent" : routeLabel}</span>
                     </div>
                     <span className="activity-date">
                       {new Date(payment.createdAt).toLocaleString(undefined, {
@@ -189,6 +192,8 @@ export function ActivityHistory({
                       <span className="status-badge failed">
                         <XCircle className="status-mini-icon" /> Failed
                       </span>
+                    ) : isUnsent || (isAwaitingConfirmation && payment.byAgent) ? (
+                      <span className="status-badge awaiting-confirmation">Not sent</span>
                     ) : isAwaitingConfirmation ? (
                       <span className="status-badge awaiting-confirmation">
                         <Clock className="status-mini-icon" /> To approve

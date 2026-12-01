@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, Fingerprint } from "lucide-react";
 import { FlowDemo } from "./flow-demo";
 import { HeroStory } from "./hero-story";
 import { Understand } from "./understand";
+import { Stories } from "./stories";
 import { LandingAccount } from "./landing-account";
 import { Logo } from "./logo";
 
@@ -15,6 +16,8 @@ export const VERIFIED_EVIDENCE = [
     links: [{ label: "Sent", href: "https://sepolia.basescan.org/tx/0x0fd891d40a7f263f0218c4afd429530c2c0b0e0a19e20579c0dac9bae5422318" }, { label: "Delivered", href: `${STELLAR_TX}21868c82f04306d8e71a653f9641ad8b669ed421c7796ad4b2a5fb0cbe5978dd` }] },
   { what: "A username paid on Stellar, approved by fingerprint", amount: "0.1 USDC",
     links: [{ label: "View", href: `${STELLAR_TX}87fdc166fc14ff6b11552d703857b479f962298ced074f86b234bf6f89fb5de2` }] },
+  { what: "An AI agent paid by itself, inside its allowance", amount: "0.1 USDC",
+    links: [{ label: "Allowance", href: `${STELLAR_TX}f8740cc5f2054a2d81174da329f7e024d9ac4ab3777b146e5b5d9cb0cfe964bc` }, { label: "Paid", href: `${STELLAR_TX}532bdda00f51baa8590c2e6f2cbd8e5c8d3a808ef31875a6e7772f2b3e3aa837` }] },
   { what: "A passkey payment on Stellar, with the fee covered", amount: "0.1 USDC",
     links: [{ label: "View", href: `${STELLAR_TX}fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f` }] },
   { what: "From Base to Stellar, through Circle", amount: "0.1 USDC",
@@ -76,27 +79,35 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
             <p>Agent Pass</p><strong>16 USDC left</strong>
             <span className="pass-meter" aria-hidden="true"><i /></span>
             <dl><div><dt>Allowance</dt><dd>25 USDC</dd></div><div><dt>Ends</dt><dd>Tomorrow</dd></div></dl>
-            <figcaption>Illustration</figcaption>
           </figure>
         </section>
 
+        <Stories />
+
         <section className="proof" id="proof">
-          <h2>Don’t take our word for it.</h2>
-          <p>Real transactions made with Telya on public test networks. Open any of them.</p>
-          <ul>{VERIFIED_EVIDENCE.map((item) => (
-            <li key={item.what}><span>{item.what}</span><strong>{item.amount}</strong>
-              <span>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</span></li>))}</ul>
-<p className="proof-note">Working: Stellar to Stellar, Base to Stellar (fast or free), Base to Base, and Agent Pass. Not available yet: Stellar to Base.</p>
+          <div className="proof-lead"><strong>27<small>seconds</small></strong>
+            <p>That is how long 3 USDC took from Base to a verified delivery on Stellar, from the moment of approval. It is public. So are the rest.</p></div>
+          <ul>{VERIFIED_EVIDENCE.slice(0, 4).map((item) => (
+            <li key={item.what}><strong>{item.amount}</strong><span>{item.what}</span>
+              <p>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</p></li>))}</ul>
+          <Link className="plain" href="/docs/judge-walkthrough">Every transaction, with links</Link>
         </section>
 
         <section className="closing">
-          <h2>Try it with test money.</h2>
-          <p>Look around first. No account needed.</p>
-          <Link className="button big" href="/app">Open Telya</Link>
+          <h2>You owe somebody.<br />You know it. We know it.</h2>
+          <Link className="button big" href="/app">Settle it in a sentence</Link>
         </section>
       </main>
-      <footer className="land-foot"><Logo /><p>Runs on Stellar Testnet and Base Sepolia. No real money moves.</p>
-        <nav aria-label="Footer"><Link href="/docs">Docs</Link><Link href="/docs/judge-walkthrough">Judge walkthrough</Link><a href="https://github.com/Alike001/telya" target="_blank" rel="noreferrer">GitHub</a></nav></footer>
+      <footer className="land-foot">
+        <div className="foot-cols">
+          <div><Logo /><p>Digital dollars, sent the way you speak.</p></div>
+          <nav aria-label="Product"><b>Product</b><Link href="/app">Open Telya</Link><a href="#how">How it works</a><Link href="/docs/agent-pass">Agent Pass</Link></nav>
+          <nav aria-label="Trust"><b>Trust</b><Link href="/docs/safety">What it can’t do</Link><a href="#proof">Proof</a><Link href="/docs/judge-walkthrough">Judge walkthrough</Link></nav>
+          <nav aria-label="Build"><b>Build</b><Link href="/docs">Docs</Link><a href="https://github.com/Alike001/telya" target="_blank" rel="noreferrer">GitHub</a><a href="/telya-pitch.pdf" target="_blank">Pitch deck</a></nav>
+        </div>
+        <p className="foot-note">On Stellar Testnet and Base Sepolia, so no real money moves. Stellar to Base is not available yet. The people and payments in the stories are made up; the proof is not.</p>
+        <p className="foot-word" aria-hidden="true">Telya<i /></p>
+      </footer>
     </div>
   );
 }

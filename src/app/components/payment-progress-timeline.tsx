@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, ChevronLeft, Loader2, RefreshCw, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, Loader2, Minus, RefreshCw, TriangleAlert, X } from "lucide-react";
 
-import { hasArrived, type PersistedPayment, type PersistedPaymentEvent } from "../../domain/payment-activity";
+import { hasArrived, payeeName, type PersistedPayment, type PersistedPaymentEvent } from "../../domain/payment-activity";
 import { isFastReview } from "../../domain/circle-fast";
 import { displayAmount } from "../../domain/pending-payment";
 import { computePaymentTimeline, formatDuration } from "../../domain/payment-timeline";
@@ -37,6 +37,7 @@ export function PaymentProgressTimeline({ payment, events, onRefresh, onViewRece
   const state = payment.status === "completed" ? { tone: "good", title: "Delivered", text: `Finished in ${formatDuration(timeline.elapsedSeconds)}. The right person has the exact amount.` }
     : payment.status === "failed" ? { tone: "bad", title: "It stopped", text: `${failed ? `At “${failed.title}”. ` : ""}${timeline.failureReason ?? ""}` }
     : arrived ? { tone: "good", title: "They have it", text: "It’s in their wallet. Base is making it permanent, usually in about 20 minutes." }
+    : payment.byAgent && unfinished ? { tone: "calm", title: "Not paid", text: "The agent didn’t pay this, or Stellar refused it. Nothing moved, and nothing is waiting." }
     : payment.status === "awaiting_confirmation" ? { tone: "calm", title: "Waiting for you", text: "Nothing has moved. Approve it in the chat." }
     : unfinished ? { tone: "calm", title: "Not finished", text: "You approved it, but Telya has no transaction. Check your wallet before asking again." }
     : timeline.isStalled ? { tone: "warn", title: "Taking longer than usual", text: "Nothing is lost. The proof below shows where it is. Don’t send it again." }
@@ -56,9 +57,9 @@ export function PaymentProgressTimeline({ payment, events, onRefresh, onViewRece
         {onRefresh && !settled && <button type="button" className="icon-button" onClick={() => { void refresh(); }} disabled={busy} aria-label="Check now"><RefreshCw className={busy ? "spin" : ""} aria-hidden="true" /></button>}
       </header>
       <div className={`delivery-state ${state.tone}`} role="status">
-        <span className="delivery-mark" aria-hidden="true">{state.tone === "good" ? <Check /> : state.tone === "bad" ? <X /> : state.tone === "warn" ? <TriangleAlert /> : <Loader2 className={unfinished ? "" : "spinner"} />}</span>
+        <span className="delivery-mark" aria-hidden="true">{state.tone === "good" ? <Check /> : state.tone === "bad" ? <X /> : state.tone === "warn" ? <TriangleAlert /> : unfinished ? <Minus /> : <Loader2 className="spinner" />}</span>
         <p className="review-amount tabular">{displayAmount(payment.expectedAmount)} USDC</p>
-        <p className="delivery-to">to <span title={payment.recipientAddress}>{payment.recipientAddress.slice(0, 6)}…{payment.recipientAddress.slice(-6)}</span></p>
+        <p className="delivery-to">to <span title={payment.recipientAddress}>{payeeName(payment)}</span></p>
         <strong>{state.title}</strong>
         <p>{state.text}</p>
         {onViewReceipt && <button type="button" className="button" onClick={onViewReceipt}>View receipt</button>}

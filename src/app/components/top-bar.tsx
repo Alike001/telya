@@ -6,7 +6,7 @@ import { Logo } from "./logo";
 import type { WorkspaceView } from "./use-hash-view";
 
 export const VIEWS = [
-  { view: "composer", label: "Chat", icon: MessageCircle },
+  { view: "composer", label: "Home", icon: MessageCircle },
   { view: "activity", label: "Activity", icon: Clock },
   { view: "agent-pass", label: "Agent Pass", icon: ShieldCheck },
   { view: "contacts", label: "People", icon: Users },
@@ -29,7 +29,7 @@ export function TopBar({ view, username, signedIn, onSignIn }: {
         ))}
       </nav>
       <div className="top-you">
-        <span className="test-tag">Test money</span>
+        <span className="test-tag">Testnet</span>
         {signedIn
           ? <a href="#settings" aria-current={view === "settings" ? "page" : undefined} aria-label="Settings">
               {username ? <span className="avatar" aria-hidden="true">{username.slice(0, 1).toUpperCase()}</span> : <Settings aria-hidden="true" />}</a>

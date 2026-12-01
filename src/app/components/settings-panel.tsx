@@ -86,7 +86,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
     }
   }
 
-  const toggle = (label: string, detail: string, key: "hideBalances" | "speakReplies" | "speakFirst") => (
+  const toggle = (label: string, detail: string, key: "hideBalances" | "speakReplies" | "speakFirst" | "anyLanguage") => (
     <label className="setting"><span><strong>{label}</strong><small>{detail}</small></span>
       <input type="checkbox" role="switch" checked={preferences[key]} onChange={(event) => change({ [key]: event.target.checked })} /></label>
   );
@@ -120,6 +120,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
       <h2>Voice</h2>
       <section className="setting-group">
         {toggle("Speak replies", "Read answers aloud when you talk to Telya", "speakReplies")}
+        {toggle("I speak other languages", "Off is best for English and Nigerian Pidgin", "anyLanguage")}
         {toggle("Telya speaks first", "Say hello when voice opens", "speakFirst")}
         <div className="setting"><span><strong>Voice</strong><small>{voices.length > 0 ? "From your browser and device" : "Your browser offers no voices"}</small></span>
           <span className="setting-control">

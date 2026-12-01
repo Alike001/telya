@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
 
-import { parseReceived, type ReceivedPayment } from "../../domain/received";
+import { parseReceived, tone, type ReceivedPayment } from "../../domain/received";
 import { displayAmount } from "../../domain/pending-payment";
 import { authenticatedFetch } from "../authenticated-fetch";
 import { useStatusPolling } from "./use-status-polling";
@@ -50,15 +50,15 @@ export function ReceivedStrip() {
   );
 }
 
-export function ReceivedList({ active }: { readonly active: boolean }) {
+export function ReceivedList({ active, alone = false }: { readonly active: boolean; readonly alone?: boolean }) {
   const received = useReceived(active);
-  if (received.length === 0) return null;
+  if (received.length === 0) return alone ? <p className="received-none">Nobody has paid you yet. Share your username and be shameless.</p> : null;
   return (
     <section className="received" aria-label="Money you received">
       <h3>Received</h3>
       <ul>{received.map((payment) => (
         <li key={payment.id}>
-          <span className="avatar" aria-hidden="true">{(payment.sender ?? "?").slice(0, 1).toUpperCase()}</span>
+          <span className="avatar" data-tone={tone(`@${payment.sender ?? "?"}`)} aria-hidden="true">{(payment.sender ?? "?").slice(0, 1).toUpperCase()}</span>
           <span><strong>{who(payment)}</strong><small>On {payment.network === "stellar" ? "Stellar" : "Base"}{payment.at ? `, ${new Date(payment.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</small></span>
           <b className="tabular">+{displayAmount(payment.amount)} USDC</b>
           <a href={proof(payment)} target="_blank" rel="noreferrer">Proof<ArrowUpRight aria-hidden="true" /></a>

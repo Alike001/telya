@@ -53,11 +53,12 @@ import {
 } from "./conversation-payment-execution";
 import { resolveConversationIntent } from "./conversation-intent";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
-import { PayPeople } from "./pay-people";
+import { HomeFeed, MoneyInOut, PayPeople, usePeople } from "./home-panels";
 import { ReceivedStrip } from "./received-payments";
 import { PaymentPeek } from "./payment-peek";
 import { PaymentReviewCard } from "./payment-review-card";
 import { prefillPayment } from "./prefill-payment";
+import { askedAbout, readSpoken } from "../../domain/spoken";
 import { ownTransferText } from "../../domain/own-transfer";
 import { clarificationNeed, continueDraft, type ConversationDraft } from "../../domain/conversation-draft";
 import type { SmartAccountKit } from "smart-account-kit";
@@ -143,6 +144,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
   const [isProcessing, setIsProcessing] = useState(false);
   const [balancesLoading, setBalancesLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const names = usePeople();
   const [talking, setTalking] = useState(false);
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -168,7 +170,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     const top = (messages.at(-1)?.review) && latest
       ? stream.scrollTop + latest.getBoundingClientRect().top - stream.getBoundingClientRect().top - 12
       : stream.scrollHeight;
-    stream.scrollTo({ top, behavior: "smooth" });
+    if (messages.length > 1) stream.scrollTo({ top, behavior: "smooth" });
   }, [messages, isProcessing]);
 
   useEffect(() => {
@@ -550,7 +552,8 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     let endsTurn = false;
     const respond = (text: string, extra: MessageExtra = {}, review?: PaymentReview, label?: string) => {
       spoken = text;
-      endsTurn = Boolean(review);
+      // Anything that needs a press is on the screen behind, so voice steps aside.
+      endsTurn = Boolean(review || extra.allowance || extra.connect || extra.choices);
       appendTelya(text, review, label, sessionGuardRef.current ?? undefined, extra);
     };
     try {
@@ -571,8 +574,13 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     // wording is what is saved, shown and validated.
     const draft = draftRef.current;
     draftRef.current = null;
-    const answered = (draft && continueDraft(draft, said)) ?? said;
-    const text = ownTransferText(answered, { stellar: smartAccount?.contractId ?? stellarAddress, base: baseAddress }) ?? answered;
+    const answered = (draft && continueDraft(draft, inputMode === "voice" ? readSpoken(said, names).text : said)) ?? said;
+    const spoken = inputMode === "voice" ? readSpoken(answered, names) : null;
+    if (spoken?.guess) {
+      respond("Did I hear the name right? Press it and I’ll bring up the payment.", { choices: [spoken.guess] });
+      return;
+    }
+    const text = ownTransferText(spoken?.text ?? answered, { stellar: smartAccount?.contractId ?? stellarAddress, base: baseAddress }) ?? spoken?.text ?? answered;
     setMessages((previous) => [...previous.map(({ choices: _answered, ...message }) => message), {
       id: crypto.randomUUID(), sender: "user", text, timestamp: "Just now",
     }]);
@@ -619,6 +627,8 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         const reply = ((await response.json()) as { reply?: { text?: unknown; link?: unknown } }).reply;
         if (!guard.isActive()) return;
         if (typeof reply?.text !== "string") throw new Error("I couldn’t answer that just now.");
+        const asked = askedAbout(reply.text, names);
+        if (asked && !draftRef.current) draftRef.current = { text: `Send USDC to @${asked}`, need: "amount" };
         const link = parseLink(reply.link);
         respond(reply.text, link ? { link } : {});
         return;
@@ -787,6 +797,8 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
 
   async function transcribe(audio: Blob): Promise<string> {
     const form = new FormData();
+    if (names.length) form.append("names", names.slice(0, 20).join(","));
+    if (preferences.anyLanguage) form.append("language", "auto");
     form.append("audio", audio, audio.type === "audio/mp4" ? "voice.m4a" : "voice.webm");
     const response = await (await currentRequest())("/api/voice/transcribe", { method: "POST", body: form });
     const payload = await response.json() as { text?: unknown };
@@ -874,7 +886,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     />
   );
   return (
-    <div className={`talk ${started ? "started" : ""}`}>
+    <div className={`talk ${started ? "started" : ""} ${!authenticated || hasAccount ? "member" : ""}`}>
       <div className="talk-bar">
         {authenticated ? <details className="wallet-menu">
           <summary aria-label="Balances"><span>Balance</span><strong className="tabular">{total}</strong><ChevronDown aria-hidden="true" /></summary>
@@ -884,11 +896,11 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
               ? <button type="button" className="text-link" disabled={linkingBase} onClick={onLinkBase}>{linkingBase ? "Linking…" : "Link a wallet"}</button>
               : shown(baseBalance)}</dd></div>
             {otherStellar && <p>Not counted: an older account of yours (…{otherStellar.address.slice(-4)}{preferences.hideBalances ? "" : `, ${displayAmount(otherStellar.amount ?? "0")} USDC`}). Its passkey works only where you made it.</p>}
-            <button type="button" className="button quiet" onClick={onReceive}>Add test money</button>
+            <button type="button" className="button quiet" onClick={onReceive}>Add money</button>
           </dl>
         </details> : <p className="guest-note">You’re looking around. Sign in to see your money.</p>}
-        {authenticated && <button type="button" className="icon-button chats-button" onClick={() => setHistoryOpen(true)} aria-label="Your chats"><History aria-hidden="true" /></button>}
-        {started && <button type="button" className="icon-button chats-button" onClick={newChat} aria-label="New chat"><SquarePen aria-hidden="true" /></button>}
+        {authenticated && <button type="button" className="chats-button" onClick={() => setHistoryOpen(true)} ><History aria-hidden="true" />Past chats</button>}
+        {started && <button type="button" className="chats-button" onClick={newChat} ><SquarePen aria-hidden="true" />New</button>}
       </div>
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
         {authenticated && !started && <ReceivedStrip />}
@@ -901,19 +913,43 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         )}
         {!started && (
           <div className="welcome">
-            {authenticated && hasAccount && <p className="home-money"><span>You have</span><strong className="tabular">{total}</strong>
-              <small>{shown(stellarBalance)} on Stellar{baseLinked ? `, ${shown(baseBalance)} on Base` : ""}</small></p>}
-            <h1>{username ? `Hi ${username.replaceAll("_", " ").trim()}, who` : "Who"} are you paying?</h1>
-            {authenticated && hasAccount && <PayPeople />}
+            {authenticated && hasAccount ? (
+              <div className="home-grid">
+                <section className="wallet" aria-label="Your balance">
+                  <p>Hi {username ? username.replaceAll("_", " ").trim() : "there"}, you have</p>
+                  <strong className="tabular">{total}</strong>
+                  <dl><div><dt>Stellar</dt><dd className="tabular">{shown(stellarBalance)}</dd></div>
+                    <div><dt>Base</dt><dd className="tabular">{baseLinked ? shown(baseBalance) : "Not linked"}</dd></div></dl>
+                  <div className="wallet-do">
+                    <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send</button>
+                    <button type="button" onClick={onReceive}>Add money</button>
+                    {baseLinked && Number(baseBalance?.amount ?? 0) > 0 && <button type="button" onClick={() => prefillPayment("Move 2 USDC from Base to Stellar")}>Move</button>}
+                  </div>
+                  {otherStellar && <small>An older account (…{otherStellar.address.slice(-4)}) is not counted.</small>}
+                </section>
+                <PayPeople names={names} />
+                <MoneyInOut hidden={preferences.hideBalances} />
+                <HomeFeed hidden={preferences.hideBalances} />
+              </div>
+            ) : authenticated ? <h1>Almost there.</h1> : (
+              <div className="home-grid guest">
+                <section className="wallet">
+                  <p>You’re looking around</p>
+                  <strong>Your money would be sitting right here.</strong>
+                  <div className="wallet-do"><button type="button" onClick={() => goToSignIn()}>Sign in or sign up</button><a href="/docs/getting-started">How it works</a></div>
+                </section>
+                <section className="guest-try">
+                  <h2>Try saying</h2>
+                  {["Send 5 USDC to @ada", "Where is my money?", "Can an AI spend for me?"].map((line) => (
+                    <button key={line} type="button" onClick={() => { void handleSendMessage(line, "text"); }}>{line}</button>))}
+                  <p>Nothing here can move money until you sign in and approve it yourself.</p>
+                </section>
+              </div>
+            )}
             {authenticated && !hasAccount
               ? <><p>One thing first: secure your account with your fingerprint, face or PIN. It takes a few seconds.</p>
                   <a className="button big" href="/onboarding">Finish setting up</a></>
-              : <div className="starters">
-                  {!authenticated && <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send money</button>}
-                  <button type="button" onClick={() => { void handleSendMessage("Where is my money?", "text"); }}>Where is my money?</button>
-                  <button type="button" onClick={onReceive}>Add test money</button>
-                  <button type="button" onClick={() => { void handleSendMessage("What can you do?", "text"); }}>What can you do?</button>
-                </div>}
+              : null}
           </div>
         )}
         {(started ? messages : []).map((message, index) => index === 0 && message.id === conversationWelcome.id ? null : (

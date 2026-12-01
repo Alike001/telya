@@ -34,13 +34,13 @@ export function ReceiveCard({ address, baseAddress = null, username, onLinkBase,
   return (
     <div className="add-money">
       <h2>Add money</h2>
-      <p>Telya moves USDC, the digital dollar, on Stellar and Base. This is test money.</p>
+      <p>Telya moves USDC, the digital dollar, on Stellar and Base. You’re on Testnet, so nothing here is real money.</p>
       {username && <CopyAddress label="Your username" value={`@${username}`} hint="Anyone on Telya can pay it" />}
       <CopyAddress label="Your Stellar address" value={address} hint="Send only USDC here" />
       {baseAddress ? <CopyAddress label="Your Base address" value={baseAddress} hint="Send only USDC here" />
         : onLinkBase && <button type="button" className="copy-row" onClick={onLinkBase}><span><strong>Base wallet</strong><small>Optional. Needed only to pay from Base.</small></span><b>Link</b></button>}
       <div className="add-steps">
-        <strong>Get free test dollars</strong>
+        <strong>Get free testnet USDC</strong>
         <ol>
           {!baseAddress && onLinkBase && <li><span>Add a Base wallet. Circle’s faucet can pay it directly.</span><button type="button" className="text-link" onClick={onLinkBase}>Add it</button></li>}
           <li><span>Copy your Base address{baseAddress ? " above" : ""}.</span></li>

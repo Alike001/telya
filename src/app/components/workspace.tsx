@@ -11,7 +11,6 @@ import { AccountToolsPanel } from "./account-tools-panel";
 import { ConversationalHome } from "./conversational-home";
 import { MovingBanner } from "./moving-banner";
 import { PaymentActivityPanel } from "./payment-activity-panel";
-import { RecentChats } from "./recent-chats";
 import { ReceiveCard } from "./receive-card";
 import { SettingsPanel } from "./settings-panel";
 import { TopBar } from "./top-bar";
@@ -58,7 +57,6 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
       <TopBar view={view} username={account?.username ?? null} signedIn={!ready || authenticated} onSignIn={() => goToSignIn()} />
       <main className="app-main">
         <section hidden={view !== "composer"} aria-label="Chat" className="chat-view">
-          <RecentChats />
           <div className="chat-column">
             <MovingBanner active={view === "composer"} />
             {base.problem && <p className="problem" role="alert">{base.problem}</p>}
