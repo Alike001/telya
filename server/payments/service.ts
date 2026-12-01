@@ -9,6 +9,8 @@ export type FeeQuoteProvider = (input: {
   readonly amount: string;
   readonly sourceWallet: VerifiedSourceWallet;
   readonly destinationAddress: string;
+  /** Only Base to Stellar has a choice. Everything else ignores it. */
+  readonly speed?: "fast" | "standard";
 }) => Promise<readonly Fee[] | null>;
 
 export type BalanceProvider = (

@@ -44,6 +44,8 @@ export type BaseCctpSourceVerification =
       readonly sourceTransactionHash: string;
       readonly circle: Extract<CircleCctpStatus, { status: "complete" }>;
       readonly amountAtomic: string;
+      /** Attested delivery in Base atomic units. */
+      readonly deliveredAtomic: string;
     }
   | {
       readonly status: "failed" | "mismatch";
@@ -110,6 +112,7 @@ export async function verifyBaseCctpSource(input: {
   readonly sourceAddress: string;
   readonly burnAmount: string;
   readonly maxFee: string;
+  readonly fast?: boolean;
   readonly expectedRecipientAmount: string;
   readonly expectedRecipientAddress: string;
   readonly expectedMintRecipient: string;
@@ -127,14 +130,20 @@ export async function verifyBaseCctpSource(input: {
       reason: "Base finalized the CCTP source transaction as failed",
     };
   }
-  if (!(await isBaseTransactionFinalized(input.rpc, receipt))) {
+  // Circle takes the reorganisation risk on a fast transfer, so its attestation is the
+  // evidence. A standard transfer still needs Base finality.
+  const fast = input.fast === true && normalizeBaseUsdcFee(input.maxFee) > 0n;
+  if (!fast && !(await isBaseTransactionFinalized(input.rpc, receipt))) {
     return { status: "pending", sourceTransactionHash };
   }
+  const threshold = fast ? 1_000 : CCTP_STANDARD_FINALITY_THRESHOLD;
   const emittedMessage = findBaseCctpMessage({
     receipt,
     messageTransmitterAddress: BASE_SEPOLIA_MESSAGE_TRANSMITTER,
   });
   if (!emittedMessage) {
+    // Before finality a missing log is not yet a fact.
+    if (fast && !(await isBaseTransactionFinalized(input.rpc, receipt))) return { status: "pending", sourceTransactionHash };
     return {
       status: "mismatch",
       sourceTransactionHash,
@@ -191,13 +200,15 @@ export async function verifyBaseCctpSource(input: {
     parsed.destinationCaller.toLowerCase() === expectedMintRecipient &&
     parsed.hookData.toLowerCase() === expectedHookData &&
     parsed.nonce !== CCTP_V2_EMPTY_NONCE &&
-    parsed.minFinalityThreshold === CCTP_STANDARD_FINALITY_THRESHOLD &&
-    parsed.finalityThresholdExecuted >= CCTP_STANDARD_FINALITY_THRESHOLD &&
+    parsed.minFinalityThreshold === threshold &&
+    parsed.finalityThresholdExecuted >= threshold &&
     parsed.amount === expectedAmount &&
     parsed.maxFee === expectedMaxFee &&
     parsed.feeExecuted <= parsed.maxFee &&
     parsed.feeExecuted < parsed.amount &&
-    parsed.amount - parsed.feeExecuted === expectedRecipientAmount;
+    // Circle may charge less than the quote, never more than the cap. The recipient gets the difference.
+    (fast ? parsed.amount - parsed.feeExecuted >= expectedRecipientAmount
+      : parsed.amount - parsed.feeExecuted === expectedRecipientAmount);
   if (!matches) {
     return {
       status: "mismatch",
@@ -210,6 +221,7 @@ export async function verifyBaseCctpSource(input: {
     sourceTransactionHash,
     circle,
     amountAtomic: parsed.amount.toString(),
+    deliveredAtomic: (parsed.amount - parsed.feeExecuted).toString(),
   };
 }
 
@@ -659,7 +671,7 @@ export async function recordBaseCctpAttestation(input: {
       JOIN operation o ON o.payment_id = p.id
       CROSS JOIN (VALUES
         ('base_cctp_source_confirmed', 'source_confirmation', 'source_confirmed',
-          'Base finalized the USDC burn. The payment is waiting for Circle attestation.'),
+          'The USDC left Base and Circle has it.'),
         ('base_cctp_attestation_ready', 'attestation', 'awaiting_attestation',
           'Circle completed the Base burn attestation. Stellar settlement is starting.')
       ) AS event(event_key, stage, status, public_message)
@@ -875,6 +887,39 @@ async function persistCompletedBaseToStellarOperation(input: {
   }
 }
 
+/** Circle attested a smaller fee than quoted. Record the exact larger delivery before it is settled. */
+export async function recordLowerCircleFee(input: {
+  readonly paymentId: string; readonly from: string; readonly to: string;
+  readonly fromAtomic: string; readonly toAtomic: string; readonly transactionHash: string;
+}): Promise<void> {
+  if (BigInt(input.toAtomic) <= BigInt(input.fromAtomic)) {
+    throw new BaseCctpPersistenceError("INVALID_PAYMENT_STATE", "A payment can never be recorded as delivering less than reviewed");
+  }
+  const sql = getSqlClient();
+  const rows = await sql`
+    WITH payment AS (
+      UPDATE payments SET expected_recipient_amount = ${input.to}::numeric, updated_at = now()
+      WHERE id = ${input.paymentId}::uuid AND route_id = 'base_to_stellar'
+        AND status IN ('authorized', 'submitted') AND expected_recipient_amount = ${input.from}::numeric
+      RETURNING id
+    ), operation AS (
+      UPDATE base_cctp_operations SET expected_amount_atomic = ${input.toAtomic}::numeric, updated_at = now()
+      WHERE payment_id IN (SELECT id FROM payment) AND expected_amount_atomic = ${input.fromAtomic}::numeric
+        AND max_fee_atomic > 0
+      RETURNING payment_id
+    ), event AS (
+      INSERT INTO payment_events (payment_id, event_key, stage, status, network, transaction_hash, public_message, completed_at)
+      SELECT payment_id, 'base_cctp_lower_fee', 'attestation', 'submitted', 'base', ${input.transactionHash},
+        'Circle charged less than quoted, so the recipient gets the difference.', now()
+      FROM operation
+      ON CONFLICT (payment_id, event_key) DO NOTHING
+      RETURNING payment_id
+    )
+    SELECT id FROM payment
+  `;
+  if (rows.length === 0) throw new BaseCctpPersistenceError("INVALID_PAYMENT_STATE", "Payment changed while Circle's fee was being recorded");
+}
+
 /** Confirms a Base burn, records Circle evidence, then delegates Stellar settlement to ST-04. */
 export async function reconcileBaseToStellarCctp(input: {
   readonly paymentId: string;
@@ -1012,6 +1057,8 @@ export async function reconcileBaseToStellarCctp(input: {
     sourceAddress: payment.source_address,
     burnAmount: atomicToDecimal(String(operation.burn_amount), 6),
     maxFee: atomicToDecimal(String(operation.max_fee), 6),
+    // A reserved fee exists only when the server quoted the fast option.
+    fast: BigInt(String(operation.max_fee)) > 0n,
     expectedRecipientAmount: String(payment.expected_amount),
     expectedRecipientAddress: payment.recipient_address,
     expectedMintRecipient: stellarConfig.forwarder,
@@ -1031,12 +1078,17 @@ export async function reconcileBaseToStellarCctp(input: {
       verification.reason,
     );
   }
+  const delivered = atomicToDecimal(verification.deliveredAtomic, 6);
+  const deliveredAtomic = normalizeStellarUsdcAmount(delivered).raw.toString();
+  if (deliveredAtomic !== atomic) {
+    await recordLowerCircleFee({ paymentId, from: String(payment.expected_amount), to: delivered, fromAtomic: atomic, toAtomic: deliveredAtomic, transactionHash: sourceHash });
+  }
   await recordBaseCctpAttestation({
     paymentId,
     sourceTransactionHash: verification.sourceTransactionHash,
     expectedRecipientAddress: payment.recipient_address,
-    expectedRecipientAmount: String(payment.expected_amount),
-    expectedAmountAtomic: atomic,
+    expectedRecipientAmount: delivered,
+    expectedAmountAtomic: deliveredAtomic,
     burnAmountAtomic: String(operation.burn_amount),
     maxFeeAtomic: String(operation.max_fee),
     circle: verification.circle,
@@ -1055,7 +1107,7 @@ export async function reconcileBaseToStellarCctp(input: {
     }
     await persistCompletedBaseToStellarOperation({
       sql, paymentId, destinationTransactionHash: result.destinationTransactionHash,
-      recipientAddress: payment.recipient_address, amountAtomic: atomic,
+      recipientAddress: payment.recipient_address, amountAtomic: deliveredAtomic,
     });
   }
   return result.status === "completed"

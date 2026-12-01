@@ -39,7 +39,7 @@ export type CircleCctpStatus =
 export interface CircleCctpStandardFeeQuote {
   readonly sourceDomain: number;
   readonly destinationDomain: number;
-  readonly finalityThreshold: 2_000;
+  readonly finalityThreshold: 1_000 | 2_000;
   /** Circle's current minimum fee rate in basis points, preserved as a decimal string. */
   readonly minimumFeeBps: string;
   /** Circle's median forwarding quote in atomic USDC (six decimals). */
@@ -113,6 +113,8 @@ export async function getCircleCctpStandardFeeQuote(input: {
   readonly fetcher?: typeof fetch;
   readonly apiBaseUrl?: string;
   readonly forward?: boolean;
+  /** Circle's Fast Transfer rate instead of the Standard one. */
+  readonly fast?: boolean;
 }): Promise<CircleCctpStandardFeeQuote> {
   const supportedRoute =
     (input.sourceDomain === 6 && input.destinationDomain === 27) ||
@@ -143,16 +145,17 @@ export async function getCircleCctpStandardFeeQuote(input: {
   if (!Array.isArray(payload)) {
     throw new CircleCctpError("INVALID_RESPONSE", "Circle CCTP fee API did not return a fee list");
   }
+  const threshold = input.fast ? 1_000 : 2_000;
   const standard = payload.filter((entry): entry is CircleFeeEntry =>
     typeof entry === "object" && entry !== null &&
-    (entry as CircleFeeEntry).finalityThreshold === 2_000);
+    (entry as CircleFeeEntry).finalityThreshold === threshold);
   if (standard.length !== 1) {
     throw new CircleCctpError("INVALID_RESPONSE", "Circle CCTP fee API must return one Standard Transfer quote");
   }
   const quote: CircleCctpStandardFeeQuote = {
     sourceDomain: input.sourceDomain,
     destinationDomain: input.destinationDomain,
-    finalityThreshold: 2_000,
+    finalityThreshold: threshold,
     minimumFeeBps: minimumFeeBps(standard[0]!.minimumFee),
   };
   if (!input.forward) return quote;

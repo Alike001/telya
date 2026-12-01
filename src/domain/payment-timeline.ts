@@ -254,6 +254,7 @@ export function formatDuration(seconds: number): string {
     return `${safeSec}s`;
   }
   const mins = Math.floor(safeSec / 60);
+  if (mins >= 60) return `${Math.floor(mins / 60)}h ${mins % 60}m`;
   const remainingSecs = safeSec % 60;
   return `${mins}m ${remainingSecs}s`;
 }

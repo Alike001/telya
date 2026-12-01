@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 import {
   recordBaseCctpSourceVerificationFailure,
   recordBaseDirectArrival,
+  recordLowerCircleFee,
   recordBaseDirectVerificationFailure,
   recordStellarToBaseDestinationVerificationFailure,
 } from "./base-cctp";
@@ -40,6 +41,8 @@ describe("Base verification failure SQL on PostgreSQL", () => {
       useIpv4NeonFetch();
       const transactionHash = `0x${"a".repeat(64)}`;
       await expect(recordBaseDirectArrival(randomUUID(), transactionHash)).resolves.toBeUndefined();
+      await expect(recordLowerCircleFee({ paymentId: randomUUID(), from: "1", to: "1.00013", fromAtomic: "10000000", toAtomic: "10001300", transactionHash }))
+        .rejects.toThrow("changed while");
       const cases = [
         recordBaseDirectVerificationFailure,
         recordBaseCctpSourceVerificationFailure,

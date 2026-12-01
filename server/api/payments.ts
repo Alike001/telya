@@ -247,6 +247,7 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
           amount: intent.amount,
           sourceWallet: route.sourceWallet,
           destinationAddress: route.destinationAddress,
+          ...(body.speed === "fast" ? { speed: "fast" as const } : {}),
         });
       } catch (error) {
         if (error instanceof BaseApprovalRequiredError) throw error;

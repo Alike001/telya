@@ -100,7 +100,7 @@ function attestCctpMessage(
   return replaceBytes(message, 344, 32, word(options.expirationBlock ?? 123_456n));
 }
 
-function sourceRpc(message: string): BaseRpc {
+function sourceRpc(message: string, finalized = "0x11"): BaseRpc {
   const data = message.slice(2);
   const encodedEvent = `${word(32n)}${word(BigInt(data.length / 2))}${data.padEnd(Math.ceil(data.length / 64) * 64, "0")}`;
   const receipt: BaseTransactionReceipt = {
@@ -115,7 +115,7 @@ function sourceRpc(message: string): BaseRpc {
   };
   const request = vi.fn(async (method: string) => {
     if (method === "eth_getTransactionReceipt") return receipt;
-    if (method === "eth_getBlockByNumber") return { number: "0x11" };
+    if (method === "eth_getBlockByNumber") return { number: finalized };
     throw new Error(`Unexpected RPC method ${method}`);
   });
   return { request: request as unknown as BaseRpc["request"] };
@@ -128,9 +128,12 @@ function verifySourceMessages(input: {
   readonly burnAmount?: string;
   readonly maxFee?: string;
   readonly expectedRecipientAmount?: string;
+  readonly fast?: boolean;
+  readonly finalized?: string;
 }) {
   return verifyBaseCctpSource({
-    rpc: sourceRpc(input.sourceMessage),
+    rpc: sourceRpc(input.sourceMessage, input.finalized),
+    ...(input.fast ? { fast: true } : {}),
     sourceTransactionHash: SOURCE_HASH,
     sourceAddress: input.sourceAddress ?? SOURCE_WALLET,
     burnAmount: input.burnAmount ?? "5.1",
@@ -159,6 +162,31 @@ describe("Base-to-Stellar CCTP source verification", () => {
       expectedRecipientAmount: "5.000000000000000000",
     });
     expect(result.status).toBe("verified");
+  });
+
+  describe("a fast transfer the person chose", () => {
+    const send = (fee: bigint, options: { executed?: number; min?: number; finalized?: string; fast?: boolean; maxFee?: string } = {}) => {
+      const sourceMessage = buildCctpMessage(5_000_650n, 651n, { minFinalityThreshold: options.min ?? 1_000 });
+      return verifySourceMessages({
+        sourceMessage, attestedMessage: attestCctpMessage(sourceMessage, { feeExecuted: fee, finalityThresholdExecuted: options.executed ?? 1_000 }),
+        burnAmount: "5.00065", maxFee: options.maxFee ?? "0.000651", expectedRecipientAmount: "5",
+        fast: options.fast ?? true, finalized: options.finalized ?? "0x1",
+      });
+    };
+    it("is accepted on Circle's attestation before Base finality, with the exact amount", async () => {
+      await expect(send(650n)).resolves.toMatchObject({ status: "verified", deliveredAtomic: "5000000" });
+    });
+    it("keeps the exact larger delivery when Circle charges less", async () => {
+      await expect(send(0n, { executed: 2_000 })).resolves.toMatchObject({ status: "verified", deliveredAtomic: "5000650" });
+    });
+    it("is refused when less would arrive, the cap differs, or nobody chose it", async () => {
+      await expect(send(651n)).resolves.toMatchObject({ status: "mismatch" });
+      await expect(send(650n, { maxFee: "0.000652" })).resolves.toMatchObject({ status: "mismatch" });
+      await expect(send(650n, { min: 2_000 })).resolves.toMatchObject({ status: "mismatch" });
+      await expect(send(650n, { executed: 999 })).resolves.toMatchObject({ status: "mismatch" });
+      await expect(send(650n, { fast: false, finalized: "0x11" })).resolves.toMatchObject({ status: "mismatch" });
+      await expect(send(650n, { fast: false })).resolves.toMatchObject({ status: "pending" });
+    });
   });
 
   it.each([

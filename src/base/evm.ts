@@ -203,7 +203,8 @@ export function encodeCctpDepositForBurnWithHook(input: {
   if (maxFee >= amount) {
     throw new BaseEvmError("INVALID_AMOUNT", "CCTP max fee must be less than the burn amount");
   }
-  const threshold = input.minimumFinalityThreshold ?? 2_000;
+  // A fee is only ever offered for a fast transfer; without one Circle waits for finality.
+  const threshold = input.minimumFinalityThreshold ?? (maxFee > 0n ? 1_000 : 2_000);
   if (!Number.isSafeInteger(threshold) || threshold < 0) {
     throw new BaseEvmError("INVALID_CONFIG", "CCTP finality threshold is invalid");
   }
