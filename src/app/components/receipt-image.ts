@@ -2,6 +2,8 @@ export type ReceiptFacts = {
   readonly amount: string;
   readonly to: string;
   readonly headline: string;
+  /** The whole sentence, when it isn't "headline to someone". */
+  readonly line?: string;
   readonly when: string;
   readonly rows: readonly (readonly [label: string, value: string])[];
 };
@@ -66,7 +68,7 @@ export async function drawReceipt(facts: ReceiptFacts): Promise<Blob> {
   c.font = `700 108px ${display}`;
   c.fillText(fit(`${facts.amount} USDC`, W - 220), W / 2, 448);
   c.font = `600 46px ${body}`;
-  c.fillText(fit(`${facts.headline} to ${facts.to}`, W - 220), W / 2, 536);
+  c.fillText(fit(facts.line ?? `${facts.headline} to ${facts.to}`, W - 220), W / 2, 536);
   c.fillStyle = "#5c6a62";
   c.font = `400 36px ${body}`;
   c.fillText(facts.when, W / 2, 596);
@@ -95,6 +97,6 @@ export async function drawReceipt(facts: ReceiptFacts): Promise<Blob> {
 }
 
 /** Words for chat apps: short lines, then one link on its own line. */
-export function receiptText(facts: Pick<ReceiptFacts, "amount" | "to" | "headline" | "when">, proofUrl: string | null): string {
-  return [`Telya receipt`, `${facts.amount} USDC to ${facts.to}`, `${facts.headline}, ${facts.when}`, ...(proofUrl ? ["", "Public proof:", proofUrl] : [])].join("\n");
+export function receiptText(facts: Pick<ReceiptFacts, "amount" | "to" | "headline" | "when" | "line">, proofUrl: string | null): string {
+  return [`Telya receipt`, ...(facts.line ? [`${facts.amount} USDC`, `${facts.line}, ${facts.when}`] : [`${facts.amount} USDC to ${facts.to}`, `${facts.headline}, ${facts.when}`]), ...(proofUrl ? ["", "Public proof:", proofUrl] : [])].join("\n");
 }

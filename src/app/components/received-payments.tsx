@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
-import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react";
+import { ArrowDownLeft, X } from "lucide-react";
 
 import { parseReceived, tone, type ReceivedPayment } from "../../domain/received";
 import { displayAmount } from "../../domain/pending-payment";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { SimpleReceipt } from "./simple-receipt";
 import { useStatusPolling } from "./use-status-polling";
 
 const SEEN = "telya.received-seen";
@@ -61,6 +62,7 @@ export function ReceivedStrip() {
 
 export function ReceivedList({ active, alone = false }: { readonly active: boolean; readonly alone?: boolean }) {
   const received = useReceived(active);
+  const [open, setOpen] = useState<ReceivedPayment | null>(null);
   if (received.length === 0) return alone ? <p className="received-none">Nobody has paid you yet. Share your username and be shameless.</p> : null;
   return (
     <section className="received" aria-label="Money you received">
@@ -70,8 +72,10 @@ export function ReceivedList({ active, alone = false }: { readonly active: boole
           <span className="avatar" data-tone={tone(`@${payment.sender ?? "?"}`)} aria-hidden="true">{(payment.sender ?? "?").slice(0, 1).toUpperCase()}</span>
           <span><strong>{who(payment)}</strong><small>On {payment.network === "stellar" ? "Stellar" : "Base"}{payment.at ? `, ${new Date(payment.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</small></span>
           <b className="tabular">+{displayAmount(payment.amount)} USDC</b>
-          <a href={proof(payment)} target="_blank" rel="noreferrer">Proof<ArrowUpRight aria-hidden="true" /></a>
+          <button type="button" onClick={() => setOpen(payment)}>Receipt</button>
         </li>))}</ul>
+      {open && <SimpleReceipt onClose={() => setOpen(null)} view={{ amount: displayAmount(open.amount), who: `from ${who(open)}`, headline: "Received", at: open.at, hash: open.transactionHash, proofUrl: proof(open),
+        rows: [["From", who(open)], ["How", open.network === "stellar" ? "On Stellar" : "On Base"], ["Reference", open.id.slice(0, 8)]], steps: [`Sent by ${who(open)}`, "Permanent on the network", "The right person and exact amount were checked"] }} />}
     </section>
   );
 }

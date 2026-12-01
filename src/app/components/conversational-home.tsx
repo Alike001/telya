@@ -71,7 +71,7 @@ import { goToSignIn, takeDraft } from "../sign-in";
 import { addAmounts, asksForWaitingPayment, displayAmount, isActionable } from "../../domain/pending-payment";
 import { isBareApproval } from "../../domain/reply-guard";
 import { parseLink, parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
-import { readAsk } from "../../domain/pay-request";
+import { finishCard, readAsk, readWho } from "../../domain/pay-request";
 import { readPaymentAmount } from "../../domain/payment-text";
 import { ChatHistory } from "./chat-history";
 import { usePreferences } from "./preferences";
@@ -580,7 +580,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     // wording is what is saved, shown and validated.
     const draft = draftRef.current;
     draftRef.current = null;
-    const answered = (draft && continueDraft(draft, inputMode === "voice" ? readSpoken(said, names).text : said)) ?? said;
+    const answered = finishCard(inputMode === "voice" ? readSpoken(said, names).text : said, messages[messages.length - 1]?.card) ?? (draft && continueDraft(draft, inputMode === "voice" ? readSpoken(said, names).text : said)) ?? said;
     const spoken = inputMode === "voice" ? readSpoken(answered, names) : null;
     if (spoken?.guess) {
       respond("Did I hear the name right? Press it and I’ll bring up the payment.", { choices: [spoken.guess] });
@@ -612,6 +612,12 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
           return;
         }
         respond("Nothing is waiting for your approval. Tell me who to pay and how much, and I’ll bring up the card.");
+        return;
+      }
+      const payee = readWho(text);
+      if (payee) {
+        if (payee === `@${username?.toLowerCase()}`) respond("That’s your own username. Who else is it for?", { card: { kind: "person", amount: "?" } });
+        else respond(`How much for ${payee}?`, { card: { kind: "amount", to: payee } });
         return;
       }
       const ask = readAsk(text);
@@ -1010,6 +1016,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
                     <button type="button" onClick={onReceive}>Add money</button>
                     <button type="button" onClick={() => appendTelya("They don’t need Telya. They just open the link.", undefined, undefined, sessionGuardRef.current ?? undefined, { card: { kind: "missing", to: "A friend", amount: null } })}>Pay by link</button>
                     <button type="button" onClick={() => { void handleSendMessage("Request money", "text"); }}>Request</button>
+                    <a href="/connect">AI apps</a>
                     {baseLinked && Number(baseBalance?.amount ?? 0) > 0 && <button type="button" onClick={() => prefillPayment("Move 2 USDC from Base to Stellar")}>Base to Stellar</button>}
                   </div>
                   {otherStellar && <small>An older account (…{otherStellar.address.slice(-4)}) is not counted.</small>}
