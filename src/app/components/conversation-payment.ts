@@ -52,6 +52,8 @@ export type PaymentExecutionResult =
       readonly status: "pending";
       readonly transactionHash: string;
       readonly message: string;
+      /** Mined with the exact recipient and amount, not yet final. */
+      readonly arrived?: true;
     }
   | {
       readonly status: "completed";

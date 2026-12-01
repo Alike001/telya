@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { parsePaymentActivityDetail, type PersistedPayment } from "../../domain/payment-activity";
+import { hasArrived, parsePaymentActivityDetail, type PersistedPayment } from "../../domain/payment-activity";
 import { displayAmount, isActionable } from "../../domain/pending-payment";
 import type { AuthenticatedRequest } from "./conversation-payment-execution";
+import { openPayment } from "./open-payment";
 import { Journey } from "./journey";
 
 /** A payment mentioned earlier in a chat, shown as it really is now. */
@@ -45,9 +46,9 @@ export function PaymentPeek({ id, request, onReview }: {
     <div className="peek">
       <p><strong className="tabular">{displayAmount(payment.expectedAmount)} USDC</strong> to {payment.recipientAddress.slice(0, 6)}…{payment.recipientAddress.slice(-4)}</p>
       {actionable ? <span>Waiting for your approval.</span> : ended ? <span>Not finished. Telya has no transaction for it.</span>
-        : <Journey source={payment.route.sourceNetwork} destination={payment.route.destinationNetwork} status={payment.status} compact />}
+        : <Journey source={payment.route.sourceNetwork} destination={payment.route.destinationNetwork} status={payment.status} compact {...(hasArrived(payment) && payment.status !== "completed" ? { text: "They have it. Becoming permanent" } : {})} />}
       {actionable ? <button type="button" className="button" onClick={() => onReview(id)}>Review and approve</button>
-        : !ended && <a className="text-link" href="#activity">Details</a>}
+        : !ended && <button type="button" className="text-link" onClick={() => openPayment(id)}>{hasArrived(payment) ? "View receipt" : "Details"}</button>}
     </div>
   );
 }

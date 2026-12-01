@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useConnectWallet, usePrivy, useWallets } from "@privy-io/react-auth";
-import { ChevronDown, History, SquarePen } from "lucide-react";
+import { ChevronDown, History, SquarePen, X } from "lucide-react";
 
 import { authenticatedFetch } from "../authenticated-fetch";
 import {
@@ -85,6 +85,15 @@ type WaitingRow = Parameters<typeof isActionable>[0] & { readonly id: string };
 
 function isPaymentText(text: string): boolean {
   return /\b(?:send|pay|transfer)\b/i.test(text) && (text.includes("@") || readPaymentAmount(text).status === "found");
+}
+
+const HIDDEN_KEY = "telya.hidden-waiting";
+function waitingHidden(id: string): boolean {
+  try { return (window.localStorage.getItem(HIDDEN_KEY) ?? "").split(",").includes(id); } catch { return false; }
+}
+/** Only quiets the reminder. Asking to see the payment still finds it. */
+function hideWaiting(id: string): void {
+  try { window.localStorage.setItem(HIDDEN_KEY, [...(window.localStorage.getItem(HIDDEN_KEY) ?? "").split(",").slice(-20), id].join(",")); } catch { /* shown again next time */ }
 }
 
 export function greeting(hour: number): string {
@@ -213,7 +222,7 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
       // Every visit starts clean. Past chats stay in the list, and a waiting payment is offered.
       const requested = new URLSearchParams(window.location.search).get("resumePayment");
       const only = requested && UUID.test(requested) ? requested : null;
-      const found = await loadWaiting(guard, request, only).catch(() => null);
+      const found = await loadWaiting(guard, request, only, true).catch(() => null);
       if (only && found) { setWaiting(null); appendTelya("Here it is. Nothing moves until you approve it.", found.review, found.label, guard); }
     }
     void restore();
@@ -246,12 +255,12 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
     }
   }
 
-  async function loadWaiting(guard: SessionRequestGuard, request: AuthenticatedRequest, only: string | null = null): Promise<Waiting | null> {
+  async function loadWaiting(guard: SessionRequestGuard, request: AuthenticatedRequest, only: string | null = null, quiet = false): Promise<Waiting | null> {
     let id = only;
     if (!id) {
       const response = await request("/api/payments?limit=10", { cache: "no-store" });
       const list = response.ok ? (await response.json() as { payments?: unknown }).payments : null;
-      const found = (Array.isArray(list) ? list as WaitingRow[] : []).find((payment) => isActionable(payment));
+      const found = (Array.isArray(list) ? list as WaitingRow[] : []).find((payment) => isActionable(payment) && (!quiet || !waitingHidden(payment.id)));
       id = found?.id ?? null;
     }
     if (!id) {
@@ -794,9 +803,11 @@ function AuthenticatedConversation({ username = null, onReceive, onLinkBase, lin
       </div>
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
         {waiting && !started && (
-          <button type="button" className="waiting-strip" onClick={() => { void showWaiting(waiting.review.id); }}>
-            <span><strong>{displayAmount(waiting.review.expectedRecipientAmount)} USDC</strong> is waiting for your approval</span><b>Review</b>
-          </button>
+          <div className="waiting-strip">
+            <span><strong>{displayAmount(waiting.review.expectedRecipientAmount)} USDC</strong> is waiting for your approval</span>
+            <button type="button" onClick={() => { void showWaiting(waiting.review.id); }}>Review</button>
+            <button type="button" className="icon-button" aria-label="Not now" onClick={() => { hideWaiting(waiting.review.id); setWaiting(null); }}><X aria-hidden="true" /></button>
+          </div>
         )}
         {!started && (
           <div className="welcome">

@@ -34,8 +34,9 @@ describe("activity before a recorded broadcast", () => {
 
   it("shows the review as awaiting owner confirmation, without a submitted claim", () => {
     const html = renderToStaticMarkup(<PaymentProgressTimeline payment={review} events={[]} />);
-    expect(html).toContain("Awaiting Your Confirmation");
-    expect(html).toContain("No source transaction is recorded");
-    expect(html).not.toContain("Payment Delivered &amp; Finalized");
+    expect(html).toContain("Waiting for you");
+    expect(html).toContain("Nothing has moved");
+    expect(html).not.toContain("View receipt");
+    expect(html).not.toContain("Delivered");
   });
 });
