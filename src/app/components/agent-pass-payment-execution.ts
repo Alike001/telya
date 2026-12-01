@@ -1,3 +1,4 @@
+import { explainAgentRefusal } from "../../domain/agent-error";
 import type { SmartAccountKit } from "smart-account-kit";
 
 import type { ActiveAgentPass } from "../../stellar/agent-pass";
@@ -145,7 +146,7 @@ export async function executeAgentPassPayment(input: {
       return {
         status: "failed",
         transactionHash: null,
-        message: result.error.message || "The Agent Pass transfer was rejected before submission.",
+        message: explainAgentRefusal(result.error.message || "The Agent Pass payment was refused. Nothing moved."),
       };
     }
     try {

@@ -9,6 +9,9 @@ import {
   parsePersistedAgentPass,
   type PersistedAgentPass,
 } from "../../domain/agent-pass-status";
+import { explainAgentRefusal } from "../../domain/agent-error";
+import { displayAmount } from "../../domain/pending-payment";
+import { parseVerifiedBalances } from "./conversation-payment";
 import { getExplorerUrl } from "../../domain/payment-timeline";
 import {
   createStellarAgentPass,
@@ -113,6 +116,8 @@ function AgentPassManagement({
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [spendingLimitInput, setSpendingLimitInput] = useState("5");
   const [durationHours, setDurationHours] = useState(24);
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [funds, setFunds] = useState<string | null>(null);
   const sessionGuardRef = useRef<SessionRequestGuard | null>(null);
 
   async function captureOperationRequest(guard: SessionRequestGuard) {
@@ -136,7 +141,9 @@ function AgentPassManagement({
     if (!smartAccountAddress) return;
     const guard = createSessionRequestGuard();
     sessionGuardRef.current = guard;
+    setFunds(null);
     void fetchPass(guard, smartAccountAddress);
+    void loadFunds(guard, smartAccountAddress);
     return () => {
       guard.cancel();
       if (sessionGuardRef.current === guard) sessionGuardRef.current = null;
@@ -183,6 +190,17 @@ function AgentPassManagement({
       setError("Agent Pass status could not be verified. Please retry.");
     } finally {
       if (guard.isActive()) setIsLoading(false);
+    }
+  }
+
+  async function loadFunds(guard: SessionRequestGuard | null, address: string) {
+    if (!guard?.isActive()) return;
+    try {
+      const response = await (await captureOperationRequest(guard))("/api/balances", { cache: "no-store" });
+      const found = response.ok ? parseVerifiedBalances(await response.json()).find((item) => item.address === address && item.status === "verified") : null;
+      if (guard.isActive()) setFunds(found?.amount ?? null);
+    } catch {
+      if (guard.isActive()) setFunds(null);
     }
   }
 
@@ -250,7 +268,7 @@ function AgentPassManagement({
       await fetchPass(guard, accountAddress, request);
     } catch (err) {
       if (!guard.isActive()) return;
-      setError(err instanceof Error ? err.message : "Failed to create Agent Pass.");
+      setError(err instanceof Error ? explainAgentRefusal(err.message) : "The pass wasn’t created. Nothing moved.");
     } finally {
       if (guard.isActive()) setIsSubmitting(false);
     }
@@ -261,11 +279,6 @@ function AgentPassManagement({
     const guard = sessionGuardRef.current;
     const accountAddress = smartAccountAddress;
     if (!accountAddress || !guard?.isActive() || pass.smartAccount !== accountAddress) return;
-    const confirmRevoke = window.confirm(
-      "End this pass? The agent loses its allowance as soon as Stellar confirms.",
-    );
-    if (!confirmRevoke) return;
-
     setIsSubmitting(true);
     setError(null);
     setSuccessNotice(null);
@@ -306,11 +319,11 @@ function AgentPassManagement({
       if (!guard.isActive()) return;
       onKitChange?.(authorizedKit);
       setAgentSpendSession(null);
-      setSuccessNotice("Ending the pass was sent to Stellar. It is over once it no longer shows as active here.");
+      setSuccessNotice("Stellar accepted the request to end the pass. Once it is no longer shown as active, the agent can’t spend.");
       await fetchPass(guard, accountAddress, request);
     } catch (err) {
       if (!guard.isActive()) return;
-      setError(err instanceof Error ? err.message : "Failed to revoke Agent Pass.");
+      setError(err instanceof Error ? explainAgentRefusal(err.message) : "The pass wasn’t ended. It is still active.");
     } finally {
       if (guard.isActive()) setIsSubmitting(false);
     }
@@ -356,6 +369,11 @@ function AgentPassManagement({
           <CheckCircle2 className="banner-icon" />
           <span>{successNotice}</span>
         </div>
+      )}
+
+      {smartAccountAddress && funds !== null && (
+        <p className="pass-funds">Your Stellar account has <strong>{displayAmount(funds)} USDC</strong>.
+          {Number(funds) === 0 && " A pass can’t pay anyone until you add some. Open your balance in Chat and press Add test money."}</p>
       )}
 
       {/* Pass Status Content */}
@@ -467,7 +485,7 @@ function AgentPassManagement({
               if (!guard?.isActive()) throw new Error("Authenticated session changed.");
               return captureOperationRequest(guard);
             }}
-            onStatusChanged={fetchPass}
+            onStatusChanged={async () => { await fetchPass(); if (smartAccountAddress) await loadFunds(sessionGuardRef.current, smartAccountAddress); }}
           />
 
           {/* Action Row */}
@@ -475,7 +493,7 @@ function AgentPassManagement({
             <button
               type="button"
               className="revoke-btn"
-              onClick={handleRevokeAgentPass}
+              onClick={() => setConfirmingEnd(true)}
               disabled={isSubmitting}
             >
               {isSubmitting ? (
@@ -530,6 +548,19 @@ function AgentPassManagement({
             <Plus className="btn-icon" />
             <span>Create Agent Pass</span>
           </button>
+        </div>
+      )}
+
+      {confirmingEnd && (
+        <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-label="End this pass?">
+          <div className="create-pass-modal">
+            <div className="modal-header"><h3>End this pass?</h3></div>
+            <p>The agent can’t spend any more once Stellar confirms, in a few seconds. Your passkey approves it.</p>
+            <div className="modal-actions">
+              <button type="button" className="cancel-btn" autoFocus onClick={() => setConfirmingEnd(false)}>Keep it</button>
+              <button type="button" className="cta-button primary" onClick={() => { setConfirmingEnd(false); void handleRevokeAgentPass(); }}>End pass</button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -328,6 +328,7 @@ export async function reconcileConversationBaseDirectPayment(
       message: result.included
         ? "It’s in their wallet. Base makes it permanent in about 20 minutes, then I’ll mark it delivered."
         : "Sent to Base. I’m waiting for it to appear.",
+      ...(result.included ? { arrived: true as const } : {}),
     };
   }
   return completedReceipt(

@@ -7,6 +7,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 import {
   parsePaymentActivityDetail,
   parsePaymentActivityPage,
+  hasArrived,
   type PersistedPayment,
 } from "../../domain/payment-activity";
 import { buildPaymentReceipt } from "../../domain/payment-timeline";
@@ -168,6 +169,18 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
     refreshSelected,
   );
 
+  // A receipt or payment opened from the chat lands here directly.
+  const openRef = useRef(openTimeline);
+  openRef.current = openTimeline;
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const id = (event as CustomEvent<unknown>).detail;
+      if (typeof id === "string") void openRef.current({ id } as PersistedPayment);
+    };
+    window.addEventListener("telya:open-payment", onOpen);
+    return () => window.removeEventListener("telya:open-payment", onOpen);
+  }, []);
+
   // Opening the tab shows payments made elsewhere in the app since the last load.
   const wasActive = useRef(active);
   useEffect(() => {
@@ -216,7 +229,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
             payment={selected}
             events={selected.events}
             onRefresh={refreshSelected}
-            {...(receipt ? { onViewReceipt: () => setShowReceipt(true) } : {})}
+            {...(receipt || hasArrived(selected) ? { onViewReceipt: () => setShowReceipt(true) } : {})}
             onClose={() => { setSelected(null); setShowReceipt(false); }}
           />
           {selected.status === "authorized" && selected.route.id === "base_to_stellar_cctp" &&
@@ -247,10 +260,9 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
         </>
       )}
 
-      {showReceipt && selected && receipt && (
+      {showReceipt && selected && (receipt || hasArrived(selected)) && (
         <PaymentReceiptModal
           payment={selected}
-          events={selected.events}
           onClose={() => setShowReceipt(false)}
         />
       )}

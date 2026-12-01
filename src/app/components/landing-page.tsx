@@ -1,9 +1,9 @@
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowUpRight, AudioLines, Check, Fingerprint } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
+import { FlowDemo } from "./flow-demo";
 import { HeroAsk } from "./hero-ask";
-import { Journey } from "./journey";
+import { LandingAccount } from "./landing-account";
 import { Logo } from "./logo";
 
 const STELLAR_TX = "https://stellar.expert/explorer/testnet/tx/";
@@ -29,34 +29,13 @@ export const VERIFIED_EVIDENCE = [
     ] },
 ] as const;
 
-/** One payment, told with people. Labelled so it is never mistaken for a real one. */
-function Story() {
-  return (
-    <figure className="story" aria-label="Illustration: Ada asks Telya to send money to Kola, approves it, and Kola receives it">
-      <div className="story-person">
-        <Image src="/people/sender.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 46vw, 400px" />
-        <p className="story-chip say"><AudioLines aria-hidden="true" />“Send 25 dollars to Kola”</p>
-        <p className="story-chip touch"><Fingerprint aria-hidden="true" />Approved</p>
-        <span className="story-name">Ada</span>
-      </div>
-      <div className="story-path" aria-hidden="true"><i /><b>$25</b></div>
-      <div className="story-person">
-        <Image src="/people/receiver.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 46vw, 400px" />
-        <p className="story-chip got"><span><Check aria-hidden="true" /></span><span><strong>25 USDC</strong>from @ada</span></p>
-        <span className="story-name">Kola</span>
-      </div>
-      <figcaption>Illustration. Not a live payment. Photos from Pexels.</figcaption>
-    </figure>
-  );
-}
-
 export function LandingPage({ signInConfigured }: { readonly signInConfigured: boolean }) {
   return (
     <div className="land">
       <header className="land-top">
         <Logo />
         <nav aria-label="Page"><a href="#how">How it works</a><a href="#agents">For agents</a><a href="#proof">Proof</a><Link href="/docs">Docs</Link></nav>
-        <div><Link className="plain" href="/signin">Sign in</Link><Link className="button" href="/app">Open Telya</Link></div>
+        <LandingAccount />
       </header>
       <main>
         <section className="hero-calm">
@@ -65,25 +44,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <HeroAsk />
           {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
         </section>
-        <Story />
-
-        <section className="how" id="how">
-          <h2>You say it. You approve it.<br />It gets there.</h2>
-          <div className="how-grid">
-            <article className="how-voice">
-              <div aria-hidden="true"><i /><i /><i /><p>“Send two dollars to Ada”</p></div>
-              <h3>Talk or type</h3><p>Telya answers, asks when something is unclear, and keeps your chats.</p>
-            </article>
-            <article className="how-approve">
-              <div aria-hidden="true"><Fingerprint /></div>
-              <h3>Approve with a touch</h3><p>Your fingerprint, face or PIN. No seed phrase, no network fee on Stellar. Saying yes is never enough.</p>
-            </article>
-            <article className="how-track">
-              <div aria-hidden="true"><Journey source="base" destination="stellar" status="awaiting_attestation" /></div>
-              <h3>Know where it is</h3><p>Every step as it really happens. Delivered means the right person has the right amount.</p>
-            </article>
-          </div>
-        </section>
+        <FlowDemo />
 
         <section className="agents" id="agents">
           <div>

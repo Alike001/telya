@@ -13,6 +13,7 @@ import {
 import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
 import { useStatusPolling } from "./use-status-polling";
 import { displayAmount, displayFee } from "../../domain/pending-payment";
+import { openPayment } from "./open-payment";
 import { Journey } from "./journey";
 import { runPaymentActionOnce } from "./payment-action-guard";
 
@@ -154,7 +155,13 @@ export function PaymentReviewCard({
           Nothing moves until you approve with your {baseSource ? "Base wallet" : "passkey"}.
         </p>
       )}
-      {execution?.status === "pending" && (
+      {execution?.status === "pending" && execution.arrived && (
+        <div className="review-success-banner" role="status">
+          <CheckCircle2 className="success-icon" />
+          <div><strong>They have it</strong><p>It’s in their wallet. Base makes it permanent in about 20 minutes. You can leave this page.</p></div>
+        </div>
+      )}
+      {execution?.status === "pending" && !execution.arrived && (
         <div className="review-progress" role="status">
           <Loader2 className="spinner" aria-hidden="true" />
           <span>{execution.message} You can leave this page. Don’t send it again.</span>
@@ -214,7 +221,10 @@ export function PaymentReviewCard({
             <Fingerprint className="btn-icon" /> {baseSource ? "Connect your Base wallet" : "Connect your passkey"}
           </button>
         )}
-        {(execution?.status === "pending" ||
+        {(execution?.status === "completed" || (execution?.status === "pending" && execution.arrived)) && (
+          <button type="button" className="cta-button primary review-submit-btn" onClick={() => openPayment(review.id)}>View receipt</button>
+        )}
+        {((execution?.status === "pending" && !execution.arrived) ||
           execution?.status === "unverified" ||
           execution?.status === "status_unknown") && (
           <button

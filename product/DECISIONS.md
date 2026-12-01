@@ -92,3 +92,8 @@ On November 30, 2026 a live Base payment showed that a MetaMask smart account su
 Base blocks are no longer two seconds apart, so the check that prevents a second payment now finds its range by block time, its window is 30 minutes, and a relayed wallet waits three minutes because its nonce proves nothing.
 
 A mined, exact, not yet final Base transfer is described as in the recipient's wallet, never as delivered. Finality on Base Sepolia was measured at about 20 minutes; Stellar takes seconds. Circle Fast Transfer would shorten Base to Stellar but changes the approved CCTP Standard rail, so it is not used.
+
+## D-027 — Received before permanent
+A Base payment mined with the exact sender, recipient and amount is recorded as arrived and shown as "They have it", with a receipt headed "Received, becoming permanent". It is never called delivered or completed before finality. This gives a person an answer in seconds without weakening AGENTS.md.
+
+Circle Fast Transfer from Base to Stellar was measured on December 1, 2026 from public Base Sepolia messages. The executed fee varied (1.3, 1.0 and 0 basis points at comparable limits), so the exact delivered amount cannot be promised in advance under D-005. It stays off until the owner accepts an "at least this amount" model. Stellar to Base remains closed under D-018: Circle's forwarding quote moved between reads, and Circle attests Stellar burns at the standard threshold.

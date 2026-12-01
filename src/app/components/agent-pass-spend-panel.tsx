@@ -15,6 +15,7 @@ import {
   executeAgentPassPayment,
   prepareAgentPassPayment,
 } from "./agent-pass-payment-execution";
+import { displayAmount, displayFee } from "../../domain/pending-payment";
 import { runPaymentActionOnce } from "./payment-action-guard";
 import {
   agentPassBrowserSessionKey,
@@ -52,7 +53,7 @@ export function AgentPassSpendPanel({
     sessionGuardRef.current = null;
     actionGuard.current = null;
     setRecipientInput("");
-    setAmount("1.00");
+    setAmount("0.1");
     setReview(null);
     setExecution(null);
     setError(null);
@@ -156,7 +157,7 @@ export function AgentPassSpendPanel({
       <div className="security-guarantee-box" role="status">
         <Bot className="mini-shield" />
         <p>
-          <strong>This tab no longer holds the agent’s key.</strong> It is never stored, so refreshing the page removes it. End this pass and create a new one to spend again.
+          <strong>This pass can’t pay from here any more.</strong> Its key lives only in the tab that made it. End it and make a new one to pay again.
         </p>
       </div>
     );
@@ -207,7 +208,7 @@ export function AgentPassSpendPanel({
         <div className="pass-details-table">
           <div className="detail-row">
             <span className="detail-label">Recipient gets</span>
-            <strong>{review.expectedRecipientAmount} USDC</strong>
+            <strong>{displayAmount(review.expectedRecipientAmount)} USDC</strong>
           </div>
           <div className="detail-row">
             <span className="detail-label">Address</span>
@@ -222,11 +223,11 @@ export function AgentPassSpendPanel({
           {review.fees.map((fee, index) => (
             <div className="detail-row" key={`${fee.kind}:${fee.label}:${index}`}>
               <span className="detail-label">{fee.label}</span>
-              <span className="detail-value">{fee.amount} {fee.asset} · {fee.payer}</span>
+              <span className="detail-value">{fee.amount === "0" ? "Free" : displayFee(fee.amount, fee.asset)}</span>
             </div>
           ))}
           <p className="proof-text">
-            Nothing has been submitted. Continue only if this exact recipient, amount, route and fee breakdown are correct.
+            Nothing has moved yet.
           </p>
           <button
             type="button"
@@ -245,15 +246,15 @@ export function AgentPassSpendPanel({
         <div className="pass-banner success" role="status">
           <CheckCircle2 className="banner-icon" />
           <span>
-            {execution.verifiedAmount} USDC reached the exact verified recipient. {" "}
+            {displayAmount(execution.verifiedAmount)} USDC delivered. {" "}
             <a href={getExplorerUrl("stellar", execution.transactionHash)} target="_blank" rel="noreferrer">
-              View transaction <ArrowUpRight className="inline-check" />
+              Proof <ArrowUpRight className="inline-check" />
             </a>
           </span>
         </div>
       )}
       {execution && execution.status !== "completed" && (
-        <div className="pass-banner error" role="status">
+        <div className={`pass-banner ${execution.status === "failed" ? "error" : "success"}`} role="status">
           <span>{execution.message}</span>
         </div>
       )}
@@ -261,9 +262,10 @@ export function AgentPassSpendPanel({
         execution.status === "status_unknown") && (
         <button type="button" className="cta-button primary" onClick={() => { void refresh(); }} disabled={phase !== "idle"}>
           <RefreshCw className={`btn-icon ${phase === "refreshing" ? "spinner" : ""}`} />
-          {phase === "refreshing" ? "Checking verified status…" : "Refresh verified status"}
+          {phase === "refreshing" ? "Checking…" : "Check again"}
         </button>
       )}
+      {execution?.status === "failed" && <button type="button" className="button quiet" onClick={resetReview}>Try another amount</button>}
       {error && <div className="pass-banner error" role="alert">{error}</div>}
     </div>
   );
