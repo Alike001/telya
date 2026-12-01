@@ -41,6 +41,7 @@ Real Testnet transactions made with Telya:
 | What happened | Evidence |
 | --- | --- |
 | Passkey payment, 0.1 USDC, fee sponsored | [Transaction](https://stellar.expert/explorer/testnet/tx/fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f) |
+| Base to Stellar, fast, 3 USDC | [Base burn](https://sepolia.basescan.org/tx/0x0fd891d40a7f263f0218c4afd429530c2c0b0e0a19e20579c0dac9bae5422318) · [Stellar delivery](https://stellar.expert/explorer/testnet/tx/21868c82f04306d8e71a653f9641ad8b669ed421c7796ad4b2a5fb0cbe5978dd) |
 | Base to Stellar through Circle CCTP, 0.1 USDC | [Base burn](https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e) · [Stellar delivery](https://stellar.expert/explorer/testnet/tx/521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4) |
 | Agent Pass created, spent, revoked; owner still in control | [Create](https://stellar.expert/explorer/testnet/tx/bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13) · [Spend](https://stellar.expert/explorer/testnet/tx/4aa9de4971dc8f300b3a4e326daabeeba74a987c9cc3b6969e137eae4b92ed84) · [Revoke](https://stellar.expert/explorer/testnet/tx/82039abc17fbb334551fb218b6e050ba7abc9637f96e8605f4a66671409ea58c) · [Owner pays](https://stellar.expert/explorer/testnet/tx/249d59b88bdc9ef57d7a99491dfbb78382abe46a087d9265cb9f0b3b23825e28) |
 
@@ -55,8 +56,8 @@ Rejected overspending and spending after revocation have no transaction, by desi
    addresses beginning with `C`; another Telya user can pay your username instead.
 4. Say or type `Send 0.1 USDC to @username`. Check the review, then approve.
 5. Open **Activity** to follow it and read the receipt. Refresh: it is still there.
-6. Open **Agent Pass**, create a 1 USDC pass, spend 0.1, then try 0.95. It must be refused. Revoke it. Stay on the
-   page during this step: the agent's key is kept only in memory.
+6. Open **Agent Pass**, create a 1 USDC pass, spend 0.1, then try 0.95. It must be refused. Revoke it. The agent's key
+   stays sealed on the device that made the pass, so a refresh does not lose it.
 
 Without an account: check [system health](https://telya.vercel.app/api/health) and open the transactions above.
 
@@ -70,7 +71,7 @@ Without an account: check [system health](https://telya.vercel.app/api/health) a
 | Agent Pass: limit, expiry, revocation | Verified on Testnet |
 | Chat replies, saved chats and spoken conversation | Built. Payments can still be typed if the AI is unavailable |
 | Base to Base USDC | Proven live on Base Sepolia |
-| Base to Stellar, fast option | Built, awaiting a live test |
+| Base to Stellar, fast option | Proven live: 3 USDC in 27 seconds |
 | Stellar to Base USDC | Closed: Circle sets the fee after the burn, so an exact payout cannot be promised yet |
 | MoneyGram cash in and out | Not available: partner access pending |
 
