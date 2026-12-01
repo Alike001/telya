@@ -31,7 +31,7 @@ A working payments app on Stellar Testnet, live at telya.vercel.app.
 2. Payments by typing or speaking. Telya finds the person by username, shows the exact amount, fee and route, and nothing moves until the person approves.
 3. Three working routes: Stellar to Stellar, Base to Stellar through Circle CCTP (fast or free), and Base to Base. Three live fast transfers took 27, 31 and 48 seconds from approval to verified delivery.
 4. Agent Pass: a USDC allowance with an end time, enforced by an on-chain spending policy in the owner's smart account. In our live test an agent paid 0.1 USDC without the owner's passkey, then asked for 0.45 with 0.40 left, and Stellar refused.
-5. An MCP server, so any AI agent can connect with one Agent Pass key and pay inside a limit Stellar enforces.
+5. An MCP server. Anyone adds Telya to Claude, ChatGPT or Cursor with no key (https://telya.vercel.app/connect), asks it to pay someone, and approves with their own passkey. With an Agent Pass the AI pays alone, inside a limit Stellar enforces.
 6. A demo wallet that needs no sign-in: a real testnet account opened in the browser and funded on Stellar's own exchange.
 7. Payment links for people without Telya: they claim the money into a new account, Freighter or any Stellar address, and the sender can take it back until they do.
 8. Pay an email address, ask to be paid with a QR code, or split a bill, in one sentence.
