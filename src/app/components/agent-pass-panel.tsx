@@ -418,7 +418,7 @@ function AgentPassManagement({
       )}
 
       {smartAccountAddress && funds !== null && (
-        <p className="pass-funds">Your Stellar account has <strong>{displayAmount(funds)} USDC</strong>.
+        <p className="pass-funds">It spends from your Stellar account, which has <strong>{displayAmount(funds)} USDC</strong>.
           {Number(funds) === 0 && " Add some in Chat first."}</p>
       )}
 
@@ -456,6 +456,7 @@ function AgentPassManagement({
       ) : view === "active" && pass ? (
         <div className="active-pass-card">
           {/* Card Top */}
+          <div className="pass-face">
           <div className="active-pass-top">
             <div className="pass-badge active">
               <ShieldCheck className="badge-icon" />
@@ -482,6 +483,7 @@ function AgentPassManagement({
               <span>{progressPercent}% used</span>
               <span className="proof-text">{remainingAmount} USDC left</span>
             </div>
+          </div>
           </div>
 
           {/* Parameters & Verification */}

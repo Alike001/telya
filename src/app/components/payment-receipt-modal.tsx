@@ -67,7 +67,7 @@ export function PaymentReceiptModal({ payment, onClose }: {
         <footer>
           <button type="button" className="button quiet" onClick={() => window.print()}>Save</button>
           <button type="button" className="button" onClick={() => { void share(); }}>{copied ? "Copied" : canShare ? "Share" : "Copy"}</button>
-          {!canShare && <a className="button" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+          {!canShare && <a className="button" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" title="Opens WhatsApp with this receipt written. You choose who gets it.">WhatsApp</a>}
         </footer>
       </div>
     </dialog>

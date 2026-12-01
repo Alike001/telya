@@ -8,4 +8,4 @@ export function stellarToBaseEnabled(): boolean {
 }
 
 export const STELLAR_TO_BASE_UNAVAILABLE =
-  "Sending from Stellar to Base isn't available yet. No transaction was submitted.";
+  "Sending from Stellar to Base isn't available yet, and nothing was sent. You can pay a Base address from your Base wallet, or pay them on Stellar.";

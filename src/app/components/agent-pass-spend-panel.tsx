@@ -165,7 +165,7 @@ export function AgentPassSpendPanel({
       <div className="security-guarantee-box" role="status">
         <Bot className="mini-shield" />
         <p>
-          The agent’s key is on the device that made this pass, so it can only pay from there. You can still end it here.
+          This device has no key for this pass. It was made on another device, or you signed out here, which removes the key. End it and make a new one.
         </p>
       </div>
     );
