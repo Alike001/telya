@@ -115,3 +115,6 @@ On December 1, 2026 Hammed found that a payment Stellar refused to the agent wai
 
 ## D-031 — Who paid, which network, and what works
 On December 1, 2026 Hammed asked how the chat chooses a network and for Stellar to Base to be clearly marked. A network is never guessed: when both could pay, the question states the verified balance, time and cost of each. Stellar to Base is not offered as an answer. A payment is called the agent's only when the relayer did not record the owner as its signer. Signing out removes the agent key, and Settings says so before. Balances can be hidden from the balance card.
+
+## D-032 — Remembered people, plain permissions and receipts as pictures
+On December 1, 2026 Hammed asked whether a person must be saved before being paid. They need not be: a username works at once, and people actually paid, or who paid, appear from verified records until saved. "Steller" and "Stella" are read as Stellar outside usernames, and "on Stellar to X on Stellar" names both sides; two different networks are still refused. Receipts are drawn as a picture on the device from facts already verified. Plain answers about limits are kept in one file used by the landing page and docs, and repeated in the README.
