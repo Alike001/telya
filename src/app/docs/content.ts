@@ -126,9 +126,20 @@ export const DOCS: readonly DocPage[] = [
     ],
   },
   {
+    slug: "roadmap", group: "Trust", title: "Roadmap",
+    summary: "What is done, what comes next, and what must be true before Mainnet.",
+    sections: [
+      { title: "Done", blocks: [list("Passkey smart accounts with sponsored fees", "Stellar to Stellar, Base to Stellar (fast and free) and Base to Base USDC", "Agent Pass: limit, end time, refusal and ending, enforced on Stellar", "Usernames, chat, voice, receipts and activity")] },
+      { title: "Next: the first three months", blocks: [list("An exact rule for Stellar to Base, then opening it", "Cash in and out through a licensed Stellar partner, using SEP-24 and SEP-45", "Payment requests and recurring payments", "Passkey recovery across devices", "Better Nigerian Pidgin, then Hausa, Igbo, Yoruba and Twi", "Base payments without buying gas")] },
+      { title: "After that: agents and teams", blocks: [list("Agent Pass for teams, with approvals and statements", "An agent key held in the agent's own service instead of a browser", "Payouts to many people at once", "A developer API for Agent Pass")] },
+      { title: "Before Mainnet", blocks: [list("An independent security review", "Production providers and monitoring, with alerts and a pause", "Risk limits for each account and each day", "Legal and licensing advice for each country"), note("These are plans. Telya runs on test networks today, and no date is promised.")] },
+    ],
+  },
+  {
     slug: "judge-walkthrough", group: "For judges and builders", title: "Judge walkthrough",
     summary: "Five minutes through the product, with proof for each claim.",
     sections: [
+      { title: "Watch it first", blocks: [{ kind: "links", items: [["Demo film, under three minutes", "https://youtu.be/3VpPL_NQNsc"], ["Pitch deck", "https://telya.vercel.app/telya-pitch.pdf"]] }] },
       { title: "Without an account", blocks: [steps(
         ["Open the evidence below", "Each link is a public explorer."], ["Open the app", "Look around as a guest."], ["Open Settings", "Service status is checked live."],
       )] },
