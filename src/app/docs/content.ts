@@ -161,11 +161,12 @@ export const DOCS: readonly DocPage[] = [
     sections: [
       { title: "Watch it first", blocks: [{ kind: "links", items: [["Demo film, under three minutes", "https://youtu.be/3VpPL_NQNsc"], ["Pitch deck", "https://telya.vercel.app/telya-pitch.pdf"]] }] },
       { title: "Without an account", blocks: [steps(
-        ["Open the evidence below", "Each link is a public explorer."], ["Open the app", "Look around as a guest."], ["Open Settings", "Service status is checked live."],
+        ["Open the app in a private window", "A real testnet wallet opens with 20 test USDC. No sign-in."], ["Pay", "Type: Send 1 USDC to @kola. Approve, then view the receipt and its proof."], ["Pay by link", "Type: Send 2 USDC to ada@example.com. Then take it back."], ["Split a bill", "Type: Split 30 between 3."], ["Agent Pass", "Create the pass, pay 0.5, then 1.5. Stellar refuses the second."], ["Open the evidence below", "Each link is a public explorer."],
       )] },
+      { title: "From your AI app", blocks: [steps(["Open telya.vercel.app/connect", "Add Telya to Claude, ChatGPT, Cursor, VS Code or Codex. There is no key."], ["Ask", "Pay @webghost 0.1 USDC with Telya."], ["Open the link it gives you", "Pay from your account, or from the demo wallet."])] },
       { title: "With an account", blocks: [steps(
         ["Create an account", "Sign in, pick a username, approve your passkey."], ["Talk to it", "Press the orange button and ask what it can do."],
-        ["Fund it", "Use Receive to get test USDC."], ["Pay", "Say: Send 0.1 USDC to a username. Check the card and approve."],
+        ["Fund it", "Use Add money to get test USDC."], ["Pay", "Say: Send 0.1 USDC to a username. Check the card and approve."],
         ["Follow it", "Open Activity, read the receipt, then refresh. It is still there."], ["Agent Pass", "Create 1 USDC, spend 0.1, try 0.95, see it refused, then revoke."],
       )] },
       { title: "Proof on-chain", blocks: [{ kind: "links", items: [

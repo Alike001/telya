@@ -13,6 +13,8 @@ This is the live continuation ledger. Codex must update it after every meaningfu
 
 ### Current verified snapshot — November 28
 
+**December 1, submitted:** Hammed submitted the Buildathon form before the deadline; the confirmation says top teams are announced December 2. PR #131 is merged and live. README and the judge walkthrough now have test steps for the demo wallet, AI apps and accounts.
+
 **December 1, AI apps tested live:** Hammed connected the deployed MCP to Claude (free plan) and used it from Codex. Codex prepared 1 USDC to @webghost; Hammed approved it with a passkey and Telya showed Delivered. The card rendered inside Claude and its link opened Telya. Reported by Hammed with screenshots; the transaction hash was not recorded here. Pay pages now open straight on the review card (PR pending merge). Still not proven live: MCP paying alone with a real Agent Pass.
 
 **December 1, AI apps (PR #130 merged):** MCP works with no key and people approve each payment (D-035); /connect adds it in one click; the demo wallet refills, restarts and has receipts; received payments have receipts. Demo flows run on Testnet from a browser. Not proven live: a payment approved from a real AI app.

@@ -4,7 +4,7 @@
 
 Send digital dollars on Stellar by saying who to pay, and give an AI agent an allowance instead of your wallet.
 
-[Open Telya](https://telya.vercel.app) · [Watch the film](https://youtu.be/3VpPL_NQNsc) · [See it on-chain](#see-it-on-chain) · [Try it](#try-it-in-five-minutes) · [Straight answers](#straight-answers) · [Pitch deck](https://telya.vercel.app/telya-pitch.pdf) · [Docs](https://telya.vercel.app/docs)
+[Open Telya](https://telya.vercel.app) · [Watch the film](https://youtu.be/3VpPL_NQNsc) · [See it on-chain](#see-it-on-chain) · [How to test](#how-to-test-it) · [Straight answers](#straight-answers) · [Pitch deck](https://telya.vercel.app/telya-pitch.pdf) · [Docs](https://telya.vercel.app/docs)
 
 [![Watch Telya in under three minutes](docs/assets/telya-landing.jpg)](https://youtu.be/3VpPL_NQNsc)
 
@@ -111,17 +111,34 @@ Made with the deployed app on December 1, 2026. Open any of them.
 
 Earlier acceptance runs are in the [evidence manifest](product/EVIDENCE-MANIFEST.md).
 
-## Try it in five minutes
+## How to test it
 
-1. Open [telya.vercel.app/app](https://telya.vercel.app/app) in a browser that supports passkeys. You can look around first.
-2. Sign in, pick a username and approve the passkey prompt.
-3. Get testnet USDC. Either a Telya user pays your username, or: add a Base wallet, ask [Circle's faucet](https://faucet.circle.com/)
+### 1. No account (two minutes)
+
+1. Open [telya.vercel.app/app](https://telya.vercel.app/app) in a private window. A real testnet wallet opens with 20 test USDC.
+2. Type `Send 1 USDC to @kola`, press **Approve**, then **View receipt**. The proof link opens Stellar's explorer.
+3. Type `Send 2 USDC to ada@example.com`. Telya makes a payment link. Press **Take it back**.
+4. Type `Split 30 between 3` to get a QR code and link.
+5. Open **Agent Pass**, press **Create the pass**, then **Pay 0.5** and **Pay 1.5**. Stellar refuses the second.
+
+### 2. From your AI app (two minutes)
+
+1. Open [telya.vercel.app/connect](https://telya.vercel.app/connect) and add Telya to Claude, ChatGPT, Cursor, VS Code or Codex. There is no key.
+2. Ask: `Pay @webghost 0.1 USDC with Telya`.
+3. Open the link or card it gives you. Pay from your account, or from the demo wallet if you have none.
+
+### 3. With your own account (five minutes)
+
+1. Press **Sign in** in a browser that supports passkeys, pick a username and approve the passkey prompt.
+2. Get testnet USDC. Either a Telya user pays your username, or: add a Base wallet, ask [Circle's faucet](https://faucet.circle.com/)
    for USDC on Base Sepolia (you also need a little Base Sepolia ETH), then say `Move 5 USDC from Base to Stellar`.
-4. Say or type `Send 0.1 USDC from Stellar to @webghost`. Check the card, then approve.
-5. Open **Activity**: follow it, read the receipt, share it. Refresh: it is still there.
-6. Open **Agent Pass**: create 0.5, pay 0.1, try 0.45. Stellar refuses. End it.
+3. Say or type `Send 0.1 USDC from Stellar to @webghost`. Check the card, then approve.
+4. Open **Activity**: follow it, read the receipt, share it. Refresh: it is still there.
+5. Open **Agent Pass**: create 0.5, pay 0.1, try 0.45. Stellar refuses. End it.
 
-No account? Open the transactions above, or check [system health](https://telya.vercel.app/api/health).
+### 4. Without opening the app
+
+Open the [transactions above](#see-it-on-chain), or check [system health](https://telya.vercel.app/api/health).
 
 ## Straight answers
 
@@ -202,8 +219,8 @@ not need to learn bridges, gas and addresses to use them.
 
 ## Next
 
-An exact rule for Stellar to Base, cash in and out through a licensed Stellar partner (SEP-24 and SEP-45), payment
-requests, recurring payments, account recovery across devices, an independent security review, then Mainnet. See the
+An exact rule for Stellar to Base, cash in and out through a licensed Stellar partner (SEP-24 and SEP-45),
+sending payment emails for you, recurring payments, account recovery across devices, an independent security review, then Mainnet. See the
 [roadmap](https://telya.vercel.app/docs/roadmap).
 
 How it could earn: a small margin on fast transfers, a subscription for Agent Pass and team payouts, and a share of
