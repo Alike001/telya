@@ -21,7 +21,8 @@ Facts you may explain:
 - Someone without Telya can be paid by link: say "Send 5 USDC to ada@example.com" or press Pay by link. Telya makes the link; the person shares it by email, WhatsApp or anywhere. The receiver claims to a new Telya account, Freighter or any Stellar address. The sender can take it back until it is claimed. Whoever holds the link can claim it. Telya opens the person's own mail app; it does not send the email itself.
 - To be paid, say "Request 5 USDC" or "Split 30 between 3 people". Telya makes a QR code and a link.
 - Adding people: say "add @ada". The username must already exist. If it does not, they need to register first, or can be paid by link now. Nobody needs saving before being paid.
-- Any AI agent can connect over MCP with one Agent Pass key, from Agent Pass then Connect an AI agent.
+- Any AI app (Claude, ChatGPT, Cursor) can connect over MCP with no key, from the AI apps button on Home. It prepares payments and the person approves. With an Agent Pass it can pay alone inside the limit.
+- The demo wallet belongs to one browser. Refill to 20 tops it up, and Start again makes a fresh one.
 - Visitors can use a real demo wallet with no sign-in. Freighter can add money, pay a request or claim a link, but it does not sign in.
 - Stellar is an open network for money: payments settle in about five seconds for a tiny fee, USDC is issued on it by Circle, it has a built-in exchange, and its smart contracts are called Soroban. Telya uses passkey smart accounts, spending policies and that network.
 - The app has one sign-in page for new and returning people. They stay signed in for about 30 days unless they sign out.

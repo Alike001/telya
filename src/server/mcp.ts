@@ -10,7 +10,9 @@ import { getSqlClient } from "../../server/db/client.ts";
 import { readVerifiedWalletBalances } from "../../server/payments/balances.ts";
 import { quoteSupportedPaymentFees } from "../../server/payments/quotes.ts";
 import { openThrowaway, readUsdc } from "../demo/throwaway.ts";
-import { payRequestPath, readPayRequest } from "../domain/pay-request.ts";
+import { payRequestPath, readPayRequest, shareOf } from "../domain/pay-request.ts";
+import { toDataURL } from "qrcode";
+import { CARD_HTML, CARD_MIME, CARD_URI } from "./mcp-card.ts";
 import { explainAgentRefusal } from "../domain/agent-error.ts";
 import { AgentRefusedError, signAgentTransfer } from "../stellar/agent-sign.ts";
 import { decodePassKey } from "../stellar/pass-key.ts";
@@ -26,29 +28,31 @@ const APP = "https://telya.vercel.app";
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const tool = (name: string, title: string, description: string, properties: Record<string, unknown> = {}, required: string[] = [], readOnly = true) => ({
   name, title, description, inputSchema: { type: "object", properties, required, additionalProperties: false },
+  ...(name === "telya_prepare" || name === "telya_request" ? { _meta: { ui: { resourceUri: CARD_URI }, "ui/resourceUri": CARD_URI, "openai/outputTemplate": CARD_URI } } : {}),
   annotations: { readOnlyHint: readOnly, destructiveHint: !readOnly, idempotentHint: true, openWorldHint: true },
 });
 
 export const MCP_TOOLS = [
-  tool("telya_about", "About Telya", "What Telya is, what works today, and how to get an Agent Pass key. Needs no key."),
+  tool("telya_about", "About Telya", "What Telya is, what works today, and how to pay. Needs no key."),
   tool("telya_pass", "Check the allowance", "How much this Agent Pass may spend, what it has spent, what is left, and when it ends."),
-  tool("telya_find", "Find a person", "Check that a Telya username exists and can receive USDC on Stellar before paying.", { username: { type: "string", description: "For example @kola" } }, ["username"]),
-  tool("telya_pay", "Pay from the allowance", "Pay testnet USDC on Stellar from this Agent Pass. Stellar refuses anything over the allowance or after its end. Ask the person you work for before paying someone they did not name. Reuse the same request_id to retry safely: it never pays twice.",
+  tool("telya_find", "Find a person", "Check that a Telya username exists and can receive USDC on Stellar. Needs no key.", { username: { type: "string", description: "For example @kola" } }, ["username"]),
+  tool("telya_pay", "Pay alone from an allowance", "Needs an Agent Pass key. Pay testnet USDC on Stellar from this Agent Pass. Stellar refuses anything over the allowance or after its end. Ask the person you work for before paying someone they did not name. Reuse the same request_id to retry safely: it never pays twice.",
     { to: { type: "string", description: "A Telya username such as @kola, or a Stellar address" }, amount: { type: "string", description: "USDC as a decimal string, for example 0.10" }, request_id: { type: "string", description: "A unique id for this payment, 8 to 64 letters, digits or dashes" } }, ["to", "amount", "request_id"], false),
   tool("telya_pay_link", "Pay someone without Telya", "Pay testnet USDC from this Agent Pass into a link for someone who has no Telya account, for example to email to them. Whoever holds the link can claim the money, so give it only to the person it is for. Reuse the same request_id to get the same link again: it never pays twice.",
     { amount: { type: "string", description: "USDC as a decimal string" }, request_id: { type: "string", description: "A unique id, 8 to 64 letters, digits or dashes. Keep it: it recovers the link." } }, ["amount", "request_id"], false),
-  tool("telya_request", "Ask to be paid", "Make a link that asks someone to pay the owner of this pass on Stellar. Nothing moves until that person approves.", { amount: { type: "string" } }, ["amount"]),
-  tool("telya_prepare", "Prepare a payment for approval", "For a payment this pass can't make, such as one from Base. Returns a link the owner opens to review and approve themselves. Works for Stellar to Stellar, Base to Stellar and Base to Base. Nothing moves.",
-    { to: { type: "string", description: "A Telya username or an address" }, amount: { type: "string" }, from: { type: "string", enum: ["stellar", "base"] }, on: { type: "string", enum: ["stellar", "base"], description: "The network it should arrive on" } }, ["to", "amount", "from", "on"]),
+  tool("telya_request", "Ask to be paid", "Make a payment request: a link and QR code asking someone to pay a Telya username on Stellar. Needs no key and moves nothing. To split a bill, give the total and how many people, counting the person asking.", { amount: { type: "string", description: "USDC as a decimal string" }, to: { type: "string", description: "The username or Stellar address to be paid. Ask the person for theirs." }, people: { type: "integer", minimum: 1, maximum: 50 } }, ["amount", "to"]),
+  tool("telya_prepare", "Pay someone", "Pay a person with Telya. Needs no key. Returns a card, a link and a QR code; the person reviews it in Telya and approves with their own passkey or wallet, so nothing moves until they do. Works for Stellar to Stellar, Base to Stellar and Base to Base. This is the normal way to pay.",
+    { to: { type: "string", description: "A Telya username or an address" }, amount: { type: "string" }, from: { type: "string", enum: ["stellar", "base"], description: "Only if the person said where the money leaves from" }, on: { type: "string", enum: ["stellar", "base"], description: "Only if the person said where it should arrive" } }, ["to", "amount"]),
   tool("telya_payments", "Recent agent payments", "Payments this owner's agent made, newest first, with public proof."),
 ] as const;
 
 type Pass = { readonly user: AuthenticatedUser; readonly username: string | null; readonly smartAccount: string; readonly ruleId: number; readonly secret: string; readonly agentAddress: string;
   readonly limit: bigint; readonly spent: bigint; readonly validUntilLedger: number };
-type Result = { readonly text: string; readonly data?: Record<string, unknown>; readonly failed?: boolean };
+type Result = { readonly qr?: string; readonly text: string; readonly data?: Record<string, unknown>; readonly failed?: boolean };
 
 const amount = (raw: bigint) => stellarUsdcAmountFromRawUnits(raw).replace(/\.?0+$/, "") || "0";
 const proof = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+const KEYLESS = ["telya_find", "telya_request", "telya_prepare"] as const;
 const need = (name: string) => { const value = process.env[name]?.trim(); if (!value) throw new Error("unavailable"); return value; };
 
 /** The key proves itself: it must match an active pass recorded on this exact account and rule. */
@@ -193,27 +197,50 @@ async function payLink(pass: Pass, input: Record<string, unknown>, relay: Relay)
   return { ...paid, text: `${paid.text}\nClaim link: ${url}\nWhoever holds this link can take the money, so give it only to the person it is for.`, data: { ...paid.data, claim: url } };
 }
 
-export function requestLink(to: string | null, input: Record<string, unknown>): Result {
-  const found = to ? readPayRequest(new URLSearchParams({ to, amount: String(input.amount ?? ""), on: "stellar" })) : null;
-  return found ? { text: `Anyone can open this to pay ${found.amount} USDC. They approve it themselves: ${APP}${payRequestPath(found)}`, data: { url: `${APP}${payRequestPath(found)}` } }
-    : { text: "Give one exact amount, such as 0.10.", failed: true };
+export function requestLink(to: unknown, input: Record<string, unknown>): Result {
+  const people = input.people === undefined ? 1 : Number(input.people);
+  const asked = readPayRequest(new URLSearchParams({ to: String(to ?? ""), amount: String(input.amount ?? ""), on: "stellar" }));
+  if (!asked || asked.to.startsWith("0x") || !Number.isInteger(people) || people < 1 || people > 50) return { text: "Give who should be paid, one exact amount such as 0.10, and at most 50 people.", failed: true };
+  const amount = shareOf(asked.amount, people);
+  if (!(Number(amount) > 0)) return { text: "That splits into nothing. Use a larger amount.", failed: true };
+  const url = `${APP}${payRequestPath({ ...asked, amount })}`;
+  return { text: `${people > 1 ? `Each person pays ${amount} USDC` : `Anyone can open this to pay ${amount} USDC`}. They approve it themselves: ${url}`, data: { kind: "request", url, amount, to: label(asked.to), people } };
 }
 
+const label = (to: string) => to.length > 30 ? `${to.slice(0, 6)}…${to.slice(-4)}` : `@${to}`;
+
+/** Nothing is guessed: a network the person didn't name is left for them to choose in Telya. */
 export function prepareLink(input: Record<string, unknown>): Result {
   const { from, on } = input;
-  if ((from !== "stellar" && from !== "base") || (on !== "stellar" && on !== "base")) return { text: "Say which network it leaves from and which it arrives on: stellar or base. Ask the person if you don’t know.", failed: true };
-  if (from === "stellar" && on === "base") return { text: "Stellar to Base isn’t open, because Circle’s fee there can change after approval.", failed: true };
-  const found = readPayRequest(new URLSearchParams({ to: String(input.to ?? ""), amount: String(input.amount ?? ""), from, on }));
-  if (!found || (found.to.startsWith("0x") && on !== "base") || (/^[GC][A-Z2-7]{55}$/.test(found.to) && on !== "stellar")) return { text: "Give one recipient that matches the arrival network, and one exact amount.", failed: true };
-  return { text: `Nothing has moved. The owner opens this, reviews it and approves it: ${APP}${payRequestPath(found)}`, data: { url: `${APP}${payRequestPath(found)}`, moved: false } };
+  const known = (value: unknown) => value === undefined || value === "stellar" || value === "base";
+  if (!known(from) || !known(on)) return { text: "Networks are stellar or base. Leave them out if the person didn’t say.", failed: true };
+  const wide = readPayRequest(new URLSearchParams({ to: String(input.to ?? ""), amount: String(input.amount ?? "") }));
+  if (!wide) return { text: "Give one Telya username or address, and one exact amount such as 0.10.", failed: true };
+  const only = wide.to.startsWith("0x") ? "base" : /^[GC][A-Z2-7]{55}$/.test(wide.to) ? "stellar" : undefined;
+  if (only && on && only !== on) return { text: "That address is on the other network. Check it with the person.", failed: true };
+  const arrives = (on ?? only) as "stellar" | "base" | undefined;
+  if (from === "stellar" && arrives === "base") return { text: "Stellar to Base isn’t open, because Circle’s fee there can change after approval.", failed: true };
+  const url = `${APP}${payRequestPath({ to: wide.to, amount: wide.amount, from: from as string | undefined ?? null, on: arrives ?? null })}`;
+  return { text: `Nothing has moved yet. Open this to review and approve: ${url}`, data: { kind: "pay", url, amount: wide.amount, to: label(wide.to), from: from ?? null, on: arrives ?? null, moved: false } };
+}
+
+const seen = new Map<string, { count: number; since: number }>();
+function tooMany(request: Request): boolean {
+  const who = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const now = Date.now();
+  const entry = seen.get(who);
+  if (entry && now - entry.since < 60_000) return (entry.count += 1) > 30;
+  if (seen.size > 5_000) seen.clear();
+  seen.set(who, { count: 1, since: now });
+  return false;
 }
 
 const ABOUT: Result = {
-  text: "Telya sends testnet USDC on Stellar. A person makes an Agent Pass in the app (an amount and an end time), presses Connect an AI agent, and gives you the key. You can then check the allowance, find people and pay within it. The limit lives in the person’s own smart account, so Stellar refuses anything beyond it, whatever you or Telya’s server do. Get a key: https://telya.vercel.app/app#agent-pass",
-  data: { app: "https://telya.vercel.app", docs: "https://telya.vercel.app/docs/mcp", network: "Stellar Testnet", asset: "USDC", realMoney: false },
+  text: "Telya sends testnet USDC on Stellar and Base. To pay someone, call telya_prepare: it gives a card, link and QR code, and the person approves with their own passkey. To be paid or split a bill, call telya_request. Neither needs a key. Someone without an account can open the link in Telya’s free demo wallet. If a person wants you to pay without asking each time, they can make an Agent Pass at https://telya.vercel.app/app#agent-pass and connect you with its key: Stellar refuses anything over its limit.",
+  data: { app: APP, connect: `${APP}/connect`, docs: `${APP}/docs/mcp`, network: "Testnet", asset: "USDC", realMoney: false },
 };
 
-export function createMcpHandler(options: { readonly relay: Relay; readonly findPass?: typeof findPass; readonly run?: (name: string, pass: Pass, input: Record<string, unknown>) => Promise<Result> }) {
+export function createMcpHandler(options: { readonly relay: Relay; readonly findPass?: typeof findPass; readonly find?: typeof find; readonly run?: (name: string, pass: Pass, input: Record<string, unknown>) => Promise<Result> }) {
   const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store", "access-control-allow-origin": "*" } });
   return async function handleMcp(request: Request): Promise<Response> {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "authorization, content-type, mcp-protocol-version, mcp-session-id, accept" } });
@@ -234,10 +261,14 @@ export function createMcpHandler(options: { readonly relay: Relay; readonly find
     const params = call.params && typeof call.params === "object" ? call.params : {};
     if (call.method === "initialize") {
       const asked = String(params.protocolVersion ?? "");
-      return ok({ protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "telya", title: "Telya", version: "1.0.0" },
-        instructions: "Pay testnet USDC on Stellar from a person's Agent Pass. Check telya_pass first. Never pay anyone the person did not ask you to pay. If Stellar refuses, say so plainly and do not try to split the payment to get around the limit." });
+      return ok({ protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: { name: "telya", title: "Telya", version: "1.1.0", websiteUrl: APP, icons: [{ src: `${APP}/icon.svg`, mimeType: "image/svg+xml" }] },
+        instructions: "Telya pays people in testnet USDC. Use telya_prepare to pay and telya_request to be paid: neither needs a key, and the person approves every payment themselves. Give them the link even when a card is shown. Never say a payment was made unless a tool says delivered. Use telya_pay only if an Agent Pass key is connected and they want you to pay without asking; check telya_pass first. Never pay anyone the person did not ask you to pay. If Stellar refuses, say so plainly and do not try to split the payment to get around the limit." });
     }
     if (call.method === "ping") return ok({});
+    const card = { uri: CARD_URI, name: "Telya pay card", mimeType: CARD_MIME, _meta: { ui: { prefersBorder: false } } };
+    if (call.method === "resources/list") return ok({ resources: [card] });
+    if (call.method === "resources/templates/list") return ok({ resourceTemplates: [] });
+    if (call.method === "resources/read") return params.uri === CARD_URI ? ok({ contents: [{ ...card, text: CARD_HTML }] }) : reply({ jsonrpc: "2.0", id: call.id, error: { code: -32002, message: "Resource not found" } });
     if (call.method === "tools/list") return ok({ tools: MCP_TOOLS });
     if (call.method !== "tools/call") return reply({ jsonrpc: "2.0", id: call.id, error: { code: -32601, message: "Method not found" } });
     const name = String(params.name ?? "");
@@ -246,19 +277,27 @@ export function createMcpHandler(options: { readonly relay: Relay; readonly find
     let result: Result;
     try {
       if (name === "telya_about") result = ABOUT;
-      else {
+      else if ((KEYLESS as readonly string[]).includes(name)) {
+        result = tooMany(request) ? { text: "That’s a lot at once. Wait a minute and try again.", failed: true }
+          : name === "telya_find" ? await (options.find ?? find)(input.username)
+          : name === "telya_request" ? requestLink(input.to, input) : prepareLink(input);
+        const to = input.to;
+        if (name !== "telya_find" && !result.failed && typeof to === "string" && /^@?[a-z0-9_]{3,30}$/i.test(to.trim())) {
+          const found = await (options.find ?? find)(to);
+          if (found.data?.found !== true) result = { failed: true, text: `${found.text} Check the spelling with the person. They can still be paid by link: open ${APP}/app and choose Pay by link.` };
+        }
+        if (typeof result.data?.url === "string") result = { ...result, qr: await toDataURL(result.data.url, { margin: 1, width: 240 }) };
+      } else {
         const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1] ?? null;
         const pass = await (options.findPass ?? findPass)(bearer);
         result = !pass ? { text: "This needs an active Agent Pass key. The person can make one at https://telya.vercel.app/app#agent-pass and press Connect an AI agent.", failed: true }
           : options.run ? await options.run(name, pass, input)
-          : name === "telya_pass" ? await describePass(pass) : name === "telya_find" ? await find(input.username)
-          : name === "telya_payments" ? await payments(pass)
-          : name === "telya_request" ? requestLink(pass.username ?? pass.smartAccount, input) : name === "telya_prepare" ? prepareLink(input)
+          : name === "telya_pass" ? await describePass(pass) : name === "telya_payments" ? await payments(pass)
           : name === "telya_pay_link" ? await payLink(pass, input, options.relay) : await pay(pass, input, options.relay);
       }
     } catch {
       result = { text: "Telya couldn’t finish that. Before trying a payment again, check telya_payments, and reuse the same request_id.", failed: true };
     }
-    return ok({ content: [{ type: "text", text: result.text }], ...(result.data ? { structuredContent: result.data } : {}), isError: result.failed === true });
+    return ok({ content: [{ type: "text", text: result.text }], ...(result.data ? { structuredContent: result.data } : {}), ...(result.qr ? { _meta: { "telya/qr": result.qr } } : {}), isError: result.failed === true });
   };
 }
