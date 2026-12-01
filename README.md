@@ -55,7 +55,7 @@ smart account, so going over it is refused by the network, not by our server. En
 
 ![The agent asked for 0.45 with 0.4 left, and Stellar said no](docs/assets/telya-agent-refused.jpg)
 
-**Use it in your AI app, with no key.** Telya is an MCP server. [Add it in one click](https://telya.vercel.app/connect) to Claude, Cursor or VS Code, or run one command, then ask: *"Pay @webghost 1 USDC with Telya."* Your AI shows a card, a link and a QR code, and you approve with your own passkey or wallet.
+**Use it in your AI app, with no key.** Telya is an MCP server. [Add it here](https://telya.vercel.app/connect) to Claude, ChatGPT, Cursor or VS Code, or run one command, then ask: *"Pay @webghost 1 USDC with Telya."* Your AI shows a card, a link and a QR code, and you approve with your own passkey or wallet.
 
 ```bash
 claude mcp add --transport http telya https://telya.vercel.app/api/mcp
@@ -86,7 +86,7 @@ Stellar, so it holds even against a misbehaving agent or our own server. [How to
 | Passkey account, sponsored fees, usernames | Proven live |
 | Demo wallet with no sign-in | Built. Run end to end on Testnet |
 | Payment links: pay, claim, take back | Built. Demo wallet to claim run end to end on Testnet; paying one from a passkey account not yet proven live |
-| MCP in AI apps, no key | Built. Checked with the official MCP client and a simulated MCP Apps host. A payment approved from a live AI app not yet recorded |
+| MCP in AI apps, no key | Live. On December 1 a person asked Codex to pay 1 USDC, approved it with their passkey and it was delivered; the card also ran inside Claude |
 | MCP paying alone from an Agent Pass | Built. Signing and refusal proven on Testnet with a separate smart account; a live agent on the deployed app not yet recorded |
 | Chat, voice, saved chats, receipts as pictures | Built. Payments can still be typed if the AI is unavailable |
 | Stellar to Base USDC | **Not yet.** Circle's delivery fee can change after approval, so an exact payout cannot be promised |

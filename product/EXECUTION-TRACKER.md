@@ -13,7 +13,9 @@ This is the live continuation ledger. Codex must update it after every meaningfu
 
 ### Current verified snapshot — November 28
 
-**December 1, AI apps (PR pending merge):** MCP works with no key and people approve each payment (D-035); /connect adds it in one click; the demo wallet refills, restarts and has receipts; received payments have receipts. Demo flows run on Testnet from a browser. Not proven live: a payment approved from a real AI app.
+**December 1, AI apps tested live:** Hammed connected the deployed MCP to Claude (free plan) and used it from Codex. Codex prepared 1 USDC to @webghost; Hammed approved it with a passkey and Telya showed Delivered. The card rendered inside Claude and its link opened Telya. Reported by Hammed with screenshots; the transaction hash was not recorded here. Pay pages now open straight on the review card (PR pending merge). Still not proven live: MCP paying alone with a real Agent Pass.
+
+**December 1, AI apps (PR #130 merged):** MCP works with no key and people approve each payment (D-035); /connect adds it in one click; the demo wallet refills, restarts and has receipts; received payments have receipts. Demo flows run on Testnet from a browser. Not proven live: a payment approved from a real AI app.
 
 **December 1, senior review (PR #129 merged):** demo wallet, payment cards, claim links, Freighter, token marks and an MCP server under D-033. Run end to end on Testnet from a browser with no sign-in: account opened and funded in 10 seconds, link paid and claimed, demo friend paid. MCP signing and contract refusal proven on Testnet. Not proven live: a link paid from a passkey account, Freighter, and an agent on the deployed MCP endpoint.
 
