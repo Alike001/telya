@@ -6,6 +6,7 @@ import { useLoginWithEmail, useLoginWithOAuth, usePrivy } from "@privy-io/react-
 
 import { parseAccountSummary } from "../account-summary";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { StellarLogo } from "../components/token-logos";
 import { Logo } from "../components/logo";
 import { safeNext } from "../sign-in";
 
@@ -89,8 +90,9 @@ function SignInForm() {
       <div className="gate-card">
         {ready && authenticated ? <><h1>You’re in</h1><p role="status">Opening Telya…</p></> : step === "email" ? (
           <>
-            <h1>Sign in or sign up</h1>
-            <p>One step for both. You stay signed in on this device until you sign out.</p>
+            <span className="gate-mark"><StellarLogo /></span>
+            <h1>Your Stellar account</h1>
+            <p>New or returning, it’s one step. Your fingerprint, face or PIN becomes the key.</p>
             {methods.google && <button type="button" className="button quiet wide" disabled={!ready || busy}
               onClick={() => { void initOAuth({ provider: "google" }).catch(() => setProblem("Google sign-in didn’t open. Try email instead.")); }}>Continue with Google</button>}
             <form onSubmit={(event) => { event.preventDefault(); void send(); }}>
@@ -99,8 +101,8 @@ function SignInForm() {
                 onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
               <button type="submit" className="button wide" disabled={!ready || busy}>{busy ? "Sending code…" : "Email me a code"}</button>
             </form>
-            {methods.wallet && <button type="button" className="text-link" disabled={!ready} onClick={() => login({ loginMethods: ["wallet"] })}>Use a Base wallet instead</button>}
-            <Link className="text-link" href="/app">Look around first</Link>
+            <Link className="text-link" href="/app">Try the demo wallet first</Link>
+            {methods.wallet && <details className="other-ways"><summary>I signed up with an EVM wallet</summary><button type="button" className="text-link" disabled={!ready} onClick={() => login({ loginMethods: ["wallet"] })}>Continue with it</button></details>}
           </>
         ) : (
           <>

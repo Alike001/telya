@@ -9,6 +9,7 @@ import { authenticatedFetch } from "../authenticated-fetch";
 import { goToSignIn } from "../sign-in";
 import { AccountToolsPanel } from "./account-tools-panel";
 import { ConversationalHome } from "./conversational-home";
+import { DemoActivity, DemoPassPanel, DemoPeople } from "./demo-panels";
 import { MovingBanner } from "./moving-banner";
 import { PaymentActivityPanel } from "./payment-activity-panel";
 import { ReceiveCard } from "./receive-card";
@@ -48,6 +49,7 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
     setAccount((current) => current ? { ...current, baseAddress: address } : current);
     window.dispatchEvent(new Event("telya:wallet-linked"));
   });
+  const guest = ready && !authenticated;
   const openReceive = () => {
     if (ready && !authenticated) goToSignIn();
     else receiveRef.current?.showModal();
@@ -64,8 +66,8 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
               onReceive={openReceive} onLinkBase={base.link} linkingBase={base.busy} />
           </div>
         </section>
-        <section hidden={view !== "activity"} aria-label="Activity" className="page"><PaymentActivityPanel active={view === "activity"} /></section>
-        <AccountToolsPanel view={view} />
+        <section hidden={view !== "activity"} aria-label="Activity" className="page">{guest ? <DemoActivity /> : <PaymentActivityPanel active={view === "activity"} />}</section>
+        {guest ? <><section hidden={view !== "contacts"} aria-label="People" className="page"><DemoPeople /></section><section hidden={view !== "agent-pass"} aria-label="Agent Pass" className="page"><DemoPassPanel /></section></> : <AccountToolsPanel view={view} />}
         <section hidden={view !== "settings"} aria-label="Settings" className="page">
           <SettingsPanel active={view === "settings"} account={account} onSignOut={onSignOut} />
         </section>

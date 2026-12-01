@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 
+import { fundFromFreighter } from "./freighter";
+import { StellarLogo } from "./token-logos";
 import { prefillPayment } from "./prefill-payment";
 
 /** One tap to copy, with the start and end in view so it can be checked. */
@@ -15,6 +17,26 @@ export function CopyAddress({ label, value, hint }: { readonly label: string; re
       <span><strong>{label}</strong><small>{value.length > 30 ? `${value.slice(0, 10)}…${value.slice(-8)}` : value}{hint ? `. ${hint}` : ""}</small></span>
       <b aria-live="polite">{copied ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy</>}</b>
     </button>
+  );
+}
+
+function FreighterFund({ address }: { readonly address: string }) {
+  const [amount, setAmount] = useState("5");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  return (
+    <form className="freighter" onSubmit={(event) => {
+      event.preventDefault();
+      setBusy(true);
+      setSaid("");
+      void fundFromFreighter(address, amount).then(() => { setSaid(`${amount} USDC arrived from Freighter.`); window.dispatchEvent(new Event("telya:wallet-linked")); window.dispatchEvent(new Event("telya:payment-changed")); })
+        .catch((error: unknown) => setSaid(error instanceof Error ? error.message : "Freighter didn’t finish. Nothing moved.")).finally(() => setBusy(false));
+    }}>
+      <strong><StellarLogo />From Freighter</strong>
+      <span><input inputMode="decimal" aria-label="Amount in USDC" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d.]/g, "").slice(0, 10))} />USDC</span>
+      <button type="submit" className="button" disabled={busy || !(Number(amount) > 0)}>{busy ? "Waiting…" : "Add"}</button>
+      {said && <p role="status">{said}</p>}
+    </form>
   );
 }
 
@@ -39,6 +61,7 @@ export function ReceiveCard({ address, baseAddress = null, username, onLinkBase,
       <CopyAddress label="Your Stellar address" value={address} hint="Send only USDC here" />
       {baseAddress ? <CopyAddress label="Your Base address" value={baseAddress} hint="Send only USDC here" />
         : onLinkBase && <button type="button" className="copy-row" onClick={onLinkBase}><span><strong>Base wallet</strong><small>Optional. Needed only to pay from Base.</small></span><b>Link</b></button>}
+      <FreighterFund address={address} />
       <div className="add-steps">
         <strong>Get free testnet USDC</strong>
         <ol>

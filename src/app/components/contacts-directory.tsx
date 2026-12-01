@@ -162,7 +162,9 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
       });
       const payload: unknown = await response.json();
       const saved = response.ok ? parseSavedContact(payload) : null;
-      if (!saved) throw new Error("That username could not be saved as a verified contact.");
+      if (!saved) throw new Error(response.status === 404
+        ? `@${name.replace(/^@/, "")} can’t be added: nobody has that username yet, they have no wallet, or it’s yours. To pay someone new, go Home and choose Pay by link.`
+        : "I couldn’t save that person just now. Please try again.");
       if (!guard.isActive()) return;
       window.dispatchEvent(new Event("telya:people-changed"));
       setContacts((previous) => [saved, ...previous.filter((contact) => contact.id !== saved.id)]);
