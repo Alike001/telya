@@ -464,6 +464,8 @@ export async function getPaymentWithEvents(
       p.destination_network,
       p.rail,
       p.recipient_address,
+      p.recipient_username,
+      p.idempotency_key,
       p.expected_recipient_amount,
       p.verified_recipient_address,
       p.verified_recipient_amount,
@@ -521,7 +523,7 @@ export async function listPayments(
     )
     SELECT
       p.id, p.status, p.route_id, p.source_network, p.destination_network,
-      p.rail, p.recipient_address, p.expected_recipient_amount,
+      p.rail, p.recipient_address, p.recipient_username, p.idempotency_key, p.expected_recipient_amount,
       p.verified_recipient_address, p.verified_recipient_amount,
       p.source_transaction_hash, p.destination_transaction_hash,
       p.failure_code, p.fees, p.created_at, p.updated_at

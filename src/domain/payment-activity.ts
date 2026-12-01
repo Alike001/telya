@@ -31,7 +31,14 @@ export type PersistedPayment = {
   readonly updatedAt: string;
   readonly completedAt: string | null;
   readonly events: readonly PersistedPaymentEvent[];
+  readonly recipientUsername?: string | null;
+  /** Prepared for an Agent Pass. Only the agent may pay it; it never waits for the owner. */
+  readonly byAgent?: boolean;
 };
+
+export function payeeName(payment: Pick<PersistedPayment, "recipientUsername" | "recipientAddress">): string {
+  return payment.recipientUsername ? `@${payment.recipientUsername}` : `${payment.recipientAddress.slice(0, 6)}…${payment.recipientAddress.slice(-4)}`;
+}
 
 export type PaymentActivityPage = {
   readonly payments: readonly PersistedPayment[];
@@ -233,6 +240,8 @@ export function parsePersistedPayment(value: unknown, requireEvents = false): Pe
     updatedAt: payment.updatedAt,
     completedAt: completion?.completedAt ?? completion?.occurredAt ?? null,
     events,
+    recipientUsername: typeof payment.recipientUsername === "string" && /^[a-z0-9_]{3,30}$/i.test(payment.recipientUsername) ? payment.recipientUsername : null,
+    byAgent: payment.byAgent === true,
   };
 }
 

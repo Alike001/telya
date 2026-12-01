@@ -28,7 +28,9 @@ export function isActionable(payment: {
   readonly sourceTransactionHash: unknown;
   readonly destinationTransactionHash: unknown;
   readonly createdAt: string;
+  readonly byAgent?: boolean;
 }, now = Date.now()): boolean {
+  if (payment.byAgent) return false;
   if (payment.sourceTransactionHash !== null || payment.destinationTransactionHash !== null) return false;
   if (payment.routeId === "stellar_to_base" || payment.routeId === "stellar_to_base_cctp") return false;
   const age = now - Date.parse(payment.createdAt);

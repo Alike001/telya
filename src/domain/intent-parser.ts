@@ -60,7 +60,8 @@ export function parseNaturalLanguageIntent(
     lower.includes("balance") ||
     lower.includes("how much") ||
     lower === "bal" ||
-    lower.includes("check my wallet")
+    lower.includes("check my wallet") ||
+    /\bwetin (?:i|dey) (?:get|for|my)\b/.test(lower)
   ) {
     return {
       kind: "balance_check",
@@ -106,6 +107,7 @@ export function parseNaturalLanguageIntent(
     lower.includes("activity") ||
     lower.includes("history") ||
     lower.includes("where is my money") ||
+    /\bwhere (?:my )?money dey\b|\b(?:my )?money (?:don|never) reach\b/.test(lower) ||
     lower.includes("transactions") ||
     lower.includes("my payments") ||
     lower.includes("past payments")
