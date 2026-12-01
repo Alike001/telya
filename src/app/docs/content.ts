@@ -25,7 +25,7 @@ const TX = "https://stellar.expert/explorer/testnet/tx/";
 export const DOCS: readonly DocPage[] = [
   {
     slug: "getting-started", group: "Start", title: "Getting started",
-    summary: "Look around, create an account, get test money and make your first payment.",
+    summary: "Look around, create an account, get testnet USDC and make your first payment.",
     sections: [
       { title: "Look around", blocks: [text("Open the app and explore every screen without an account. Nothing you do as a guest can move money.")] },
       { title: "Create your account", blocks: [steps(
@@ -34,7 +34,7 @@ export const DOCS: readonly DocPage[] = [
         ["Approve your passkey", "Use your fingerprint, face or PIN once. Telya sets up the rest."],
         ["Start", "Telya pays the Stellar network fee. There is no seed phrase to write down."],
       ), note("A passkey works only on the web address where you made it. An account created somewhere else cannot be opened here.")] },
-      { title: "Get test money", blocks: [text("Open Receive, copy your address and request USDC on Stellar Testnet from Circle's faucet. Some faucets refuse addresses that start with C. If that happens, ask another Telya user to pay your username.")] },
+      { title: "Get testnet USDC", blocks: [text("Open Receive, copy your address and request USDC on Stellar Testnet from Circle's faucet. Some faucets refuse addresses that start with C. If that happens, ask another Telya user to pay your username.")] },
       { title: "Make your first payment", blocks: [say("Send 0.1 USDC to @username"), text("Telya finds the person, checks your balance and shows a review card. Read it, then approve. Open Activity to follow it.")] },
     ],
   },
@@ -140,11 +140,17 @@ export const DOCS: readonly DocPage[] = [
         ["Passkey payment with a sponsored fee", `${TX}fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f`],
         ["Base to Stellar: burn on Base", "https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e"],
         ["Base to Stellar: delivery on Stellar", `${TX}521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4`],
+        ["Fast Base to Stellar, 3 USDC in 27 seconds: burn on Base", "https://sepolia.basescan.org/tx/0x0fd891d40a7f263f0218c4afd429530c2c0b0e0a19e20579c0dac9bae5422318"],
+        ["Fast Base to Stellar: delivery on Stellar", `${TX}21868c82f04306d8e71a653f9641ad8b669ed421c7796ad4b2a5fb0cbe5978dd`],
+        ["Base to Base", "https://sepolia.basescan.org/tx/0x7a8a03cc053369feca69932f754a66860fa47de04d06d246f4aee6bf008a3903"],
+        ["Username payment approved by passkey, live app", `${TX}87fdc166fc14ff6b11552d703857b479f962298ced074f86b234bf6f89fb5de2`],
+        ["Agent Pass of 0.5 created, live app", `${TX}f8740cc5f2054a2d81174da329f7e024d9ac4ab3777b146e5b5d9cb0cfe964bc`],
+        ["Agent paid 0.1 by itself, live app", `${TX}532bdda00f51baa8590c2e6f2cbd8e5c8d3a808ef31875a6e7772f2b3e3aa837`],
         ["Agent Pass created", `${TX}bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13`],
         ["Agent spends within the limit", `${TX}4aa9de4971dc8f300b3a4e326daabeeba74a987c9cc3b6969e137eae4b92ed84`],
         ["Agent Pass revoked", `${TX}82039abc17fbb334551fb218b6e050ba7abc9637f96e8605f4a66671409ea58c`],
         ["Owner still in control", `${TX}249d59b88bdc9ef57d7a99491dfbb78382abe46a087d9265cb9f0b3b23825e28`],
-      ] }, note("Refused payments have no transaction, by design. These transactions came from acceptance runs of earlier builds.")] },
+      ] }, note("Refused payments have no transaction, by design. Those marked live app were made on the deployed app on December 1; the others came from acceptance runs of earlier builds.")] },
     ],
   },
   {

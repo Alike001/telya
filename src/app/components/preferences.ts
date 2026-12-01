@@ -8,10 +8,11 @@ export type Preferences = {
   readonly speakFirst: boolean;
   readonly voiceName: string;
   readonly rate: number;
+  readonly anyLanguage: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  hideBalances: false, speakReplies: true, speakFirst: true, voiceName: "", rate: 1,
+  hideBalances: false, speakReplies: true, speakFirst: true, voiceName: "", rate: 1, anyLanguage: false,
 };
 const KEY = "telya.preferences.v1";
 
@@ -24,6 +25,7 @@ export function parsePreferences(raw: string | null): Preferences {
       speakReplies: value.speakReplies !== false,
       speakFirst: value.speakFirst !== false,
       voiceName: typeof value.voiceName === "string" ? value.voiceName.slice(0, 120) : "",
+      anyLanguage: value.anyLanguage === true,
       rate: value.rate === 0.85 || value.rate === 1.2 ? value.rate : 1,
     };
   } catch {

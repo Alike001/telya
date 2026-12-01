@@ -70,7 +70,8 @@ async function activityReply(user: User): Promise<ChatReply> {
   const moving = items.filter((item) => !["completed", "failed", "awaiting_confirmation"].includes(String(item.status)));
   const pick = moving[0] ?? latest;
   const address = String(pick.recipient_address);
-  const text = `${moving.length > 0 ? "Your payment in progress" : "Your latest payment"} is ${amount(pick.expected_recipient_amount)} USDC to ${address.slice(0, 6)}…${address.slice(-4)}. Status: ${STAGES[String(pick.status)] ?? "recorded"}.${moving.length > 1 ? ` ${moving.length - 1} more ${moving.length === 2 ? "is" : "are"} also moving.` : ""}`;
+  const to = typeof pick.recipient_username === "string" ? `@${pick.recipient_username}` : `${address.slice(0, 6)}…${address.slice(-4)}`;
+  const text = `${moving.length > 0 ? "Your payment in progress" : "Your latest payment"} is ${amount(pick.expected_recipient_amount)} USDC to ${to}. Status: ${STAGES[String(pick.status)] ?? "recorded"}.${moving.length > 1 ? ` ${moving.length - 1} more ${moving.length === 2 ? "is" : "are"} also moving.` : ""}`;
   return { text, link: { label: "Open Activity", href: "#activity" } };
 }
 
@@ -99,7 +100,7 @@ export async function composeReply(
     case "agent_pass_check":
       return { text: "An Agent Pass gives an agent a limited USDC allowance that ends by itself and that you can revoke. Your pass and what it has spent are in Agent Pass.", link: { label: "Open Agent Pass", href: "#agent-pass" } };
     case "ramp_check":
-      return { text: "Cash in and out isn't available yet. For test money, press Add test money under your balance." };
+      return { text: "Cash in and out isn't available yet. To get testnet USDC, press Add money on the home screen." };
     case "judge_check":
       return { text: "The judge walkthrough takes about five minutes and links every claim to its proof.", link: { label: "Open walkthrough", href: "/docs/judge-walkthrough" } };
     case "clarification":

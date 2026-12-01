@@ -118,6 +118,12 @@ function AgentPassManagement({
   const sessionRef = useRef(agentSpendSession);
   sessionRef.current = agentSpendSession;
   const hashView = useHashView();
+  // Good news does not need to stay on screen.
+  useEffect(() => {
+    if (!successNotice) return;
+    const timer = setTimeout(() => setSuccessNotice(null), 5_000);
+    return () => clearTimeout(timer);
+  }, [successNotice]);
 
   // Creation form state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -131,6 +137,8 @@ function AgentPassManagement({
   useEffect(() => {
     if (hashView === "agent-pass" && smartAccountAddress) void loadFunds(sessionGuardRef.current, smartAccountAddress);
   }, [hashView, smartAccountAddress]);
+
+  useEffect(() => { setSuccessNotice(null); }, [hashView]);
 
   async function captureOperationRequest(guard: SessionRequestGuard) {
     const tokenProvider = await captureSessionAccessToken(getAccessToken, guard);
@@ -518,6 +526,7 @@ function AgentPassManagement({
 
           <AgentPassSpendPanel
             session={agentSpendSession}
+            remaining={remainingAmount}
             captureRequest={async () => {
               const guard = sessionGuardRef.current;
               if (!guard?.isActive()) throw new Error("Authenticated session changed.");

@@ -25,3 +25,19 @@ export function parseReceived(value: unknown): readonly ReceivedPayment[] | null
     }];
   });
 }
+
+export type PaymentSummary = { readonly sent: string; readonly received: string; readonly sentCount: number; readonly receivedCount: number };
+
+export function parseSummary(value: unknown): PaymentSummary | null {
+  const root = value && typeof value === "object" ? (value as Record<string, unknown>).summary : null;
+  const row = root && typeof root === "object" ? root as Record<string, unknown> : {};
+  const amount = (item: unknown): item is string => typeof item === "string" && /^\d+(?:\.\d+)?$/.test(item);
+  const count = (item: unknown): item is number => Number.isSafeInteger(item) && Number(item) >= 0;
+  return amount(row.sent) && amount(row.received) && count(row.sentCount) && count(row.receivedCount)
+    ? { sent: row.sent, received: row.received, sentCount: row.sentCount, receivedCount: row.receivedCount } : null;
+}
+
+/** The same person always gets the same colour. */
+export function tone(name: string): number {
+  return [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7) % 6;
+}

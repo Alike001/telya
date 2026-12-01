@@ -157,6 +157,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
       const saved = response.ok ? parseSavedContact(payload) : null;
       if (!saved) throw new Error("That username could not be saved as a verified contact.");
       if (!guard.isActive()) return;
+      window.dispatchEvent(new Event("telya:people-changed"));
       setContacts((previous) => [saved, ...previous.filter((contact) => contact.id !== saved.id)]);
       setUsername("");
       setPreferredNetwork("");
@@ -179,6 +180,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
       const response = await request(`/api/contacts?id=${encodeURIComponent(contactId)}`, { method: "DELETE" });
       if (response.status !== 204) throw new Error("The contact could not be removed from persistence.");
       if (!guard.isActive()) return;
+      window.dispatchEvent(new Event("telya:people-changed"));
       setContacts((previous) => previous.filter((contact) => contact.id !== contactId));
     } catch (reason) {
       if (!guard.isActive()) return;

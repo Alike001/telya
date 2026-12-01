@@ -27,7 +27,6 @@ export function HeroStory() {
       <p className="story-touch" aria-hidden="true"><Fingerprint />Ada approves</p>
       <p className="story-coin" aria-hidden="true">25</p>
       <p className="story-got" aria-hidden="true"><Check /><span><b>25 USDC</b>from Ada</span></p>
-      <figcaption>Illustration</figcaption>
     </figure>
   );
 }

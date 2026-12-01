@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, Check, Fingerprint, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 
 import { speakResponse, stopSpeechResponse } from "../../voice/speech-response";
@@ -56,11 +56,22 @@ export function FlowDemo() {
     });
     return () => { current = false; stopSpeechResponse(); };
   }, [flow, playing, sound, spoken, step]);
+  // Scrolling away ends the voice and the story. A page that keeps talking is rude.
+  const stage = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = stage.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const watcher = new IntersectionObserver(([entry]) => { if (!entry?.isIntersecting) { setSound(false); stopSpeechResponse(); } }, { threshold: 0.25 });
+    watcher.observe(element);
+    const hide = () => { if (document.hidden) { setSound(false); stopSpeechResponse(); } };
+    document.addEventListener("visibilitychange", hide);
+    return () => { watcher.disconnect(); document.removeEventListener("visibilitychange", hide); stopSpeechResponse(); };
+  }, []);
   const active = FLOWS[flow]!;
   const scene = active.scenes[step]!;
   const agent = flow === 2;
   return (
-    <figure className="demo" id="how" aria-label="Illustration of how Telya works">
+    <figure ref={stage} className="demo" id="how" aria-label="Illustration of how Telya works">
       <h2>See where the money is, every step.</h2>
       <div className="demo-tabs" role="group" aria-label="Choose an example">
         {FLOWS.map((item, index) => <button key={item.name} type="button" aria-pressed={index === flow} onClick={() => { setFlow(index); setStep(0); }}>{item.name}</button>)}
@@ -86,7 +97,6 @@ export function FlowDemo() {
         <button type="button" className={`demo-play ${sound ? "on" : ""}`} aria-pressed={sound} aria-label={sound ? "Turn the story’s voice off" : "Hear the story"} onClick={() => setSound((value) => !value)}>{sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</button>
         <ol>{active.scenes.map((item, index) => <li key={item.title}><button type="button" aria-current={index === step ? "step" : undefined} onClick={() => { setStep(index); setPlaying(false); }}>{item.title}<small>{item.line.replace("A I", "AI")}</small></button></li>)}</ol>
       </div>
-      <figcaption>Illustration. Not a live payment. Photos on this page are from Pexels.</figcaption>
     </figure>
   );
 }

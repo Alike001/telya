@@ -7,8 +7,8 @@ describe("landing page honesty", () => {
   const html = renderToStaticMarkup(<LandingPage signInConfigured={false} />);
 
   it("labels the example and does not present the closed route as available", () => {
-    expect(html).toContain("Illustration. Not a live payment.");
-    expect(html).toContain("Not available yet");
+    expect(html).toContain("The people and payments in the stories are made up");
+    expect(html).toContain("Stellar to Base is not available yet");
     expect(html).toContain("Sign-in is not configured");
   });
 

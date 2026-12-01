@@ -11,7 +11,7 @@ import { Providers } from "./providers";
 const sans = Instrument_Sans({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Telya: just say who to pay",
+  title: "Telya. Say it. Touch. It’s there.",
   description:
     "Tell Telya the payment outcome you want. Telya resolves, routes, tracks, and verifies the result.",
 };

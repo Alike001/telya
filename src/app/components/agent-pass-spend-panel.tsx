@@ -35,6 +35,7 @@ export function AgentPassSpendPanel({
   session,
   captureRequest,
   onStatusChanged,
+  remaining,
 }: {
   readonly session: {
     readonly kit: SmartAccountKit;
@@ -43,6 +44,7 @@ export function AgentPassSpendPanel({
   } | null;
   readonly captureRequest: () => Promise<Request>;
   readonly onStatusChanged: () => Promise<void>;
+  readonly remaining: string;
 }) {
   const [recipientInput, setRecipientInput] = useState("");
   const [amount, setAmount] = useState("0.1");
@@ -163,7 +165,7 @@ export function AgentPassSpendPanel({
       <div className="security-guarantee-box" role="status">
         <Bot className="mini-shield" />
         <p>
-          This device doesn’t hold this pass’s key. End it and make a new one.
+          The agent’s key is on the device that made this pass, so it can only pay from there. You can still end it here.
         </p>
       </div>
     );
@@ -216,14 +218,8 @@ export function AgentPassSpendPanel({
             <strong>{displayAmount(review.expectedRecipientAmount)} USDC</strong>
           </div>
           <div className="detail-row">
-            <span className="detail-label">Address</span>
-            <code className="monospace-sm" title={review.recipientAddress}>
-              {review.recipientAddress.slice(0, 8)}…{review.recipientAddress.slice(-6)}
-            </code>
-          </div>
-          <div className="detail-row">
-            <span className="detail-label">Route</span>
-            <span className="detail-value">Direct on Stellar</span>
+            <span className="detail-label">Paid to</span>
+            <span className="detail-value" title={review.recipientAddress}>{payee(recipientInput)} on Stellar</span>
           </div>
           {review.fees.map((fee, index) => (
             <div className="detail-row" key={`${fee.kind}:${fee.label}:${index}`}>
@@ -258,8 +254,15 @@ export function AgentPassSpendPanel({
           </span>
         </div>
       )}
-      {execution && execution.status !== "completed" && (
-        <div className={`pass-banner ${execution.status === "failed" ? "error" : "success"}`} role="status">
+      {execution?.status === "failed" && (
+        <div className="pass-no" role="status">
+          <strong>Stellar said no.</strong>
+          <p>{review && Number(review.expectedRecipientAmount) > Number(remaining)
+            ? `The agent asked for ${displayAmount(review.expectedRecipientAmount)} USDC, and only ${displayAmount(remaining)} is left on its pass. Nothing moved.` : execution.message}</p>
+        </div>
+      )}
+      {execution && execution.status !== "completed" && execution.status !== "failed" && (
+        <div className="pass-banner success" role="status">
           <span>{execution.message}</span>
         </div>
       )}

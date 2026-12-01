@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, X } from "lucide-react";
 
-import { hasArrived, type PersistedPayment } from "../../domain/payment-activity";
+import { hasArrived, payeeName, type PersistedPayment } from "../../domain/payment-activity";
 import { displayAmount, displayFee } from "../../domain/pending-payment";
 import { buildPaymentReceipt } from "../../domain/payment-timeline";
 import { Logo } from "./logo";
@@ -21,6 +21,8 @@ export function PaymentReceiptModal({ payment, onClose }: {
   const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => { setCanShare(typeof navigator.share === "function"); }, []);
   const receipt = buildPaymentReceipt(payment, payment.events);
   if (!receipt && !hasArrived(payment)) return null;
   const amount = displayAmount(receipt?.verifiedAmount ?? payment.expectedAmount);
@@ -28,10 +30,10 @@ export function PaymentReceiptModal({ payment, onClose }: {
   const when = new Date(receipt?.completedAt ?? payment.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const headline = receipt ? "Delivered" : "Received, becoming permanent";
 
+  const text = `${amount} USDC to ${payeeName(payment)}, sent with Telya. ${headline}, ${when}.${proof ? ` Proof: ${proof.explorerUrl}` : ""}`;
   async function share() {
-    const text = `${amount} USDC to ${payment.recipientAddress}. ${headline}, ${when}.${proof ? ` ${proof.explorerUrl}` : ""}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Telya receipt", text });
+      if (canShare) await navigator.share({ title: "Telya receipt", text });
       else {
         await navigator.clipboard.writeText(text);
         setCopied(true);
@@ -51,7 +53,7 @@ export function PaymentReceiptModal({ payment, onClose }: {
           <strong>{headline}</strong><p>{when}</p>
         </div>
         <dl>
-          <div><dt>To</dt><dd title={payment.recipientAddress}>{payment.recipientAddress.slice(0, 10)}…{payment.recipientAddress.slice(-8)}</dd></div>
+          <div><dt>To</dt><dd title={payment.recipientAddress}>{payeeName(payment)}</dd></div>
           <div><dt>How</dt><dd>{ROUTE[payment.route.id]}</dd></div>
           {payment.fees.length === 0
             ? <div><dt>Network fee</dt><dd>Covered by Telya</dd></div>
@@ -61,10 +63,11 @@ export function PaymentReceiptModal({ payment, onClose }: {
           {proof && <div><dt>Received</dt><dd><a href={proof.explorerUrl} target="_blank" rel="noreferrer">See proof<ArrowUpRight aria-hidden="true" /></a></dd></div>}
           <div><dt>Reference</dt><dd>{payment.id.slice(0, 8)}</dd></div>
         </dl>
-        <p className="receipt-note">Test network. This money has no real value.</p>
+        <p className="receipt-note">Testnet. No real money moved.</p>
         <footer>
-          <button type="button" className="button quiet" onClick={() => window.print()}>Save or print</button>
-          <button type="button" className="button" onClick={() => { void share(); }}>{copied ? "Copied" : "Share"}</button>
+          <button type="button" className="button quiet" onClick={() => window.print()}>Save</button>
+          <button type="button" className="button" onClick={() => { void share(); }}>{copied ? "Copied" : canShare ? "Share" : "Copy"}</button>
+          {!canShare && <a className="button" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
         </footer>
       </div>
     </dialog>

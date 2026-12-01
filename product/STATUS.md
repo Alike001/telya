@@ -21,6 +21,8 @@ PR #67 merged as `d87ae75`, recording the safety corrections on draft PRs #65/#6
 
 ## Readiness verdict
 
+**December 1, fourth live test (PR pending merge):** Proven in production: Agent Pass rule 5 of 0.5 USDC (`f8740cc5…64bc`), agent payment `a378959b` of 0.1 USDC without the owner's passkey (`532bdda0…a837`), and refusal of 0.45 with 0.4 left (shown by the app; a refusal has no transaction). The refused 0.45 review stayed approvable by the owner, who approved it as `82493b92`; agent reviews no longer wait for the owner. Voice misheard usernames and the AI promised a card that never came; fixed with exact name matching, a chosen near match and a reply guard (D-030).
+
 **December 1, third live test (PR pending merge):** Proven in production: fast Base to Stellar, payment `1dcfa786`, 3 USDC, 27 seconds from approval to verified delivery (`0x0fd891d4…2318` to `21868c82…78dd`); a passkey Stellar payment to @webghost, `956f3ffd` (`87fdc166…5de2`); and `a5cf9eb0` completed after the app was reopened. Found and fixed under D-029: agent payment asking which wallet, agent key lost on refresh, Fast and Free siblings both approvable, technical errors. Agent spend and over-limit refusal in production are still not proven.
 
 **December 1, Base to Base proven in production:** payment `6e5daae0` completed on the deployed app at 03:14 UTC with the exact recipient and 0.1 USDC, final on Base Sepolia (`0x7a8a03cc…3903`). Form: deadline December 1, 11:59 PM WAT; requires a demo video and pitch deck (`public/telya-pitch.pdf`). D-028 adds a fast Base to Stellar choice. **Not proven yet:** a live fast payment, a signed Stellar payment from the new account, and agent spend and over-limit refusal in production.

@@ -72,9 +72,13 @@ export function createTranscriptionHandler(options: VoiceHandlerOptions = {}) {
 
     const providerForm = new FormData();
     providerForm.append("file", audio, audio.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "recording.webm");
-    providerForm.append("model", "whisper-large-v3-turbo");
+    // The full model mishears names far less. English also covers Nigerian Pidgin,
+    // and stops a short phrase being written in another language.
+    providerForm.append("model", "whisper-large-v3");
     providerForm.append("response_format", "verbose_json");
-    providerForm.append("prompt", "Telya. Send 5 USDC to @ada. Check my balance. Where is my money? Abeg send 5 USDC give @kola. How much I get? Base. Stellar. Approve.");
+    if (form.get("language") !== "auto") providerForm.append("language", "en");
+    const names = String(form.get("names") ?? "").split(",").filter((name) => /^[a-z0-9_]{3,30}$/i.test(name)).slice(0, 20);
+    providerForm.append("prompt", `Telya. ${names.length ? `People: ${names.join(", ")}. ` : ""}Send 5 USDC to ${names[0] ?? "Ada"}. Abeg send 5 USDC give ${names[1] ?? "Kola"}. Check my balance. How much I get? Where my money dey? Base. Stellar.`);
     providerForm.append("temperature", "0");
 
     try {

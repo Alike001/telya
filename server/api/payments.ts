@@ -25,6 +25,7 @@ import type { BalanceProvider, FeeQuoteProvider } from "../payments/service.ts";
 import { BaseApprovalRequiredError } from "../payments/quotes.ts";
 import { STELLAR_TO_BASE_UNAVAILABLE, stellarToBaseEnabled } from "../payments/route-availability.ts";
 import { listReceivedPayments } from "../payments/received.ts";
+import { summarizePayments } from "../payments/summary.ts";
 import { resolvePaymentRoute } from "../payments/routing.ts";
 import { createAuthenticatedHandler, isRecord, jsonResponse, readJson } from "./http.ts";
 import type { AuthenticateRequest } from "./http.ts";
@@ -102,6 +103,8 @@ function paymentSummary(payment: Record<string, unknown>) {
     destinationNetwork: payment.destination_network,
     rail: payment.rail,
     recipientAddress: payment.recipient_address,
+    recipientUsername: typeof payment.recipient_username === "string" ? payment.recipient_username : null,
+    byAgent: String(payment.idempotency_key ?? "").startsWith("agent-pass:"),
     expectedRecipientAmount: String(payment.expected_recipient_amount),
     verifiedRecipientAddress: payment.verified_recipient_address,
     verifiedRecipientAmount: payment.verified_recipient_amount == null
@@ -131,6 +134,8 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
     async (request, user) => {
       if (request.method === "GET") {
         const url = new URL(request.url);
+        const period = url.searchParams.get("summary");
+        if (period === "week" || period === "month") return jsonResponse({ summary: await summarizePayments(user, period === "week" ? 7 : 30) });
         if (url.searchParams.get("received") === "1") return jsonResponse({ received: await listReceivedPayments(user) });
         if (url.searchParams.has("id")) {
           const payment = await getPaymentWithEvents(user, url.searchParams.get("id") ?? "");

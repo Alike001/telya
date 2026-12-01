@@ -19,6 +19,7 @@ import {
   type SessionRequestGuard,
 } from "../session-request-guard";
 import { ActivityHistory } from "./activity-history";
+import { MoneyInOut } from "./home-panels";
 import { ReceivedList } from "./received-payments";
 import { useStatusPolling } from "./use-status-polling";
 import { reconcileAndReloadActivityPayment } from "./payment-activity-refresh";
@@ -49,6 +50,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<PersistedPayment | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [direction, setDirection] = useState<"all" | "in" | "out" | "agent">("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sessionGuardRef = useRef<SessionRequestGuard | null>(null);
@@ -242,14 +244,18 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
         </>
       ) : (
         <>
-          <ReceivedList active={active} />
-          <ActivityHistory
-            payments={payments}
+          <MoneyInOut active={active} />
+          <div className="direction" role="group" aria-label="Show">
+            {(["all", "in", "out", "agent"] as const).map((item) => <button key={item} type="button" aria-pressed={direction === item} onClick={() => setDirection(item)}>{{ all: "Everything", in: "Money in", out: "Money out", agent: "By agent" }[item]}</button>)}
+          </div>
+          {(direction === "all" || direction === "in") && <ReceivedList active={active} alone={direction === "in"} />}
+          {direction !== "in" && <ActivityHistory
+            payments={direction === "agent" ? payments.filter((payment) => payment.byAgent) : direction === "out" ? payments.filter((payment) => payment.sourceTransaction || payment.destinationTransaction) : payments}
             activePaymentId={null}
             onSelectPayment={(payment) => { void openTimeline(payment); }}
             onOpenTimeline={(payment) => { void openTimeline(payment); }}
-          />
-          {nextCursor && (
+          />}
+          {nextCursor && direction !== "in" && (
             <button
               type="button"
               className="timeline-done-btn activity-load-more"
