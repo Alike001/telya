@@ -57,7 +57,7 @@ function failureMessage(result: TransactionResult): string {
 /**
  * Creates an ephemeral Testnet agent key in browser memory, then asks the
  * passkey owner to install a USDC-only, expiring context rule with the on-chain
- * spending-limit policy. The private key is never returned or persisted.
+ * spending-limit policy. The private key never leaves this device.
  */
 export async function createStellarAgentPass(input: {
   readonly kit: SmartAccountKit;
@@ -66,6 +66,8 @@ export async function createStellarAgentPass(input: {
   readonly spendingLimitPolicyAddress: string;
   readonly spendingLimit: DecimalAmount;
   readonly durationLedgers?: number;
+  /** Receives the new key once Stellar accepted the pass, so this device can keep it sealed. */
+  readonly onKey?: (key: { readonly ruleId: number; readonly agentAddress: string; readonly secret: string }) => Promise<void>;
 }): Promise<ActiveAgentPass> {
   const smartAccount = input.kit.contractId;
   if (!smartAccount) {
@@ -121,6 +123,8 @@ export async function createStellarAgentPass(input: {
     );
   }
 
+  // Without it the pass still works, until this page is closed.
+  await input.onKey?.({ ruleId, agentAddress: registered.address, secret: agentKeypair.secret() }).catch(() => undefined);
   return {
     smartAccount,
     ruleId,
@@ -131,6 +135,26 @@ export async function createStellarAgentPass(input: {
     validUntilLedger,
     createTransactionHash: result.hash,
     signer,
+  };
+}
+
+/** Put a sealed key back to work after a refresh. Stellar still enforces every limit. */
+export function resumeAgentPass(input: {
+  readonly kit: SmartAccountKit;
+  readonly secret: string;
+  readonly ed25519VerifierAddress: string;
+  readonly pass: Omit<ActiveAgentPass, "signer" | "agentPublicKey">;
+}): ActiveAgentPass | null {
+  const keypair = Keypair.fromSecret(input.secret);
+  const registered = input.kit.externalSigners.addEd25519FromSecret(input.secret, input.ed25519VerifierAddress);
+  if (registered.address !== input.pass.agentAddress) {
+    input.kit.externalSigners.remove(registered.address);
+    return null;
+  }
+  return {
+    ...input.pass,
+    agentPublicKey: registered.publicKey,
+    signer: createEd25519Signer(input.ed25519VerifierAddress, keypair.rawPublicKey()),
   };
 }
 

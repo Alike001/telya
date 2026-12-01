@@ -11,6 +11,7 @@ import {
   encodeCctpForwarderHookData,
   normalizeBaseUsdcAmount,
 } from "../../src/base/evm.ts";
+import { approvedSibling } from "../payments/received.ts";
 import { checkUnrecordedBaseTransfer, RESUME_MESSAGES } from "../../src/server/base-resume.ts";
 import { FAST_FEE_HEADROOM } from "../../src/domain/circle-fast.ts";
 import type { DecimalAmount } from "../../src/domain/contracts.ts";
@@ -222,7 +223,7 @@ export function createBaseDirectPaymentHandler(options: { authenticate?: Authent
 }
 
 /** Reserve trusted source amount and Circle fee only after the owner confirmed the payment. */
-export function createBaseCctpAuthorizationHandler(options: { authenticate?: AuthenticateRequest; checkTransfer?: CheckTransfer } = {}) {
+export function createBaseCctpAuthorizationHandler(options: { authenticate?: AuthenticateRequest; checkTransfer?: CheckTransfer; sibling?: typeof approvedSibling } = {}) {
   return createAuthenticatedHandler(
     options.authenticate ?? authenticateRequest,
     async (request, user) => {
@@ -241,6 +242,19 @@ export function createBaseCctpAuthorizationHandler(options: { authenticate?: Aut
       const forwarder = stellarContractToBytes32(stellar.forwarder);
       const blocked = await blockUnsafeReapproval(payment, intent.burnAmount, options.checkTransfer, request.headers.get("x-wallet-declined") === "1");
       if (blocked) return blocked;
+      // The same request priced at the other speed. If that one left, or may have, this one must not.
+      const sibling = await (options.sibling ?? approvedSibling)(id);
+      if (sibling?.moved) {
+        return jsonResponse({ error: "request_already_paid", message: "You already sent this one at the other speed. See it in Activity. Nothing new was sent." }, 409);
+      }
+      if (sibling?.authorized) {
+        const other = await getPaymentWithEvents(user, sibling.id);
+        const unsafe = await blockUnsafeReapproval(other, trustedCctpBurnIntent(other).burnAmount, options.checkTransfer, request.headers.get("x-wallet-declined") === "1");
+        if (unsafe) {
+          const reason = await unsafe.json() as { message?: unknown };
+          return jsonResponse({ error: "request_already_approved", message: reason.message }, unsafe.status);
+        }
+      }
       const operation = await authorizeBaseCctpOperation({ paymentId: id, ...intent });
       return jsonResponse({
         paymentId: id,

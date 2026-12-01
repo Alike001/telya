@@ -14,7 +14,7 @@ import type {
   StellarCctpSourceKit,
 } from "../../stellar/cctp";
 import { normalizeStellarUsdcAmount } from "../../stellar/usdc";
-import type { Eip1193Provider } from "../../base/evm";
+import { BaseEvmError, type Eip1193Provider } from "../../base/evm";
 import {
   apiMessage,
   parseAuthorizationReady,
@@ -257,7 +257,7 @@ export async function reconcileConversationPayment(
     review,
     reconciliation.transactionHash,
     request,
-    "Stellar finalized, but the canonical recipient and amount receipt is not available yet.",
+    "It reached Stellar. I’m checking the person and the exact amount.",
   );
 }
 
@@ -302,7 +302,7 @@ export async function reconcileConversationCctpPayment(
     review,
     reconciliation.destinationTransactionHash,
     request,
-    "Circle forwarded the Base mint, but the canonical recipient and amount receipt is not available yet.",
+    "It reached Base. I’m checking the person and the exact amount.",
   );
 }
 
@@ -337,7 +337,7 @@ export async function reconcileConversationBaseDirectPayment(
     review,
     result.transactionHash,
     request,
-    "Base finalized, but the canonical recipient and amount receipt is not available yet.",
+    "It reached Base. I’m checking the person and the exact amount.",
   );
 }
 
@@ -375,13 +375,21 @@ export async function reconcileConversationBaseToStellarPayment(
     review,
     result.destinationTransactionHash,
     request,
-    "Stellar settlement finalized, but the canonical recipient and amount receipt is not available yet.",
+    "It reached Stellar. I’m checking the person and the exact amount.",
   );
 }
 
 /** Payments this tab saw the wallet refuse, so a person can change their mind at once. */
 const refused = new Set<string>();
 const retryHeaders = (id: string): Record<string, string> => ({ "content-type": "application/json", ...(refused.has(id) ? { "x-wallet-declined": "1" } : {}) });
+/** Base was searched and nothing left the wallet, so approving again is safe. */
+export class ClearToRetryError extends Error {}
+export function noteNothingLeft(id: string): void { refused.add(id); }
+/** A refusal of one speed is a refusal of the same request at the other speed. */
+export function carryRefusal(from: string, to: string): void {
+  if (refused.has(from)) refused.add(to);
+}
+const UNSURE = "Your wallet didn’t say whether it sent this. Press Check now and I’ll look on Base before anything else happens.";
 const DECLINED = "You declined in your wallet, so nothing moved. You can approve when you’re ready.";
 
 /** EIP-1193 code 4001 is the wallet's own statement that the person said no. */
@@ -463,7 +471,7 @@ export async function executeConversationPayment(
       refused.delete(review.id);
       return {
         status: "status_unknown", transactionHash: null,
-        message: "Base wallet submission did not return a verifiable hash. Check the wallet and Activity before creating another payment.",
+        message: UNSURE,
       };
     }
     try {
@@ -471,7 +479,7 @@ export async function executeConversationPayment(
     } catch {
       return {
         status: "unverified", transactionHash,
-        message: "The Base wallet returned a hash without canonical payment verification. Do not submit again.",
+        message: "Your wallet sent this, but I couldn’t check it yet. Don’t send it again.",
       };
     }
   }
@@ -494,10 +502,12 @@ export async function executeConversationPayment(
       sourceTransactionHash = submitted.transactionHash;
     } catch (error) {
       if (declinedInWallet(error)) { refused.add(review.id); throw new Error(DECLINED); }
+      // Checked before the wallet was asked, so this one certainly did not leave.
+      if (error instanceof BaseEvmError && error.code === "ALLOWANCE_LOW") { refused.add(review.id); throw new Error(error.message); }
       refused.delete(review.id);
       return {
         status: "status_unknown", transactionHash: null,
-        message: "Base CCTP submission did not return a verifiable burn hash. Check the wallet and Activity before creating another payment.",
+        message: UNSURE,
       };
     }
     try {
@@ -505,7 +515,7 @@ export async function executeConversationPayment(
     } catch {
       return {
         status: "unverified", transactionHash: sourceTransactionHash,
-        message: "The Base wallet returned a burn hash without canonical cross-chain verification. Do not submit again.",
+        message: "Your wallet sent this, but I couldn’t check it yet. Don’t send it again.",
       };
     }
   }

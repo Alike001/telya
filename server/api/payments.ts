@@ -24,6 +24,7 @@ import {
 import type { BalanceProvider, FeeQuoteProvider } from "../payments/service.ts";
 import { BaseApprovalRequiredError } from "../payments/quotes.ts";
 import { STELLAR_TO_BASE_UNAVAILABLE, stellarToBaseEnabled } from "../payments/route-availability.ts";
+import { listReceivedPayments } from "../payments/received.ts";
 import { resolvePaymentRoute } from "../payments/routing.ts";
 import { createAuthenticatedHandler, isRecord, jsonResponse, readJson } from "./http.ts";
 import type { AuthenticateRequest } from "./http.ts";
@@ -130,6 +131,7 @@ export function createPaymentHandler(options: PaymentApiOptions = {}) {
     async (request, user) => {
       if (request.method === "GET") {
         const url = new URL(request.url);
+        if (url.searchParams.get("received") === "1") return jsonResponse({ received: await listReceivedPayments(user) });
         if (url.searchParams.has("id")) {
           const payment = await getPaymentWithEvents(user, url.searchParams.get("id") ?? "");
           return jsonResponse({ payment: {

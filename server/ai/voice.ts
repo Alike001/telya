@@ -74,7 +74,7 @@ export function createTranscriptionHandler(options: VoiceHandlerOptions = {}) {
     providerForm.append("file", audio, audio.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "recording.webm");
     providerForm.append("model", "whisper-large-v3-turbo");
     providerForm.append("response_format", "verbose_json");
-    providerForm.append("prompt", "Telya. Send 5 USDC to @ada. Check my balance. Where is my money? Base. Stellar. Approve.");
+    providerForm.append("prompt", "Telya. Send 5 USDC to @ada. Check my balance. Where is my money? Abeg send 5 USDC give @kola. How much I get? Base. Stellar. Approve.");
     providerForm.append("temperature", "0");
 
     try {
