@@ -124,7 +124,7 @@ describe("Base Sepolia transaction encoding and verification", () => {
       provider, sender: SENDER, burnAmount: "0.1", maxFee: "0",
       destinationDomain: 27, mintRecipient: `0x${"2".repeat(64)}`,
       destinationCaller: `0x${"2".repeat(64)}`, forwardRecipient: STELLAR_RECIPIENT,
-    })).rejects.toThrow("allowance changed");
+    })).rejects.toThrow("already used");
     expect(provider.request.mock.calls.some(([input]) => input.method === "eth_sendTransaction")).toBe(false);
   });
 

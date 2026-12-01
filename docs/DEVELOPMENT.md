@@ -77,7 +77,7 @@ Integrated Agent Pass management:
 3. Confirm status uses the current Stellar ledger and the exact verified owner
    account. Before refreshing the page, create a verified direct-Stellar payment
    review in the pass panel and inspect the exact recipient, amount, route and
-   fees before running it with the memory-only agent key.
+   fees before running it with the device-sealed agent key.
 4. Verify the delegated payment uses the same one-use authenticated Payment
    handoff, finality checks and durable receipt as an owner-authorized payment.
    Refreshing discards the agent private key by design. Revoke with the owner

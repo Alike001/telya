@@ -37,7 +37,8 @@ export class BaseEvmError extends Error {
       | "RPC_FAILED"
       | "WRONG_NETWORK"
       | "TRANSACTION_FAILED"
-      | "TRANSACTION_MISMATCH",
+      | "TRANSACTION_MISMATCH"
+      | "ALLOWANCE_LOW",
     message: string,
     options?: ErrorOptions,
   ) {
@@ -375,7 +376,7 @@ export async function submitBaseCctpBurn(input: {
   const sender = requireEvmAddress(input.sender, "sender");
   const amount = normalizeBaseUsdcAmount(input.burnAmount);
   if (await readBaseUsdcAllowance({ rpc: walletRpc(input.provider), owner: sender }) < amount) {
-    throw new BaseEvmError("TRANSACTION_FAILED", "Circle USDC allowance changed. Approve the exact amount and request a fresh payment review.");
+    throw new BaseEvmError("ALLOWANCE_LOW", "Circle’s permission was already used, so nothing moved. Ask for the payment again.");
   }
   const transactionHash = await sendBaseTransaction({
     provider: input.provider,

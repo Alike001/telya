@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowUpRight, AtSign, Fingerprint, Gauge, ReceiptText } from "lucide-react";
+import { ArrowUpRight, Check, Fingerprint } from "lucide-react";
 
 import { FlowDemo } from "./flow-demo";
-import { HeroAsk } from "./hero-ask";
+import { HeroStory } from "./hero-story";
 import { Understand } from "./understand";
 import { LandingAccount } from "./landing-account";
 import { Logo } from "./logo";
@@ -11,6 +11,10 @@ const STELLAR_TX = "https://stellar.expert/explorer/testnet/tx/";
 
 /** Public Testnet transactions, each checked against the network before listing. */
 export const VERIFIED_EVIDENCE = [
+  { what: "From Base to Stellar, fast: 27 seconds from approval", amount: "3 USDC",
+    links: [{ label: "Sent", href: "https://sepolia.basescan.org/tx/0x0fd891d40a7f263f0218c4afd429530c2c0b0e0a19e20579c0dac9bae5422318" }, { label: "Delivered", href: `${STELLAR_TX}21868c82f04306d8e71a653f9641ad8b669ed421c7796ad4b2a5fb0cbe5978dd` }] },
+  { what: "A username paid on Stellar, approved by fingerprint", amount: "0.1 USDC",
+    links: [{ label: "View", href: `${STELLAR_TX}87fdc166fc14ff6b11552d703857b479f962298ced074f86b234bf6f89fb5de2` }] },
   { what: "A passkey payment on Stellar, with the fee covered", amount: "0.1 USDC",
     links: [{ label: "View", href: `${STELLAR_TX}fc7e4e519b289903daacda57a45aa63ef2b630e17586e376e34ad40472389f7f` }] },
   { what: "From Base to Stellar, through Circle", amount: "0.1 USDC",
@@ -41,21 +45,24 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
         <LandingAccount />
       </header>
       <main>
-        <section className="hero-calm">
-          <h1>Just tell Telya who to pay.</h1>
-          <p>Send digital dollars in your own words, typed or spoken. Telya finds the person, handles the networks, and stays with the payment until it arrives.</p>
-          <HeroAsk />
+        <section className="opener">
+          <div className="hero-words">
+            <h1>Say it.<br />Touch.<br />It’s there.</h1>
+            <p>Send digital dollars to a name, the way you’d ask a friend to do it. Telya finds the way, and shows you where your money is until it lands.</p>
+            <div className="hero-go"><Link className="button big" href="/app">Open Telya</Link><a className="plain" href="#how">See how it works</a></div>
+          </div>
+          <HeroStory />
           {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
         </section>
         <FlowDemo />
         <Understand />
         <section className="why">
-          <h2>What makes it yours</h2>
+          <h2>Made for people, not for wallets.</h2>
           <div>
-            <article><Fingerprint aria-hidden="true" /><h3>No seed phrase</h3><p>Your account lives on Stellar and opens with your fingerprint, face or PIN. There is nothing to write down or lose.</p></article>
-            <article><AtSign aria-hidden="true" /><h3>Pay a name</h3><p>Type @kola, not a long address. Telya finds where they receive and shows it before you approve.</p></article>
-            <article><Gauge aria-hidden="true" /><h3>You choose the speed</h3><p>On Stellar it takes seconds. From Base, pay a tiny Circle fee for about a minute, or wait 20 minutes for free.</p></article>
-            <article><ReceiptText aria-hidden="true" /><h3>Proof, not promises</h3><p>Delivered means checked: the right person, the exact amount. Every receipt links to the public record.</p></article>
+            <article className="w-touch"><div aria-hidden="true"><Fingerprint /></div><h3>Your finger is the key</h3><p>No seed phrase to write down or lose. Your account is on Stellar, and only you can open it.</p></article>
+            <article className="w-name"><div aria-hidden="true"><s>CBOK3SPN…RFD3RU</s><b>@kola</b></div><h3>Pay a name</h3><p>No long addresses. Telya finds where they receive, and shows you before you approve.</p></article>
+            <article className="w-speed"><div aria-hidden="true"><span><i /></span><span><i /></span></div><h3>Fast or free, you pick</h3><p>Stellar takes seconds. From Base, pay a tiny fee for about a minute, or wait 20 minutes for free.</p></article>
+            <article className="w-proof"><div aria-hidden="true"><em><Check />Right person</em><em><Check />Exact amount</em><em><Check />Permanent</em></div><h3>Delivered means checked</h3><p>Three checks before Telya says it. Every receipt links to the public record.</p></article>
           </div>
         </section>
 
@@ -79,7 +86,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <ul>{VERIFIED_EVIDENCE.map((item) => (
             <li key={item.what}><span>{item.what}</span><strong>{item.amount}</strong>
               <span>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</span></li>))}</ul>
-          <p className="proof-note">Proven: Stellar to Stellar, in seconds, and Base to Stellar, which waits about 20 minutes for Base. Base to Base, in their wallet in seconds. The faster Base to Stellar option is new and awaiting its first live payment. Not available yet: Stellar to Base.</p>
+<p className="proof-note">Working: Stellar to Stellar, Base to Stellar (fast or free), Base to Base, and Agent Pass. Not available yet: Stellar to Base.</p>
         </section>
 
         <section className="closing">

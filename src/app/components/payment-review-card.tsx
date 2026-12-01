@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
+import { ClearToRetryError } from "./conversation-payment-execution";
+import { Delivered } from "./delivered";
 import { useStatusPolling } from "./use-status-polling";
 import { isFastReview } from "../../domain/circle-fast";
 import { displayAmount, displayFee } from "../../domain/pending-payment";
@@ -94,6 +96,7 @@ export function PaymentReviewCard({
       setPhase("idle");
     } catch (error) {
       setPhase("error");
+      if (error instanceof ClearToRetryError) setExecution(null);
       setErrorMessage(error instanceof Error
         ? error.message
         : "The persisted payment status is temporarily unavailable.");
@@ -128,7 +131,8 @@ export function PaymentReviewCard({
           {" "}on {review.destinationNetwork === "stellar" ? "Stellar" : "Base"}
         </p>
       </div>
-      {execution && <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
+      {execution?.status === "completed" && <Delivered name={shortName} />}
+      {execution && execution.status !== "completed" && <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
         status={journeyStatus} />}
       {onSpeed && !execution && (
         <div className="speed" role="group" aria-label="How fast?">
@@ -136,7 +140,7 @@ export function PaymentReviewCard({
           <button type="button" aria-pressed={!fast} disabled={phase === "authorizing"} onClick={() => { if (fast) onSpeed("standard"); }}><strong>Free</strong><small>About 20 minutes</small></button>
         </div>
       )}
-      <div className="breakdown-table">
+      {execution?.status !== "completed" && <div className="breakdown-table">
         {/* Never say the same thing twice: the amount and Approve must share the screen. */}
         {!onSpeed && (        <div className="breakdown-row">
           <span className="breakdown-label">Route</span>
@@ -160,7 +164,7 @@ export function PaymentReviewCard({
             <span className="breakdown-value tabular">{fee.amount === "0" ? "Free" : displayFee(fee.amount, fee.asset)}</span>
           </div>
         ))}
-      </div>
+      </div>}
 
       {!execution && !errorMessage && (
         <p className="review-note">
@@ -181,7 +185,7 @@ export function PaymentReviewCard({
       )}
       {execution?.status === "unverified" && (
         <div className="review-error-banner" role="alert">
-          {execution.message} The hash alone is not proof of submission or completion.
+          {execution.message}
         </div>
       )}
       {execution?.status === "status_unknown" && (
@@ -196,18 +200,17 @@ export function PaymentReviewCard({
       )}
       {errorMessage && <div className="review-error-banner" role="alert">{errorMessage}</div>}
       {execution?.status === "completed" && (
-        <div className="review-success-banner" role="status">
-          <CheckCircle2 className="success-icon" />
+        <div className="review-done" role="status">
           <div>
-            <strong>Delivered and verified</strong>
-            <p>{displayAmount(execution.verifiedAmount)} USDC reached the exact {review.destinationNetwork === "base" ? "Base" : "Stellar"} recipient.</p>
+            <strong>Delivered</strong>
+            <p>The right person has the exact {displayAmount(execution.verifiedAmount)} USDC.</p>
             <a
               href={completedExplorer}
               target="_blank"
               rel="noreferrer"
               className="tx-hash-link"
             >
-              {execution.transactionHash.slice(0, 8)}…{execution.transactionHash.slice(-6)} <ExternalLink className="inline-check" />
+              See the proof <ExternalLink className="inline-check" />
             </a>
           </div>
         </div>

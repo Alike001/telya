@@ -19,7 +19,7 @@ import { useBaseWallet } from "./use-base-wallet";
 import { useHashView } from "./use-hash-view";
 
 /**
- * Every view stays mounted: the Agent Pass key lives only in memory, and a
+ * Every view stays mounted: an Agent Pass may be in use, and a
  * payment being watched must survive moving between tabs.
  */
 export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<void> }) {

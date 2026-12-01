@@ -80,21 +80,21 @@ export function ActivityHistory({
             className={`filter-chip ${filter === "completed" ? "active" : ""}`}
             onClick={() => setFilter("completed")}
           >
-            Completed
+            Delivered
           </button>
           <button
             type="button"
             className={`filter-chip ${filter === "awaiting_confirmation" ? "active" : ""}`}
             onClick={() => setFilter("awaiting_confirmation")}
           >
-            Awaiting Confirmation
+            To approve
           </button>
           <button
             type="button"
             className={`filter-chip ${filter === "in_progress" ? "active" : ""}`}
             onClick={() => setFilter("in_progress")}
           >
-            In Progress
+            Moving
           </button>
           <button
             type="button"
@@ -128,12 +128,12 @@ export function ActivityHistory({
 
             const routeLabel =
               payment.route.id === "stellar_to_stellar"
-                ? "Stellar Direct"
+                ? "On Stellar"
                 : payment.route.id === "base_to_stellar_cctp"
-                  ? "Base → Stellar CCTP"
+                  ? "Base to Stellar"
                   : payment.route.id === "stellar_to_base_cctp"
-                    ? "Stellar → Base CCTP"
-                    : "Base Direct";
+                    ? "Stellar to Base"
+                    : "On Base";
 
             return (
               <div
@@ -183,7 +183,7 @@ export function ActivityHistory({
                   <div className="activity-status-row">
                     {isCompleted ? (
                       <span className="status-badge completed">
-                        <CheckCircle2 className="status-mini-icon" /> Completed
+                        <CheckCircle2 className="status-mini-icon" /> Delivered
                       </span>
                     ) : isFailed ? (
                       <span className="status-badge failed">
@@ -191,11 +191,11 @@ export function ActivityHistory({
                       </span>
                     ) : isAwaitingConfirmation ? (
                       <span className="status-badge awaiting-confirmation">
-                        <Clock className="status-mini-icon" /> Awaiting Confirmation
+                        <Clock className="status-mini-icon" /> To approve
                       </span>
                     ) : (
                       <span className="status-badge in-progress">
-                        <Loader2 className="status-mini-icon spinner" /> In Progress
+                        <Loader2 className="status-mini-icon spinner" /> Moving
                       </span>
                     )}
 

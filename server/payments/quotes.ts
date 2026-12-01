@@ -82,7 +82,15 @@ export const quoteSupportedPaymentFees: FeeQuoteProvider = async (input) => {
     if (allowance < burnAmount) {
       // An unapproved burn reverts in eth_estimateGas. The user must approve
       // this exact amount separately before an honest full route quote exists.
-      throw new BaseApprovalRequiredError(burnText);
+      let cover = burnAmount;
+      if (fastFee === 0n) {
+        // One permission covers either speed, so changing your mind never asks the wallet twice.
+        try {
+          const fast = await getCircleCctpStandardFeeQuote({ sourceDomain: 6, destinationDomain: 27, fast: true });
+          cover += fastFeeFor(deliver, fast.minimumFeeBps) ?? 0n;
+        } catch { /* the free speed does not depend on the fast price */ }
+      }
+      throw new BaseApprovalRequiredError(atomicUsdcToDecimal(cover.toString()));
     }
     const burn = await estimateBaseTransactionFee({
       rpc,

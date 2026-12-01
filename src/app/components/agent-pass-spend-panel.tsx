@@ -25,6 +25,12 @@ import { createSessionRequestGuard, type SessionRequestGuard } from "../session-
 
 type Request = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** "webghost" and "@webghost" are the same person. */
+function payee(value: string): string {
+  const text = value.trim();
+  return /^[a-z0-9_]{3,30}$/i.test(text) ? `@${text}` : text;
+}
+
 export function AgentPassSpendPanel({
   session,
   captureRequest,
@@ -83,7 +89,7 @@ export function AgentPassSpendPanel({
     setExecution(null);
     try {
       const request = await captureRequest();
-      const prepared = await prepareAgentPassPayment({ recipientInput, amount, request });
+      const prepared = await prepareAgentPassPayment({ recipientInput: payee(recipientInput), amount, smartAccount: session.pass.smartAccount, request });
       if (!guard.isActive()) return;
       setReview(prepared);
     } catch (cause) {
@@ -157,7 +163,7 @@ export function AgentPassSpendPanel({
       <div className="security-guarantee-box" role="status">
         <Bot className="mini-shield" />
         <p>
-          <strong>This pass can’t pay from here any more.</strong> Its key lives only in the tab that made it. End it and make a new one to pay again.
+          This device doesn’t hold this pass’s key. End it and make a new one.
         </p>
       </div>
     );
@@ -166,8 +172,7 @@ export function AgentPassSpendPanel({
   return (
     <div className="spending-metric-box" aria-label="Agent Pass payment">
       <div className="metric-labels">
-        <span className="metric-label">Pay as the agent</span>
-        <span className="proof-text">No passkey needed</span>
+        <span className="metric-label">The agent pays by itself. No passkey.</span>
       </div>
 
       <form onSubmit={prepare} className="create-pass-form">

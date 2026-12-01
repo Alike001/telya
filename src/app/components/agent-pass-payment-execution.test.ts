@@ -41,6 +41,7 @@ describe("Agent Pass payment orchestration", () => {
     await expect(prepareAgentPassPayment({
       recipientInput: "@recipient",
       amount: "1.25",
+      smartAccount: `C${"B".repeat(55)}`,
       request,
     })).resolves.toEqual({
       ...review,
@@ -53,6 +54,8 @@ describe("Agent Pass payment orchestration", () => {
       }),
     }));
     const body = JSON.parse(String(request.mock.calls[1]?.[1]?.body));
+    // Without this, an owner of two funded accounts is asked which wallet to use.
+    expect(body.deviceStellarAccount).toBe(`C${"B".repeat(55)}`);
     expect(body.intent).toEqual({
       amount: "1.25",
       asset: "USDC",

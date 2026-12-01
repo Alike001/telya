@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import { AudioLines, Bot, Check, Fingerprint, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { Bot, Check, Fingerprint, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 
 import { speakResponse, stopSpeechResponse } from "../../voice/speech-response";
 
@@ -60,19 +59,13 @@ export function FlowDemo() {
   const active = FLOWS[flow]!;
   const scene = active.scenes[step]!;
   const agent = flow === 2;
-  const paid = scene.view === "done";
   return (
     <figure className="demo" id="how" aria-label="Illustration of how Telya works">
+      <h2>See where the money is, every step.</h2>
       <div className="demo-tabs" role="group" aria-label="Choose an example">
         {FLOWS.map((item, index) => <button key={item.name} type="button" aria-pressed={index === flow} onClick={() => { setFlow(index); setStep(0); }}>{item.name}</button>)}
       </div>
       <div className="demo-stage">
-        <div className={`demo-person ${!paid ? "lit" : ""}`}>
-          <Image src="/people/sender.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 44vw, 360px" />
-          <span>Ada</span>
-          {scene.view === "ask" && <p key={`${flow}-say`}><AudioLines aria-hidden="true" />“{scene.you}”</p>}
-          {scene.view === "touch" && <p key={`${flow}-touch`}><Fingerprint aria-hidden="true" />Approved with a touch</p>}
-        </div>
         <div className="demo-phone" aria-live="off">
           <div className="demo-phone-top"><Logo /></div>
           <div className="demo-screen" key={`${flow}-${step}`}>
@@ -87,18 +80,13 @@ export function FlowDemo() {
             {scene.view === "refused" && <div className="demo-receipt no"><span><X aria-hidden="true" /></span><b>8 USDC</b><strong>Refused by Stellar</strong><p>Only 6 of the 10 is left. Nothing moved.</p></div>}
           </div>
         </div>
-        <div className={`demo-person ${paid ? "lit" : ""}`}>
-          <Image src="/people/receiver.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 44vw, 360px" />
-          <span>Kola</span>
-          {scene.view === "done" && <p key={`${flow}-got`} className="got"><Check aria-hidden="true" />{active.amount} USDC from {agent ? "Ada’s agent" : "Ada"}</p>}
-        </div>
       </div>
       <div className="demo-steps">
         <button type="button" className="demo-play" onClick={() => setPlaying((value) => !value)} aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
         <button type="button" className={`demo-play ${sound ? "on" : ""}`} aria-pressed={sound} aria-label={sound ? "Turn the story’s voice off" : "Hear the story"} onClick={() => setSound((value) => !value)}>{sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</button>
-        <ol>{active.scenes.map((item, index) => <li key={item.title}><button type="button" aria-current={index === step ? "step" : undefined} onClick={() => { setStep(index); setPlaying(false); }}>{item.title}</button></li>)}</ol>
+        <ol>{active.scenes.map((item, index) => <li key={item.title}><button type="button" aria-current={index === step ? "step" : undefined} onClick={() => { setStep(index); setPlaying(false); }}>{item.title}<small>{item.line.replace("A I", "AI")}</small></button></li>)}</ol>
       </div>
-      <figcaption>Illustration. Not a live payment. Photos from Pexels.</figcaption>
+      <figcaption>Illustration. Not a live payment. Photos on this page are from Pexels.</figcaption>
     </figure>
   );
 }

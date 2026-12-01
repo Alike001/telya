@@ -32,6 +32,8 @@ function equalAmount(left: string, right: string): boolean {
 export async function prepareAgentPassPayment(input: {
   readonly recipientInput: string;
   readonly amount: string;
+  /** The account this pass belongs to. A person can own more than one. */
+  readonly smartAccount: string;
   readonly request: AuthenticatedRequest;
 }): Promise<PaymentReview> {
   const message = `Agent Pass payment: send ${input.amount} USDC to ${input.recipientInput} on Stellar`;
@@ -64,6 +66,7 @@ export async function prepareAgentPassPayment(input: {
       intentMessageId: savedMessage.id,
       inputMode: "manual",
       selectedSourceWalletId: null,
+      deviceStellarAccount: input.smartAccount,
       intent: {
         amount: input.amount,
         asset: "USDC",

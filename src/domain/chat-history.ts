@@ -17,13 +17,21 @@ export function parseLink(value: unknown): SavedMessage["link"] {
     ? { label: link.label, href: link.href } : null;
 }
 
+/** "Send 0.1 USDC from Stellar to @kola" is easier to find as "0.1 USDC to @kola". */
+export function shortTitle(title: string): string {
+  const pay = /^(?:agent pass payment: )?(?:send|pay|transfer|give|move)\s+\$?([\d.,]+)\s*(?:usdc|usd)?\b(.*)$/i.exec(title.trim());
+  const to = pay ? /\bto\s+(@?[a-z0-9_]+)/i.exec(pay[2]!.replace(/\bfrom\s+\w+/i, ""))?.[1] : null;
+  if (!pay || !to) return title;
+  return `${pay[1]} USDC to ${to.length > 20 ? `${to.slice(0, 4)}…${to.slice(-4)}` : to}${/^agent pass/i.test(title) ? ", by agent" : ""}`;
+}
+
 export function parseSavedChats(value: unknown): readonly SavedChat[] | null {
   const list = record(value)?.conversations;
   if (!Array.isArray(list)) return null;
   return list.flatMap((item): SavedChat[] => {
     const chat = record(item);
     return chat && typeof chat.id === "string" && UUID.test(chat.id) && typeof chat.updatedAt === "string"
-      ? [{ id: chat.id, title: typeof chat.title === "string" && chat.title.trim() ? chat.title : "Untitled chat", updatedAt: chat.updatedAt }]
+      ? [{ id: chat.id, title: typeof chat.title === "string" && chat.title.trim() ? shortTitle(chat.title) : "Untitled chat", updatedAt: chat.updatedAt }]
       : [];
   });
 }
