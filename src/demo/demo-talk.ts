@@ -1,7 +1,7 @@
 import { parseNaturalLanguageIntent } from "../domain/intent-parser";
 import { readNetworkInstruction } from "../domain/payment-text";
 import { displayAmount } from "../domain/pending-payment";
-import { readAsk } from "../domain/pay-request";
+import { readAsk, readWho } from "../domain/pay-request";
 import { readSpoken } from "../domain/spoken";
 import { ANSWERS } from "../app/docs/answers";
 
@@ -48,6 +48,8 @@ export function answerDemo(said: string, state: State): DemoReply {
     return name ? { text: "", save: name }
       : { text: "You don’t need to add anyone first. Who, and how much?", card: { kind: "person", amount: "?" } };
   }
+  const who = readWho(text);
+  if (who) return { text: "How much?", card: { kind: "amount", to: who } };
   const read = parseNaturalLanguageIntent(text);
   const base = readNetworkInstruction(text);
   if ((read.kind === "payment" || read.recipientInput) && (base.source === "base" || base.destination === "base" || /^0x/.test(read.recipientInput ?? ""))) {
@@ -58,7 +60,7 @@ export function answerDemo(said: string, state: State): DemoReply {
   if (read.kind === "clarification" && !read.blocked && read.amount) return { text: "Who is it for?", card: { kind: "person", amount: read.amount } };
   if (read.kind === "clarification") return { text: read.clarificationQuestion ?? "Who should I pay, and how much?" };
   if (/\b(?:mcp|claude|chatgpt|cursor|connect)\b/.test(lower) && /\b(?:agent|ai|mcp|connect|claude|chatgpt|cursor)\b/.test(lower)) {
-    return { text: "Yes. Telya is an MCP server, so any AI agent can connect with one Agent Pass key and pay inside the limit you set. Stellar refuses anything beyond it.", link: { label: "How to connect an agent", href: "/docs/mcp" } };
+    return { text: "Yes. Telya is an MCP server, so any AI agent can connect with one click and no key. It prepares payments and you approve them. Or give it an Agent Pass and it pays alone, inside a limit Stellar enforces.", link: { label: "Add Telya to your AI app", href: "/connect" } };
   }
   if (read.kind === "agent_pass_check" || /\b(?:ai|agent|agents|bot)\b/.test(lower)) {
     return { text: "Yes, safely. You give an agent an amount and an end time, not your wallet. It pays by itself inside that limit, and your Stellar account refuses the rest. Try it now with a demo pass.", link: { label: "Open Agent Pass", href: "#agent-pass" } };

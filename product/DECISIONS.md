@@ -136,3 +136,8 @@ Payment requests and bill splits are links holding public details only. Opening 
 MCP gains telya_pay_link, telya_request and telya_prepare. A link's key is derived from the pass key and request_id, so it can be recovered and is not stored; unlike browser links it passes through the server response and the agent. telya_prepare only makes a link the owner reviews. An agent still cannot pay from Base: that needs the owner's wallet.
 
 Freighter sign-in stays out of P0. Usernames belong to a verified login identity, so it needs a server-checked wallet signature bridged to that login, and account recovery. The account it opened would still be a passkey smart account.
+
+## D-035 — MCP needs no key, and the person approves
+On December 1, 2026 Hammed asked for MCP that anyone can connect easily and that pays beyond an agent allowance. The MCP endpoint now works with no key for telya_about, telya_find, telya_prepare and telya_request. telya_prepare never signs or sends: it returns a link, a QR code and, where the app supports MCP Apps, a card. The person opens Telya, reviews the same server-prepared payment as always and approves with their passkey or wallet, so Base routes work too. Networks the person did not name are left out, never guessed. Keyless calls are limited per server instance to 30 a minute per address and reveal only whether a username can be paid, as D-033 already allows. An Agent Pass key is needed only to pay without asking; it never goes in a web link, so the one-click buttons carry only the public address.
+
+The demo wallet can be refilled on Stellar's exchange to 20, started again for the next person, and has receipts for what it sent. Received payments have receipts too.

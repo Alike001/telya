@@ -21,7 +21,9 @@ PR #67 merged as `d87ae75`, recording the safety corrections on draft PRs #65/#6
 
 ## Readiness verdict
 
-**December 1, senior review (PR pending merge):** demo wallet, payment cards, claim links, Freighter, token marks and an MCP server under D-033. Run end to end on Testnet from a browser with no sign-in: account opened and funded in 10 seconds, link paid and claimed, demo friend paid. MCP signing and contract refusal proven on Testnet. Not proven live: a link paid from a passkey account, Freighter, and an agent on the deployed MCP endpoint.
+**December 1, AI apps (PR pending merge):** MCP works with no key and people approve each payment (D-035); /connect adds it in one click; the demo wallet refills, restarts and has receipts; received payments have receipts. Demo flows run on Testnet from a browser. Not proven live: a payment approved from a real AI app.
+
+**December 1, senior review (PR #129 merged):** demo wallet, payment cards, claim links, Freighter, token marks and an MCP server under D-033. Run end to end on Testnet from a browser with no sign-in: account opened and funded in 10 seconds, link paid and claimed, demo friend paid. MCP signing and contract refusal proven on Testnet. Not proven live: a link paid from a passkey account, Freighter, and an agent on the deployed MCP endpoint.
 
 **December 1, second user and phones (PR pending merge):** a second person, @alikedev, received 1 USDC on Base (`a9c3d5cc`, `0x0aafc9c6…b06c`, verified after finality) and 2 USDC on Stellar (`ac736ace`, `375a2243…1886`), and paid 1 USDC back from their own account (`c3a44e3c`, `5394332c…6ff9`). A third fast transfer took 48 seconds (`79f44ab6`). Found and fixed under D-032: phone overflow in Activity, People and chat; "Steller" not read as Stellar; first-time payees not remembered; unclear 25 USDC permission; untidy receipt sharing.
 

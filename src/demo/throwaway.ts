@@ -1,6 +1,6 @@
 import { Account, Address, Asset, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
 
-import { normalizeStellarUsdcAmount } from "../stellar/usdc";
+import { normalizeStellarUsdcAmount, stellarUsdcAmountFromRawUnits } from "../stellar/usdc";
 
 /**
  * Disposable Testnet accounts that live in this browser. They are real accounts
@@ -68,6 +68,16 @@ export async function openThrowaway(keypair: Keypair, usdc: string | null): Prom
       ? [Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: "2000", destination: keypair.publicKey(), destAsset: USDC, destAmount: usdc, path: [] })] : []),
   ];
   if (operations.length > 0) await classic(keypair, operations as ReturnType<typeof Operation.payment>[]);
+}
+
+/** Buy only what is missing on Stellar's exchange, so the balance comes back to `target`. Returns what was added. */
+export async function refillThrowaway(keypair: Keypair, target: string): Promise<string> {
+  const [whole = "0", part = ""] = (await readUsdc(keypair.publicKey()) ?? "0").split(".");
+  const missing = normalizeStellarUsdcAmount(target).raw - BigInt(whole + part.padEnd(7, "0"));
+  if (missing <= 0n) return "0";
+  const amount = stellarUsdcAmountFromRawUnits(missing);
+  await classic(keypair, [Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: "3000", destination: keypair.publicKey(), destAsset: USDC, destAmount: amount, path: [] })] as unknown as ReturnType<typeof Operation.payment>[]);
+  return amount;
 }
 
 /** Send USDC to any Stellar address, then read the result back from the network before calling it done. */

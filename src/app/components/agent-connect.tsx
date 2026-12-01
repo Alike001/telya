@@ -13,14 +13,14 @@ export function AgentConnect({ passKey }: { readonly passKey: string }) {
   const copy = (name: string, value: string) => { void navigator.clipboard.writeText(value).then(() => { setCopied(name); setTimeout(() => setCopied(""), 1_800); }).catch(() => undefined); };
   const config = JSON.stringify({ mcpServers: { telya: { type: "http", url: URL, headers: { Authorization: `Bearer ${passKey}` } } } }, null, 2);
   const masked = `${passKey.slice(0, 14)}••••••••`;
-  if (!open) return <button type="button" className="button quiet wide connect-agent" onClick={() => setOpen(true)}><Plug aria-hidden="true" />Connect an AI agent (MCP)</button>;
+  if (!open) return <button type="button" className="button quiet wide connect-agent" onClick={() => setOpen(true)}><Plug aria-hidden="true" />Let an AI agent pay alone (MCP)</button>;
   const row = (name: string, label: string, value: string) => (
     <div className="connect-row"><span>{label}</span><code>{shown ? value : value.replaceAll(passKey, masked)}</code>
       <button type="button" onClick={() => copy(name, value)}>{copied === name ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy</>}</button></div>
   );
   return (
     <section className="connect-agent" aria-label="Connect an AI agent">
-      <header><strong>Connect an AI agent</strong><button type="button" className="icon-button" aria-label={shown ? "Hide the key" : "Show the key"} onClick={() => setShown(!shown)}>{shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button></header>
+      <header><strong>Let an AI agent pay alone</strong><button type="button" className="icon-button" aria-label={shown ? "Hide the key" : "Show the key"} onClick={() => setShown(!shown)}>{shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button></header>
       <p>Any agent that speaks MCP can use this pass: check it, find people and pay. Stellar refuses anything over the limit.</p>
       {row("url", "Server", URL)}
       {row("key", "Pass key", passKey)}

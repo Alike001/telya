@@ -74,7 +74,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <h2>More than sending.</h2>
           <div>
             <article className="b-link"><h3>Pay people who aren’t here yet</h3><p>Send a link on WhatsApp or by email. They open it and the money is theirs: in a new Telya account, in Freighter, or at any Stellar address. Changed your mind? Take it back until they do.</p></article>
-            <article className="b-mcp"><h3>Plug in any AI agent</h3><p>Telya is an MCP server. Give your agent one pass key and it can find people and pay them, inside a limit your Stellar account enforces.</p><Link className="text-link" href="/docs/mcp">Connect an agent</Link></article>
+            <article className="b-mcp"><h3>Plug in any AI agent</h3><p>Telya is an MCP server. Add it to Claude, ChatGPT or Cursor in one click, with no key, and pay people by asking. You approve each one, or set a limit and Stellar enforces it.</p><Link className="text-link" href="/connect">Add it to your AI app</Link></article>
             <article className="b-demo"><h3>A demo that moves real testnet money</h3><p>No sign-in. We open a Stellar account in your browser, fund it on Stellar’s own exchange, and every payment has public proof.</p><Link className="button" href="/app">Open the demo wallet</Link></article>
           </div>
         </section>

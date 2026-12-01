@@ -110,6 +110,8 @@ export function LinkCard({ link, backTo, onBack }: { readonly link: ClaimLink; r
     try {
       const sent = await sendFromThrowaway(Keypair.fromSecret(link.secret), backTo, held!);
       setDone(sent.hash);
+      // Empty and confirmed, so it has nothing left to keep. It leaves after a moment.
+      setTimeout(() => forgetLink(link.address), 6_000);
       setHeld("0");
       onBack?.();
     } catch (error) {
@@ -139,7 +141,7 @@ export function LinkCard({ link, backTo, onBack }: { readonly link: ClaimLink; r
 }
 
 /** Every link this device made that still holds money. */
-export function OpenLinks({ backTo }: { readonly backTo: string | null }) {
+export function OpenLinks({ backTo, onBack }: { readonly backTo: string | null; readonly onBack?: (amount: string) => void }) {
   const [links, setLinks] = useState<readonly ClaimLink[]>([]);
   useEffect(() => {
     let active = true;
@@ -157,10 +159,11 @@ export function OpenLinks({ backTo }: { readonly backTo: string | null }) {
     };
     load();
     window.addEventListener("telya:payment-changed", load);
-    return () => { active = false; window.removeEventListener("telya:payment-changed", load); };
+    window.addEventListener("telya:links-changed", load);
+    return () => { active = false; window.removeEventListener("telya:links-changed", load); window.removeEventListener("telya:payment-changed", load); };
   }, []);
   if (links.length === 0) return null;
-  return <section className="open-links" aria-label="Payment links"><h2>Your links</h2><div>{links.map((link) => <LinkCard key={link.address} link={link} backTo={backTo} />)}</div></section>;
+  return <section className="open-links" aria-label="Payment links"><h2>Your links</h2><div>{links.map((link) => <LinkCard key={link.address} link={link} backTo={backTo} onBack={() => onBack?.(link.amount)} />)}</div></section>;
 }
 
 export function Suggestions({ lines, onSay }: { readonly lines: readonly string[]; readonly onSay: (text: string) => void }) {

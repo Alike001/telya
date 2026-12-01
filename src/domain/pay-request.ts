@@ -55,3 +55,20 @@ export function shareOf(amount: string, people: number): string {
   const each = BigInt(whole + part.padEnd(6, "0")) / BigInt(people);
   return `${each / 1_000_000n}.${(each % 1_000_000n).toString().padStart(6, "0")}`.replace(/\.?0+$/, "") || "0";
 }
+
+const NOT_NAMES = new Set("me you him her them us someone somebody anyone people person friend money usdc dollars link links request back now again more it this that for to from with by a an the my your bill bills".split(" "));
+
+/** "pay ali": who, without how much. */
+export function readWho(text: string): string | null {
+  const name = /^(?:please\s+|abeg\s+)?(?:pay|send|give)\s+(?:(?:some\s+)?(?:money|usdc|dollars)\s+)?(?:to\s+)?@?([a-z][a-z0-9_]{2,29})[.!]?$/i.exec(text.trim())?.[1]?.toLowerCase();
+  return name && !NOT_NAMES.has(name) ? `@${name}` : null;
+}
+
+/** A short answer to the card just shown becomes one complete sentence, for review like any other. */
+export function finishCard(text: string, card: { readonly kind: string; readonly to?: string; readonly amount?: string | null } | undefined): string | null {
+  const plain = text.trim();
+  const amount = /^\$?((?:0|[1-9]\d*)(?:\.\d{1,6})?)\s*(?:usdc|usd|dollars?)?$/i.exec(plain)?.[1];
+  if (amount && Number(amount) > 0 && card?.to && (card.kind === "amount" || (card.kind === "missing" && card.to.includes(".")))) return `Send ${amount} USDC to ${card.to}`;
+  const name = /^@([a-z0-9_]{3,30})$/i.exec(plain)?.[1];
+  return name && card?.kind === "person" ? card.amount && card.amount !== "?" ? `Send ${card.amount} USDC to @${name.toLowerCase()}` : `Pay @${name.toLowerCase()}` : null;
+}

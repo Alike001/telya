@@ -44,6 +44,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ConnectStrip } from "./demo-panels";
 import { AgentConnect } from "./agent-connect";
 import { encodePassKey } from "../../stellar/pass-key";
 import { AgentPassSpendPanel } from "./agent-pass-spend-panel";
@@ -539,6 +540,7 @@ function AgentPassManagement({
             )}
           </div></details>
 
+          <ConnectStrip />
           {passKey && <AgentConnect passKey={passKey} />}
           <AgentPassSpendPanel
             session={agentSpendSession}
