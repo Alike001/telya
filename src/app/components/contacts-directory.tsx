@@ -205,7 +205,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
     );
   }
 
-  const query = search.trim().toLowerCase();
+  const query = search.trim().replace(/^@/, "").toLowerCase();
   const filtered = contacts.filter((contact) => !query ||
     contact.displayName.toLowerCase().includes(query) || contact.username.includes(query));
 
@@ -228,8 +228,8 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
       ) : filtered.length === 0 ? (
         <div className="contacts-empty-state" role="status">
           <Users className="empty-icon" />
-          <p className="empty-title">No contacts yet</p>
-          <p className="empty-sub">Save someone’s Telya username to pay them faster.</p>
+          <p className="empty-title">{query ? "Nobody matches that" : "No people yet"}</p>
+          <p className="empty-sub">{query ? "Check the spelling, or add them by username." : "Save someone’s Telya username to pay them faster."}</p>
         </div>
       ) : (
         <div className="contacts-list">
