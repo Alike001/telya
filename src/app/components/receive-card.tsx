@@ -42,12 +42,14 @@ export function ReceiveCard({ address, baseAddress = null, username, onLinkBase,
       <div className="add-steps">
         <strong>Get free test dollars</strong>
         <ol>
-          <li><span>Copy your {baseAddress ? "Base" : "Stellar"} address above.</span></li>
-          <li><span>Ask Circle’s faucet for USDC on {baseAddress ? "Base Sepolia" : "Stellar Testnet"}.</span>
+          {!baseAddress && onLinkBase && <li><span>Add a Base wallet. Circle’s faucet can pay it directly.</span><button type="button" className="text-link" onClick={onLinkBase}>Add it</button></li>}
+          <li><span>Copy your Base address{baseAddress ? " above" : ""}.</span></li>
+          <li><span>Ask Circle’s faucet for USDC on Base Sepolia.</span>
             <a href="https://faucet.circle.com/" target="_blank" rel="noreferrer">Open faucet<ArrowUpRight aria-hidden="true" /></a></li>
-          {baseAddress && <li><span>Bring it to Stellar, where payments take seconds.</span>
+          {baseAddress && <li><span>Bring it to Stellar. Fast takes about a minute, then payments need no wallet popup.</span>
             <button type="button" className="text-link" onClick={() => { onDone?.(); prefillPayment("Move 5 USDC from Base to Stellar"); }}>Move it</button></li>}
         </ol>
+        {!baseAddress && <p>No wallet? Share your username. Anyone on Telya can pay you, and you need nothing else.</p>}
       </div>
       <details><summary>Why does my Stellar address start with C?</summary>
         <p>Addresses starting with G are controlled by one secret key. Yours is a smart account, so it starts with C: your passkey controls it, there is no secret to lose, and it can set limits for agents. Other Telya users can pay it. Some wallets and faucets accept only G addresses.</p></details>

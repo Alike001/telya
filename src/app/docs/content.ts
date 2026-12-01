@@ -48,7 +48,7 @@ export const DOCS: readonly DocPage[] = [
         ["Agent Pass: limit, expiry and revocation", "Verified on Testnet"],
         ["Usernames, contacts and saved chats", "Built"],
         ["Chat and spoken conversation", "Built. Needs the AI service; payments can still be typed without it"],
-        ["Base to Base USDC", "Proven live"], ["Base to Stellar, fast option", "Built, awaiting a live test"],
+        ["Base to Base USDC", "Proven live"], ["Base to Stellar, fast option", "Proven live, 27 seconds"],
         ["Stellar to Base USDC", "Closed for now"],
         ["MoneyGram cash in and out", "Not available. Partner access pending"],
       ] }, note("Everything runs on public test networks. No real money moves.")] },

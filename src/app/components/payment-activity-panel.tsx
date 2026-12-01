@@ -19,6 +19,7 @@ import {
   type SessionRequestGuard,
 } from "../session-request-guard";
 import { ActivityHistory } from "./activity-history";
+import { ReceivedList } from "./received-payments";
 import { useStatusPolling } from "./use-status-polling";
 import { reconcileAndReloadActivityPayment } from "./payment-activity-refresh";
 import { PaymentProgressTimeline } from "./payment-progress-timeline";
@@ -241,6 +242,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
         </>
       ) : (
         <>
+          <ReceivedList active={active} />
           <ActivityHistory
             payments={payments}
             activePaymentId={null}

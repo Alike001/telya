@@ -39,7 +39,11 @@ import type {
   VerifiedBalance,
 } from "./conversation-payment";
 import {
+  alreadySubmittedHash,
+  carryRefusal,
+  ClearToRetryError,
   declinedInWallet,
+  noteNothingLeft,
   executeConversationPayment,
   reconcileConversationBaseDirectPayment,
   reconcileConversationBaseToStellarPayment,
@@ -49,6 +53,8 @@ import {
 } from "./conversation-payment-execution";
 import { resolveConversationIntent } from "./conversation-intent";
 import { verifyRestoredAccountOwnership } from "../restored-account-ownership";
+import { PayPeople } from "./pay-people";
+import { ReceivedStrip } from "./received-payments";
 import { PaymentPeek } from "./payment-peek";
 import { PaymentReviewCard } from "./payment-review-card";
 import { prefillPayment } from "./prefill-payment";
@@ -99,6 +105,9 @@ function waitingHidden(id: string): boolean {
 function hideWaiting(id: string): void {
   try { window.localStorage.setItem(HIDDEN_KEY, [...(window.localStorage.getItem(HIDDEN_KEY) ?? "").split(",").slice(-20), id].join(",")); } catch { /* shown again next time */ }
 }
+
+/** A bounded permission, given to Circle only, that saves a wallet popup on later payments. */
+const EASY_LIMIT = 25;
 
 export function greeting(hour: number): string {
   return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -467,7 +476,17 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         ? hashes?.destinationTransactionHash
         : hashes?.sourceTransactionHash;
       if (!transactionHash) {
-        throw new Error("No persisted Base transaction hash is available. Check the connected wallet before creating another payment.");
+        // No hash was saved. The server searches Base first: it either finds the transfer or proves none left.
+        const path = review.routeId === "base_to_base" ? "/api/payments/base/direct" : "/api/payments/base/cctp/authorize";
+        const response = await request(`${path}?id=${encodeURIComponent(review.id)}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+        const payload: unknown = await response.json();
+        const found = alreadySubmittedHash(payload);
+        if (!found) {
+          if (!response.ok) throw new Error(apiMessage(payload, "I couldn’t check that just now. Nothing new was sent."));
+          noteNothingLeft(review.id);
+          throw new ClearToRetryError("I checked Base. This one never left your wallet, so you can approve it again.");
+        }
+        transactionHash = found;
       }
     }
     if (review.routeId === "base_to_base" && transactionHash) {
@@ -609,7 +628,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         text, inputMode, conversationId: saved.conversationId, messageId: saved.messageId,
         amount: parsed.amount, recipientInput: parsed.recipientInput,
         source: parsed.requestedSourceNetwork ?? null, destination: parsed.requestedDestinationNetwork ?? null,
-        speed: "standard",
+        speed: "fast",
       }, request, guard, respond);
     } catch (error) {
       if (guard.isActive()) respond(error instanceof Error
@@ -669,8 +688,12 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     const permission = details.error === "base_approval_required"
       ? /exactly (\d+(?:\.\d{1,6})?) USDC/.exec(typeof details.message === "string" ? details.message : "")?.[1] ?? null
       : null;
+    if (response.status === 503 && speed === "fast" && paymentRequest.source !== "stellar") {
+      // Circle’s fast price is unavailable, so offer the free speed instead of nothing.
+      return reviewPayment({ ...paymentRequest, speed: "standard" }, request, guard, respond);
+    }
     if (permission) {
-      respond(`Circle carries money from Base. Give it permission for ${permission} USDC, and then you can check the payment.`,
+      respond(`Step 1 of 2. Let Circle carry up to ${permission} USDC from Base. Step 2 is the payment itself.`,
         { allowance: { amount: permission, request: paymentRequest } });
       return null;
     }
@@ -707,7 +730,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     setIsProcessing(true);
     try {
       await reviewPayment({ ...message.request, speed }, await captureOperationRequest(guard), guard, (text, extra = {}, review, label) => {
-        if (review && message.review && review.id !== message.review.id) hideWaiting(message.review.id);
+        if (review && message.review && review.id !== message.review.id) { hideWaiting(message.review.id); carryRefusal(message.review.id, review.id); }
         setMessages((previous) => [...previous.filter((item) => item.id !== message.id), {
           id: crypto.randomUUID(), sender: "telya", text, timestamp: "Just now",
           ...(review ? { review } : {}), ...(label ? { recipientLabel: label } : {}), ...extra,
@@ -868,6 +891,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         {started && <button type="button" className="icon-button chats-button" onClick={newChat} aria-label="New chat"><SquarePen aria-hidden="true" /></button>}
       </div>
       <div className="conversation-stream" role="log" aria-label="Conversation" ref={streamRef}>
+        {authenticated && !started && <ReceivedStrip />}
         {waiting && !started && (
           <div className="waiting-strip">
             <span><strong>{displayAmount(waiting.review.expectedRecipientAmount)} USDC</strong> is waiting for your approval</span>
@@ -877,12 +901,15 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         )}
         {!started && (
           <div className="welcome">
+            {authenticated && hasAccount && <p className="home-money"><span>You have</span><strong className="tabular">{total}</strong>
+              <small>{shown(stellarBalance)} on Stellar{baseLinked ? `, ${shown(baseBalance)} on Base` : ""}</small></p>}
             <h1>{username ? `Hi ${username.replaceAll("_", " ").trim()}, who` : "Who"} are you paying?</h1>
+            {authenticated && hasAccount && <PayPeople />}
             {authenticated && !hasAccount
               ? <><p>One thing first: secure your account with your fingerprint, face or PIN. It takes a few seconds.</p>
                   <a className="button big" href="/onboarding">Finish setting up</a></>
               : <div className="starters">
-                  <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send money</button>
+                  {!authenticated && <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send money</button>}
                   <button type="button" onClick={() => { void handleSendMessage("Where is my money?", "text"); }}>Where is my money?</button>
                   <button type="button" onClick={onReceive}>Add test money</button>
                   <button type="button" onClick={() => { void handleSendMessage("What can you do?", "text"); }}>What can you do?</button>
@@ -891,12 +918,14 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         )}
         {(started ? messages : []).map((message, index) => index === 0 && message.id === conversationWelcome.id ? null : (
           <div key={message.id} className={`stream-item ${message.sender}`}>
-            {message.text && <div className="stream-bubble"><p className="bubble-text">{message.text}</p></div>}
+            {message.text && <div className="stream-bubble"><p className="bubble-text" title={message.text}>{message.text.replace(/\b(0x[0-9a-f]{4}|[CG][A-Z2-7]{5})(?:[0-9a-f]{30}|[A-Z2-7]{44})([0-9a-fA-F]{6}|[A-Z2-7]{6})\b/gi, "$1…$2")}</p></div>}
             {message.paymentId && <PaymentPeek id={message.paymentId} request={currentRequest} onReview={(id) => { void showWaiting(id); }} />}
             {message.review && message.recipientLabel && cardFor(message.review, message.recipientLabel,
               () => setMessages((previous) => previous.filter((item) => item.id !== message.id)), message)}
             {message.allowance && <button type="button" className="button" disabled={isProcessing}
-              onClick={() => { void allowCircle(message.id, message.allowance!.amount, message.allowance!.request); }}>Let Circle move {message.allowance.amount} USDC</button>}
+              onClick={() => { void allowCircle(message.id, message.allowance!.amount, message.allowance!.request); }}>Allow {message.allowance.amount} USDC</button>}
+            {message.allowance && Number(message.allowance.amount) < EASY_LIMIT && <button type="button" className="button quiet" disabled={isProcessing}
+              onClick={() => { void allowCircle(message.id, String(EASY_LIMIT), message.allowance!.request); }}>Allow {EASY_LIMIT} USDC, so next time is one step</button>}
             {message.connect && <button type="button" className="button" disabled={linkingBase || connecting}
               onClick={() => { if (message.connect === "base") onLinkBase?.(); else void connectPasskey(); }}>
               {message.connect === "base" ? linkingBase ? "Linking…" : "Link a Base wallet" : connecting ? "Connecting…" : "Connect passkey"}</button>}

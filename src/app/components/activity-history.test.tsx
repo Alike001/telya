@@ -28,7 +28,7 @@ describe("activity before a recorded broadcast", () => {
   it("does not label a hashless awaiting-confirmation review as money in progress", () => {
     const html = renderToStaticMarkup(<ActivityHistory payments={[review]} onSelectPayment={() => {}} onOpenTimeline={() => {}} />);
     expect(html).toContain("status-badge awaiting-confirmation");
-    expect(html).toContain("Awaiting Confirmation");
+    expect(html).toContain("To approve");
     expect(html).not.toContain("status-badge in-progress");
   });
 

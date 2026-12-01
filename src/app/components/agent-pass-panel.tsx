@@ -15,6 +15,7 @@ import { parseVerifiedBalances } from "./conversation-payment";
 import { getExplorerUrl } from "../../domain/payment-timeline";
 import {
   createStellarAgentPass,
+  resumeAgentPass,
   revokeStellarAgentPass,
   type ActiveAgentPass,
 } from "../../stellar/agent-pass";
@@ -44,6 +45,8 @@ import {
   X,
 } from "lucide-react";
 import { AgentPassSpendPanel } from "./agent-pass-spend-panel";
+import { forgetAgentKey, loadAgentKey, saveAgentKey } from "./agent-key-store";
+import { useHashView } from "./use-hash-view";
 import { agentPassStatusView } from "./agent-pass-browser-session";
 
 interface AgentPassPanelProps {
@@ -112,6 +115,10 @@ function AgentPassManagement({
     readonly tokenContract: string;
   } | null>(null);
 
+  const sessionRef = useRef(agentSpendSession);
+  sessionRef.current = agentSpendSession;
+  const hashView = useHashView();
+
   // Creation form state
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [spendingLimitInput, setSpendingLimitInput] = useState("5");
@@ -119,6 +126,11 @@ function AgentPassManagement({
   const [confirmingEnd, setConfirmingEnd] = useState(false);
   const [funds, setFunds] = useState<string | null>(null);
   const sessionGuardRef = useRef<SessionRequestGuard | null>(null);
+
+  // Money may have arrived since this tab was last open.
+  useEffect(() => {
+    if (hashView === "agent-pass" && smartAccountAddress) void loadFunds(sessionGuardRef.current, smartAccountAddress);
+  }, [hashView, smartAccountAddress]);
 
   async function captureOperationRequest(guard: SessionRequestGuard) {
     const tokenProvider = await captureSessionAccessToken(getAccessToken, guard);
@@ -173,7 +185,8 @@ function AgentPassManagement({
         if (!guard.isActive()) return;
         setStatusUnavailable(false);
         setPass(parsed);
-        if (parsed.status !== "active") setAgentSpendSession(null);
+        if (parsed.status !== "active") { setAgentSpendSession(null); void forgetAgentKey(accountAddress); }
+        else await resumeFromThisDevice(guard, parsed);
       } else if (res.status === 404) {
         if (!guard.isActive()) return;
         setStatusUnavailable(false);
@@ -191,6 +204,30 @@ function AgentPassManagement({
     } finally {
       if (guard.isActive()) setIsLoading(false);
     }
+  }
+
+  /** A refresh must not cost the person their pass: use the key this device sealed, if it is this pass's. */
+  async function resumeFromThisDevice(guard: SessionRequestGuard, active: PersistedAgentPass) {
+    if (sessionRef.current?.pass.ruleId === active.ruleId) return;
+    try {
+      const key = await loadAgentKey(active.smartAccount, active);
+      if (!key || !active.validUntilLedger || !active.createTransactionHash || !guard.isActive()) return;
+      const response = await fetch("/api/stellar/config", { cache: "no-store" });
+      if (!response.ok) return;
+      const config: SmartAccountPublicConfig = await response.json();
+      // Each payment carries its own one-use authorization; this is only where it is sent.
+      const resumedKit = createBrowserSmartAccountKit({ ...config, relayerUrl: "/api/stellar/relayer/payment" });
+      if ((await restoreSmartAccount(resumedKit))?.contractId !== active.smartAccount) return;
+      const resumed = resumeAgentPass({
+        kit: resumedKit, secret: key.secret, ed25519VerifierAddress: config.ed25519VerifierAddress,
+        pass: {
+          smartAccount: active.smartAccount, ruleId: active.ruleId, agentAddress: active.agentAddress,
+          spendingLimit: active.spendingLimit, spendingLimitAtomic: active.spendingLimitAtomic,
+          validUntilLedger: active.validUntilLedger, createTransactionHash: active.createTransactionHash,
+        },
+      });
+      if (resumed && guard.isActive()) setAgentSpendSession({ kit: resumedKit, pass: resumed, tokenContract: config.usdcContract });
+    } catch { /* the pass stays visible and can be ended */ }
   }
 
   async function loadFunds(guard: SessionRequestGuard | null, address: string) {
@@ -254,6 +291,7 @@ function AgentPassManagement({
         spendingLimitPolicyAddress: config.spendingLimitPolicyAddress,
         spendingLimit: spendingLimitInput,
         durationLedgers,
+        onKey: (key) => saveAgentKey(accountAddress, key),
       });
 
       if (!guard.isActive()) return;
@@ -263,7 +301,7 @@ function AgentPassManagement({
         pass: created,
         tokenContract: config.usdcContract,
       });
-      setSuccessNotice("Your pass was sent to Stellar. Keep this tab open to use it.");
+      setSuccessNotice("Your pass is on Stellar and ready to use.");
       setShowCreateModal(false);
       await fetchPass(guard, accountAddress, request);
     } catch (err) {
@@ -319,7 +357,8 @@ function AgentPassManagement({
       if (!guard.isActive()) return;
       onKitChange?.(authorizedKit);
       setAgentSpendSession(null);
-      setSuccessNotice("Stellar accepted the request to end the pass. Once it is no longer shown as active, the agent can’t spend.");
+      void forgetAgentKey(accountAddress);
+      setSuccessNotice("The pass is ended. The agent can’t spend any more.");
       await fetchPass(guard, accountAddress, request);
     } catch (err) {
       if (!guard.isActive()) return;
@@ -344,8 +383,7 @@ function AgentPassManagement({
         <div className="panel-title-group">
           <h2 className="panel-title">Agent Pass</h2>
           <p className="panel-sub">
-            Give an agent an allowance, not your wallet. Stellar enforces the limit and end date,
-            and only your passkey can create or revoke it.
+            Give an agent an allowance, not your wallet.
           </p>
         </div>
 
@@ -373,7 +411,7 @@ function AgentPassManagement({
 
       {smartAccountAddress && funds !== null && (
         <p className="pass-funds">Your Stellar account has <strong>{displayAmount(funds)} USDC</strong>.
-          {Number(funds) === 0 && " A pass can’t pay anyone until you add some. Open your balance in Chat and press Add test money."}</p>
+          {Number(funds) === 0 && " Add some in Chat first."}</p>
       )}
 
       {/* Pass Status Content */}
@@ -535,10 +573,8 @@ function AgentPassManagement({
           <div className="no-pass-icon-box">
             <Shield className="shield-icon-lg" />
           </div>
-          <h3>No active pass</h3>
-          <p>
-            Create one with a limit and an end date. Anything beyond it is refused by the network.
-          </p>
+          <h3>No pass yet</h3>
+          <p>Set a limit and an end date. Stellar refuses anything beyond.</p>
 
           <button
             type="button"
@@ -583,7 +619,6 @@ function AgentPassManagement({
               <div className="form-field">
                 <label htmlFor="limitInput">How much may it spend?</label>
                 <div className="input-with-affix">
-                  <span className="affix">USDC</span>
                   <input
                     id="limitInput"
                     type="number"

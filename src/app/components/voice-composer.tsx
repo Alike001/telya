@@ -31,7 +31,7 @@ export function VoiceComposer({ onSend, onTalk, isProcessing = false }: {
       setInput("");
     }}>
       <input ref={inputRef} type="text" className="composer-input" aria-label="Message Telya" autoComplete="off"
-        maxLength={1_000} placeholder="Message Telya" value={input}
+        maxLength={1_000} placeholder="Say or type a payment" value={input}
         onChange={(event) => setInput(event.target.value)} />
       <button type="button" className="composer-talk" onClick={onTalk} aria-label="Talk to Telya"><AudioLines aria-hidden="true" /></button>
       {input.trim() || isProcessing ? (

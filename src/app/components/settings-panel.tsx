@@ -7,6 +7,7 @@ import { ChevronRight, Play } from "lucide-react";
 
 import type { AccountSummary } from "../account-summary";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { forgetAllAgentKeys } from "./agent-key-store";
 import { CopyAddress } from "./receive-card";
 import { goToSignIn } from "../sign-in";
 import { parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
@@ -157,7 +158,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
           {status?.map((item) => <p key={item.id}><span className={item.ok ? "up" : "down"} aria-hidden="true" />{SERVICES[item.id] ?? item.id}<small>{item.ok ? `Working, ${item.ms} ms` : "Not working"}</small></p>)}
         </div>
       </section>
-      {authenticated && <button type="button" className="button quiet sign-out" onClick={() => { void onSignOut(); }}>Sign out</button>}
+      {authenticated && <button type="button" className="button quiet sign-out" onClick={() => { void forgetAllAgentKeys().then(onSignOut); }}>Sign out</button>}
     </div>
   );
 }
