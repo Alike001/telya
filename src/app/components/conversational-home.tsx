@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useConnectWallet, usePrivy, useWallets } from "@privy-io/react-auth";
-import { ChevronDown, History, SquarePen, X } from "lucide-react";
+import { Bot, ChevronDown, Eye, EyeOff, History, Search, Send, SquarePen, X } from "lucide-react";
 
 import { authenticatedFetch } from "../authenticated-fetch";
 import {
@@ -149,7 +150,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [connecting, setConnecting] = useState(false);
   const kitRef = useRef<SmartAccountKit | null>(null);
-  const [preferences] = usePreferences();
+  const [preferences, changePreferences] = usePreferences();
   const conversationRef = useRef<string | null>(null);
   const busyRef = useRef(false);
   // The page is prerendered, so the local hour is only known in the browser.
@@ -707,6 +708,18 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         { allowance: { amount: permission, request: paymentRequest } });
       return null;
     }
+    if (need === "source") {
+      const at = (network: "stellar" | "base") => balances.find((balance) => balance.network === network && balance.status === "verified" &&
+        (network !== "stellar" || !smartAccount || balance.address === smartAccount.contractId))?.amount ?? null;
+      const stellar = at("stellar");
+      const base = at("base");
+      // Stellar to Base is closed, so it is never offered.
+      const toBase = paymentRequest.destination === "base" || /^0x/i.test(paymentRequest.recipientInput);
+      respond(toBase ? "Stellar to Base isn’t available yet, so this one comes from your Base wallet. Press Base to continue."
+        : `Which money? You have ${displayAmount(stellar ?? "0")} USDC on Stellar (seconds, no fee) and ${displayAmount(base ?? "0")} on Base (about a minute, tiny fee).`,
+      { choices: toBase ? ["Base"] : ["Stellar", "Base"] });
+      return null;
+    }
     if (details.reason === "insufficient_balance" && source) {
       // Offer the other network only when it verifiably has enough.
       const other = source === "stellar" ? "base" : "stellar";
@@ -726,7 +739,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
         ? "I couldn’t check everything this payment needs just now. Nothing moved. Please try again."
         : "I couldn’t prepare that payment. Nothing moved.",
     ), {
-      ...(need === "source" || need === "destination" ? { choices: ["Stellar", "Base"] } : {}),
+      ...(need === "destination" ? { choices: ["Stellar", "Base"] } : {}),
       ...(details.reason === "source_wallet_unavailable" ? { connect: source === "stellar" ? "passkey" as const : "base" as const } : {}),
     });
     return null;
@@ -864,11 +877,11 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
     : undefined;
   const baseBalance = balances.find((balance) => balance.network === "base" && balance.status === "verified");
   const shown = (balance: VerifiedBalance | undefined) => balance?.amount
-    ? preferences.hideBalances ? "••••" : `${displayAmount(balance.amount)} USDC`
+    ? preferences.hideBalances ? "* * * *" : `${displayAmount(balance.amount)} USDC`
     : balancesLoading ? "Checking…" : "Unavailable";
   // Add exact atomic units, so a total never drifts from what each network holds.
   const known = [stellarBalance, baseBalance].flatMap((balance) => balance?.amount ? [balance.amount] : []);
-  const total = preferences.hideBalances ? "••••" : known.length === 0
+  const total = preferences.hideBalances ? "* * * *" : known.length === 0
     ? balancesLoading ? "Checking…" : "Unavailable"
     : `${addAmounts(known)} USDC`;
   const started = messages.length > 1;
@@ -916,14 +929,16 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
             {authenticated && hasAccount ? (
               <div className="home-grid">
                 <section className="wallet" aria-label="Your balance">
-                  <p>Hi {username ? username.replaceAll("_", " ").trim() : "there"}, you have</p>
+                  <p>Hi {username ? username.replaceAll("_", " ").trim() : "there"}, you have
+                    <button type="button" className="wallet-eye" aria-pressed={preferences.hideBalances} aria-label={preferences.hideBalances ? "Show my balance" : "Hide my balance"}
+                      onClick={() => changePreferences({ hideBalances: !preferences.hideBalances })}>{preferences.hideBalances ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button></p>
                   <strong className="tabular">{total}</strong>
                   <dl><div><dt>Stellar</dt><dd className="tabular">{shown(stellarBalance)}</dd></div>
                     <div><dt>Base</dt><dd className="tabular">{baseLinked ? shown(baseBalance) : "Not linked"}</dd></div></dl>
                   <div className="wallet-do">
                     <button type="button" onClick={() => prefillPayment("Send 1 USDC to @")}>Send</button>
                     <button type="button" onClick={onReceive}>Add money</button>
-                    {baseLinked && Number(baseBalance?.amount ?? 0) > 0 && <button type="button" onClick={() => prefillPayment("Move 2 USDC from Base to Stellar")}>Move</button>}
+                    {baseLinked && Number(baseBalance?.amount ?? 0) > 0 && <button type="button" onClick={() => prefillPayment("Move 2 USDC from Base to Stellar")}>Base to Stellar</button>}
                   </div>
                   {otherStellar && <small>An older account (…{otherStellar.address.slice(-4)}) is not counted.</small>}
                 </section>
@@ -931,19 +946,19 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
                 <MoneyInOut hidden={preferences.hideBalances} />
                 <HomeFeed hidden={preferences.hideBalances} />
               </div>
-            ) : authenticated ? <h1>Almost there.</h1> : (
-              <div className="home-grid guest">
-                <section className="wallet">
-                  <p>You’re looking around</p>
-                  <strong>Your money would be sitting right here.</strong>
-                  <div className="wallet-do"><button type="button" onClick={() => goToSignIn()}>Sign in or sign up</button><a href="/docs/getting-started">How it works</a></div>
-                </section>
-                <section className="guest-try">
-                  <h2>Try saying</h2>
-                  {["Send 5 USDC to @ada", "Where is my money?", "Can an AI spend for me?"].map((line) => (
-                    <button key={line} type="button" onClick={() => { void handleSendMessage(line, "text"); }}>{line}</button>))}
-                  <p>Nothing here can move money until you sign in and approve it yourself.</p>
-                </section>
+            ) : !authReady ? <div className="home-wait" role="status" aria-label="Loading" /> : authenticated ? <h1>Almost there.</h1> : (
+              <div className="hello">
+                <figure><Image src="/people/receiver.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 90vw, 420px" />
+                  <figcaption aria-hidden="true">Who dey owe me?</figcaption></figure>
+                <div>
+                  <h1>Hello! Look around.</h1>
+                  <p>Ask anything. Nothing can move until you sign in and say yes with your finger.</p>
+                  <div className="hello-try">
+                    {([["Pay a friend", Send], ["Where is my money?", Search], ["Can an AI spend for me?", Bot]] as const).map(([line, Icon]) => (
+                      <button key={line} type="button" onClick={() => { if (line === "Pay a friend") prefillPayment("Send 1 USDC to @"); else void handleSendMessage(line, "text"); }}><Icon aria-hidden="true" />{line}</button>))}
+                  </div>
+                  <div className="hello-go"><button type="button" className="button big" onClick={() => goToSignIn()}>Create my account</button><button type="button" className="text-link" onClick={() => goToSignIn()}>I already have one</button></div>
+                </div>
               </div>
             )}
             {authenticated && !hasAccount
