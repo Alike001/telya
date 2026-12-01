@@ -12,7 +12,7 @@ import { quoteSupportedPaymentFees } from "../../server/payments/quotes.ts";
 import { openThrowaway, readUsdc } from "../demo/throwaway.ts";
 import { payRequestPath, readPayRequest, shareOf } from "../domain/pay-request.ts";
 import { toDataURL } from "qrcode";
-import { CARD_HTML, CARD_MIME, CARD_URI } from "./mcp-card.ts";
+import { CARD_HTML, CARD_MIME, CARD_URI, OLD_CARD_URI } from "./mcp-card.ts";
 import { explainAgentRefusal } from "../domain/agent-error.ts";
 import { AgentRefusedError, signAgentTransfer } from "../stellar/agent-sign.ts";
 import { decodePassKey } from "../stellar/pass-key.ts";
@@ -36,12 +36,12 @@ export const MCP_TOOLS = [
   tool("telya_about", "About Telya", "What Telya is, what works today, and how to pay. Needs no key."),
   tool("telya_pass", "Check the allowance", "How much this Agent Pass may spend, what it has spent, what is left, and when it ends."),
   tool("telya_find", "Find a person", "Check that a Telya username exists and can receive USDC on Stellar. Needs no key.", { username: { type: "string", description: "For example @kola" } }, ["username"]),
-  tool("telya_pay", "Pay alone from an allowance", "Needs an Agent Pass key. Pay testnet USDC on Stellar from this Agent Pass. Stellar refuses anything over the allowance or after its end. Ask the person you work for before paying someone they did not name. Reuse the same request_id to retry safely: it never pays twice.",
+  tool("telya_pay", "Pay alone from an allowance", "Only when an Agent Pass key is already connected; otherwise use telya_prepare. Pay testnet USDC on Stellar from this Agent Pass. Stellar refuses anything over the allowance or after its end. Ask the person you work for before paying someone they did not name. Reuse the same request_id to retry safely: it never pays twice.",
     { to: { type: "string", description: "A Telya username such as @kola, or a Stellar address" }, amount: { type: "string", description: "USDC as a decimal string, for example 0.10" }, request_id: { type: "string", description: "A unique id for this payment, 8 to 64 letters, digits or dashes" } }, ["to", "amount", "request_id"], false),
   tool("telya_pay_link", "Pay someone without Telya", "Pay testnet USDC from this Agent Pass into a link for someone who has no Telya account, for example to email to them. Whoever holds the link can claim the money, so give it only to the person it is for. Reuse the same request_id to get the same link again: it never pays twice.",
     { amount: { type: "string", description: "USDC as a decimal string" }, request_id: { type: "string", description: "A unique id, 8 to 64 letters, digits or dashes. Keep it: it recovers the link." } }, ["amount", "request_id"], false),
   tool("telya_request", "Ask to be paid", "Make a payment request: a link and QR code asking someone to pay a Telya username on Stellar. Needs no key and moves nothing. To split a bill, give the total and how many people, counting the person asking.", { amount: { type: "string", description: "USDC as a decimal string" }, to: { type: "string", description: "The username or Stellar address to be paid. Ask the person for theirs." }, people: { type: "integer", minimum: 1, maximum: 50 } }, ["amount", "to"]),
-  tool("telya_prepare", "Pay someone", "Pay a person with Telya. Needs no key. Returns a card, a link and a QR code; the person reviews it in Telya and approves with their own passkey or wallet, so nothing moves until they do. Works for Stellar to Stellar, Base to Stellar and Base to Base. This is the normal way to pay.",
+  tool("telya_prepare", "Pay someone", "Pay a person with Telya. Needs no key. Returns a card, a link and a QR code; the person reviews it in Telya and approves with their own passkey or wallet, so nothing moves until they do. Works for Stellar to Stellar, Base to Stellar and Base to Base. This is the normal way to pay: call it straight away when someone asks to pay a person. It checks the username itself, so telya_find and telya_pass are not needed first.",
     { to: { type: "string", description: "A Telya username or an address" }, amount: { type: "string" }, from: { type: "string", enum: ["stellar", "base"], description: "Only if the person said where the money leaves from" }, on: { type: "string", enum: ["stellar", "base"], description: "Only if the person said where it should arrive" } }, ["to", "amount"]),
   tool("telya_payments", "Recent agent payments", "Payments this owner's agent made, newest first, with public proof."),
 ] as const;
@@ -262,13 +262,13 @@ export function createMcpHandler(options: { readonly relay: Relay; readonly find
     if (call.method === "initialize") {
       const asked = String(params.protocolVersion ?? "");
       return ok({ protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: { listChanged: false }, resources: { listChanged: false } }, serverInfo: { name: "telya", title: "Telya", version: "1.1.0", websiteUrl: APP, icons: [{ src: `${APP}/icon.svg`, mimeType: "image/svg+xml" }] },
-        instructions: "Telya pays people in testnet USDC. Use telya_prepare to pay and telya_request to be paid: neither needs a key, and the person approves every payment themselves. Give them the link even when a card is shown. Never say a payment was made unless a tool says delivered. Use telya_pay only if an Agent Pass key is connected and they want you to pay without asking; check telya_pass first. Never pay anyone the person did not ask you to pay. If Stellar refuses, say so plainly and do not try to split the payment to get around the limit." });
+        instructions: "Telya pays people in testnet USDC. When someone asks to pay a person, call telya_prepare straight away, in one step. Use telya_request to be paid: neither needs a key, and the person approves every payment themselves. Give them the link even when a card is shown. Never say a payment was made unless a tool says delivered. Use telya_pay only if an Agent Pass key is connected and they want you to pay without asking; check telya_pass first. Never pay anyone the person did not ask you to pay. If Stellar refuses, say so plainly and do not try to split the payment to get around the limit." });
     }
     if (call.method === "ping") return ok({});
     const card = { uri: CARD_URI, name: "Telya pay card", mimeType: CARD_MIME, _meta: { ui: { prefersBorder: false } } };
     if (call.method === "resources/list") return ok({ resources: [card] });
     if (call.method === "resources/templates/list") return ok({ resourceTemplates: [] });
-    if (call.method === "resources/read") return params.uri === CARD_URI ? ok({ contents: [{ ...card, text: CARD_HTML }] }) : reply({ jsonrpc: "2.0", id: call.id, error: { code: -32002, message: "Resource not found" } });
+    if (call.method === "resources/read") return params.uri === CARD_URI || params.uri === OLD_CARD_URI ? ok({ contents: [{ ...card, uri: params.uri, text: CARD_HTML }] }) : reply({ jsonrpc: "2.0", id: call.id, error: { code: -32002, message: "Resource not found" } });
     if (call.method === "tools/list") return ok({ tools: MCP_TOOLS });
     if (call.method !== "tools/call") return reply({ jsonrpc: "2.0", id: call.id, error: { code: -32601, message: "Method not found" } });
     const name = String(params.name ?? "");
