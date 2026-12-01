@@ -69,7 +69,8 @@ Without an account: check [system health](https://telya.vercel.app/api/health) a
 | Base to Stellar USDC (Circle CCTP) | Verified on Testnet |
 | Agent Pass: limit, expiry, revocation | Verified on Testnet |
 | Chat replies, saved chats and spoken conversation | Built. Payments can still be typed if the AI is unavailable |
-| Base to Base USDC | Built, awaiting a live test |
+| Base to Base USDC | Proven live on Base Sepolia |
+| Base to Stellar, fast option | Built, awaiting a live test |
 | Stellar to Base USDC | Closed: Circle sets the fee after the burn, so an exact payout cannot be promised yet |
 | MoneyGram cash in and out | Not available: partner access pending |
 

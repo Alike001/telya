@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 
 import { hasArrived, parsePaymentActivityDetail, parsePaymentActivityPage, type PersistedPayment } from "../../domain/payment-activity";
+import { isFastReview } from "../../domain/circle-fast";
 import { displayAmount } from "../../domain/pending-payment";
 import { authenticatedFetch } from "../authenticated-fetch";
 import { openPayment } from "./open-payment";
@@ -59,7 +60,7 @@ export function MovingBanner({ active }: { readonly active: boolean }) {
       <strong className="tabular">{displayAmount(payment.expectedAmount)} USDC</strong>
       <Journey source={payment.route.sourceNetwork} destination={payment.route.destinationNetwork} status={payment.status} compact
         {...(hasArrived(payment) ? { text: "They have it. Becoming permanent" } : {})}
-        {...(!hasArrived(payment) && payment.route.sourceNetwork === "base" && (payment.route.destinationNetwork === "base" || ["submitted", "source_confirmed", "awaiting_attestation"].includes(payment.status)) ? { note: "Base takes about 20 minutes to make it permanent" } : {})} />
+        {...(!hasArrived(payment) && payment.route.sourceNetwork === "base" && (payment.route.destinationNetwork === "base" || ["submitted", "source_confirmed", "awaiting_attestation"].includes(payment.status)) ? { note: isFastReview(payment) ? "Circle is carrying it, usually about a minute" : "Base takes about 20 minutes to make it permanent" } : {})} />
     </button>
   );
 }

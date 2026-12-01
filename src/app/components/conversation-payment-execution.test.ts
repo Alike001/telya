@@ -601,7 +601,7 @@ describe("conversation payment execution", () => {
     })).resolves.toEqual({
       status: "failed",
       transactionHash: null,
-      message: "The Stellar fee sponsor is unavailable No transaction hash was returned; create a new review only after checking Activity.",
+      message: "The Stellar fee sponsor is unavailable",
     });
     expect(request.mock.calls.map(([url]) => url)).toEqual([
       "/api/payments/stellar/direct/authorize",

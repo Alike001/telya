@@ -192,4 +192,29 @@ describe("mounted payment fee policy", () => {
       burnCalls[0]?.slice(10 + 4 * 64, 10 + 5 * 64),
     );
   });
+
+  it("quotes the fast option as an exact fee on top of the exact amount", async () => {
+    for (const [key, value] of Object.entries({ BASE_SEPOLIA_RPC_URL: "https://base-sepolia.example.test", STELLAR_FEE_SPONSOR_SECRET: "configured-in-test",
+      STELLAR_RPC_URL: "https://stellar.example.test", STELLAR_NETWORK_PASSPHRASE: Networks.TESTNET, CCTP_BASE_DOMAIN: "6", CCTP_STELLAR_DOMAIN: "27" })) vi.stubEnv(key, value);
+    ["STELLAR_USDC_SAC", "CCTP_STELLAR_TOKEN_MESSENGER", "CCTP_STELLAR_MESSAGE_TRANSMITTER", "CCTP_STELLAR_FORWARDER"]
+      .forEach((key, index) => vi.stubEnv(key, StrKey.encodeContract(Buffer.alloc(32, index + 1))));
+    const burns: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith("https://iris-api-sandbox.circle.com/")) {
+        return Response.json([{ finalityThreshold: 1_000, minimumFee: 1.3 }, { finalityThreshold: 2_000, minimumFee: 0 }]);
+      }
+      const body = JSON.parse(String(init?.body)) as { method: string; params: readonly [{ data: string }] };
+      if (body.method === "eth_estimateGas") burns.push(body.params[0].data);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: body.method === "eth_chainId" ? "0x14a34"
+        : body.method === "eth_call" ? `0x${(5_001_000n).toString(16).padStart(64, "0")}` : body.method === "eth_estimateGas" ? "0x186a0" : "0x3b9aca00" });
+    }));
+    const fees = await quoteSupportedPaymentFees({
+      route: { id: "base_to_stellar_cctp", sourceNetwork: "base", destinationNetwork: "stellar", rail: "circle_cctp_standard" },
+      amount: "5", speed: "fast", sourceWallet: { id: "base-wallet", network: "base", address: `0x${"a".repeat(40)}` },
+      destinationAddress: StrKey.encodeContract(Buffer.alloc(32, 5)),
+    });
+    expect(fees?.[0]).toEqual({ kind: "provider", payer: "sender", asset: "USDC", amount: "0.00065", label: "Circle fast fee" });
+    const word = (index: number) => BigInt(`0x${burns[0]!.slice(10 + index * 64, 74 + index * 64)}`);
+    expect([word(0), word(5), word(6)]).toEqual([5_000_650n, 651n, 1_000n]);
+  });
 });

@@ -12,6 +12,7 @@ import {
   normalizeBaseUsdcAmount,
 } from "../../src/base/evm.ts";
 import { checkUnrecordedBaseTransfer, RESUME_MESSAGES } from "../../src/server/base-resume.ts";
+import { FAST_FEE_HEADROOM } from "../../src/domain/circle-fast.ts";
 import type { DecimalAmount } from "../../src/domain/contracts.ts";
 import { CircleCctpError } from "../../src/base/circle.ts";
 import { BaseCctpPersistenceError } from "../../src/server/base-cctp.ts";
@@ -138,7 +139,7 @@ export function trustedCctpBurnIntent(payment: Record<string, unknown>): Trusted
   }
   return {
     burnAmount: unitsToDecimal(burnAmount, decimals),
-    maxFee: unitsToDecimal(providerFee, decimals),
+    maxFee: unitsToDecimal(sourceNetwork === "base" && providerFee > 0n ? providerFee + FAST_FEE_HEADROOM : providerFee, decimals),
   };
 }
 
@@ -149,6 +150,7 @@ async function blockUnsafeReapproval(
   payment: Record<string, unknown>,
   amount: string,
   check: CheckTransfer = checkUnrecordedBaseTransfer,
+  declined = false,
 ): Promise<Response | null> {
   if (payment.status !== "authorized") return null;
   const events: unknown = typeof payment.events === "string" ? JSON.parse(payment.events) : payment.events;
@@ -163,6 +165,8 @@ async function blockUnsafeReapproval(
       recipient: payment.route_id === "base_to_base" ? String(payment.recipient_address) : null,
       amount: unitsToDecimal(decimalToUnits(amount, 6), 6),
       authorizedAt: at,
+      // The wallet reported an explicit refusal. The search for a matching transfer still runs.
+      ...(declined ? { declined: true } : {}),
       ...(Number.isFinite(Date.parse(String(payment.updated_at))) ? { lastAuthorizedAt: Date.parse(String(payment.updated_at)) } : {}),
     });
   } catch {
@@ -190,7 +194,7 @@ export function createBaseDirectPaymentHandler(options: { authenticate?: Authent
         if (!isRecord(body) || Object.keys(body).length !== 0) {
           return jsonResponse({ error: "invalid_transaction_hash" }, 400);
         }
-        const blocked = await blockUnsafeReapproval(payment, String(payment.expected_recipient_amount), options.checkTransfer);
+        const blocked = await blockUnsafeReapproval(payment, String(payment.expected_recipient_amount), options.checkTransfer, request.headers.get("x-wallet-declined") === "1");
         if (blocked) return blocked;
         const intent = await authorizeBaseDirectOperation({ paymentId: id });
         return jsonResponse({
@@ -235,7 +239,7 @@ export function createBaseCctpAuthorizationHandler(options: { authenticate?: Aut
       }
       encodeCctpForwarderHookData(payment.recipient_address);
       const forwarder = stellarContractToBytes32(stellar.forwarder);
-      const blocked = await blockUnsafeReapproval(payment, intent.burnAmount, options.checkTransfer);
+      const blocked = await blockUnsafeReapproval(payment, intent.burnAmount, options.checkTransfer, request.headers.get("x-wallet-declined") === "1");
       if (blocked) return blocked;
       const operation = await authorizeBaseCctpOperation({ paymentId: id, ...intent });
       return jsonResponse({

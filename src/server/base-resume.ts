@@ -53,6 +53,7 @@ export async function checkUnrecordedBaseTransfer(input: {
   readonly authorizedAt: number;
   /** The most recent time approval was asked for, if it was asked more than once. */
   readonly lastAuthorizedAt?: number;
+  readonly declined?: boolean;
   readonly now?: number;
   readonly isRecorded?: (hash: string) => Promise<boolean>;
 }): Promise<ResumeCheck> {
@@ -68,7 +69,7 @@ export async function checkUnrecordedBaseTransfer(input: {
   const code = await input.rpc.request<string>("eth_getCode", [input.sender, "latest"]);
   if (typeof code !== "string") throw new Error("Base wallet type is unavailable");
   const lastAsked = input.lastAuthorizedAt ?? input.authorizedAt;
-  if (code.toLowerCase().startsWith("0xef0100") && (input.now ?? Date.now()) - lastAsked < RELAY_WAIT_MS) {
+  if (!input.declined && code.toLowerCase().startsWith("0xef0100") && (input.now ?? Date.now()) - lastAsked < RELAY_WAIT_MS) {
     return { status: "in_flight" };
   }
   const start = await firstBlockSince(input.rpc, end, Math.floor((input.authorizedAt - 60_000) / 1_000));

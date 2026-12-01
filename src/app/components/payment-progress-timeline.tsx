@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, Loader2, RefreshCw, TriangleAlert, X } from "lucide-react";
 
 import { hasArrived, type PersistedPayment, type PersistedPaymentEvent } from "../../domain/payment-activity";
+import { isFastReview } from "../../domain/circle-fast";
 import { displayAmount } from "../../domain/pending-payment";
 import { computePaymentTimeline, formatDuration } from "../../domain/payment-timeline";
 
@@ -39,7 +40,7 @@ export function PaymentProgressTimeline({ payment, events, onRefresh, onViewRece
     : payment.status === "awaiting_confirmation" ? { tone: "calm", title: "Waiting for you", text: "Nothing has moved. Approve it in the chat." }
     : unfinished ? { tone: "calm", title: "Not finished", text: "You approved it, but Telya has no transaction. Check your wallet before asking again." }
     : timeline.isStalled ? { tone: "warn", title: "Taking longer than usual", text: "Nothing is lost. The proof below shows where it is. Don’t send it again." }
-    : { tone: "calm", title: "On its way", text: payment.route.sourceNetwork === "base" ? "Base takes about 20 minutes. You can leave this page." : "This usually takes a few seconds." };
+    : { tone: "calm", title: "On its way", text: isFastReview(payment) ? "Circle is carrying it. Usually about a minute." : payment.route.sourceNetwork === "base" ? "Base takes about 20 minutes. You can leave this page." : "This usually takes a few seconds." };
 
   async function refresh() {
     if (!onRefresh || busy) return;

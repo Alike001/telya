@@ -32,7 +32,7 @@ describe("trusted Circle CCTP burn intent", () => {
       source_network: "base",
       expected_recipient_amount: "5",
       fees: [{ kind: "provider", asset: "USDC", payer: "sender", amount: "0.1" }],
-    })).toEqual({ burnAmount: "5.1", maxFee: "0.1" });
+    })).toEqual({ burnAmount: "5.1", maxFee: "0.100001" });
   });
 
   it("uses Stellar source precision for Stellar-to-Base and ignores non-USDC fees", () => {

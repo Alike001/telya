@@ -12,6 +12,7 @@ import {
 
 import type { PaymentExecutionResult, PaymentReview } from "./conversation-payment";
 import { useStatusPolling } from "./use-status-polling";
+import { isFastReview } from "../../domain/circle-fast";
 import { displayAmount, displayFee } from "../../domain/pending-payment";
 import { openPayment } from "./open-payment";
 import { Journey } from "./journey";
@@ -25,6 +26,7 @@ export function PaymentReviewCard({
   onConfirm,
   onRefresh,
   onCancel,
+  onSpeed,
 }: {
   readonly review: PaymentReview;
   readonly recipientLabel: string;
@@ -33,6 +35,8 @@ export function PaymentReviewCard({
   readonly onConfirm: () => Promise<PaymentExecutionResult>;
   readonly onRefresh: (transactionHash?: string) => Promise<PaymentExecutionResult>;
   readonly onCancel: () => void;
+  /** Offered only where the person has a real choice. */
+  readonly onSpeed?: (speed: "fast" | "standard") => void;
 }) {
   const [phase, setPhase] = useState<"idle" | "authorizing" | "refreshing" | "error">("idle");
   const [execution, setExecution] = useState<PaymentExecutionResult | null>(null);
@@ -49,6 +53,7 @@ export function PaymentReviewCard({
     : review.routeId === "base_to_base"
       ? "Direct on Base"
     : review.routeId.replaceAll("_", " ");
+  const fast = isFastReview(review);
   const baseSource = review.sourceNetwork === "base";
   const completedExplorer = review.destinationNetwork === "base"
     ? `https://sepolia.basescan.org/tx/${execution?.transactionHash ?? ""}`
@@ -100,7 +105,7 @@ export function PaymentReviewCard({
   // Reconciliation only reads or advances a payment that was already submitted.
   useStatusPolling(
     execution?.status === "pending" && phase !== "refreshing",
-    review.sourceNetwork === review.destinationNetwork ? 6_000 : 15_000,
+    review.sourceNetwork === review.destinationNetwork || fast ? 6_000 : 15_000,
     refresh,
   );
 
@@ -125,17 +130,24 @@ export function PaymentReviewCard({
       </div>
       {execution && <Journey source={review.sourceNetwork} destination={review.destinationNetwork} compact
         status={journeyStatus} />}
+      {onSpeed && !execution && (
+        <div className="speed" role="group" aria-label="How fast?">
+          <button type="button" aria-pressed={fast} disabled={phase === "authorizing"} onClick={() => { if (!fast) onSpeed("fast"); }}><strong>Fast</strong><small>About a minute, tiny fee</small></button>
+          <button type="button" aria-pressed={!fast} disabled={phase === "authorizing"} onClick={() => { if (fast) onSpeed("standard"); }}><strong>Free</strong><small>About 20 minutes</small></button>
+        </div>
+      )}
       <div className="breakdown-table">
-        <div className="breakdown-row">
+        {/* Never say the same thing twice: the amount and Approve must share the screen. */}
+        {!onSpeed && (        <div className="breakdown-row">
           <span className="breakdown-label">Route</span>
           <span className="route-name-pill">{routeLabel}</span>
-        </div>
-        <div className="breakdown-row">
+        </div>)}
+        {recipientLabel !== review.recipientAddress && (        <div className="breakdown-row">
           <span className="breakdown-label">Address</span>
           <span className="breakdown-value tabular" title={review.recipientAddress}>
             {review.recipientAddress.slice(0, 8)}…{review.recipientAddress.slice(-6)}
           </span>
-        </div>
+        </div>)}
         {review.fees.length === 0 && (
           <div className="breakdown-row">
             <span className="breakdown-label">Network fee</span>
@@ -144,7 +156,7 @@ export function PaymentReviewCard({
         )}
         {review.fees.map((fee, index) => (
           <div className="breakdown-row" key={`${fee.kind}:${fee.label}:${index}`}>
-            <span className="breakdown-label">{fee.kind === "network" ? "Network fee (estimate)" : fee.label}</span>
+            <span className="breakdown-label">{fee.kind === "network" ? "Network fee (estimate)" : fee.kind === "provider" ? "Circle fee" : fee.label}</span>
             <span className="breakdown-value tabular">{fee.amount === "0" ? "Free" : displayFee(fee.amount, fee.asset)}</span>
           </div>
         ))}

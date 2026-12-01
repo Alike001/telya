@@ -62,7 +62,7 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
           <div className="chat-column">
             <MovingBanner active={view === "composer"} />
             {base.problem && <p className="problem" role="alert">{base.problem}</p>}
-            <ConversationalHome username={account?.username ?? null} hasAccount={!authenticated || account === null || account.stellarAddress !== null}
+            <ConversationalHome stellarAddress={account?.stellarAddress ?? null} baseAddress={account?.baseAddress ?? null} username={account?.username ?? null} hasAccount={!authenticated || account === null || account.stellarAddress !== null}
               onReceive={openReceive} onLinkBase={base.link} linkingBase={base.busy} />
           </div>
         </section>
@@ -75,7 +75,7 @@ export function Workspace({ onSignOut }: { readonly onSignOut: () => Promise<voi
       <dialog ref={receiveRef} className="receive-dialog" aria-label="Receive USDC"
         onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
         <button type="button" className="icon-button receive-close" onClick={() => receiveRef.current?.close()} aria-label="Close"><X aria-hidden="true" /></button>
-        <ReceiveCard address={account?.stellarAddress ?? null} username={account?.username ?? null} />
+        <ReceiveCard address={account?.stellarAddress ?? null} baseAddress={account?.baseAddress ?? null} username={account?.username ?? null} onLinkBase={() => { receiveRef.current?.close(); base.link(); }} onDone={() => receiveRef.current?.close()} />
       </dialog>
     </div>
   );

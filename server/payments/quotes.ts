@@ -11,6 +11,7 @@ import {
   normalizeBaseUsdcAmount,
   readBaseUsdcAllowance,
 } from "../../src/base/evm.ts";
+import { FAST_FEE_HEADROOM, FAST_FEE_LABEL, fastFeeFor } from "../../src/domain/circle-fast.ts";
 import { getCircleCctpStandardFeeQuote } from "../../src/base/circle.ts";
 import {
   stellarCctpConfigFromEnvironment,
@@ -67,20 +68,29 @@ export const quoteSupportedPaymentFees: FeeQuoteProvider = async (input) => {
     if (circle.minimumFeeBps !== "0") return null;
     const stellar = stellarCctpConfigFromEnvironment();
     const rpc = createBaseRpc(baseEvmConfigFromEnvironment());
-    const burnAmount = normalizeBaseUsdcAmount(input.amount);
+    const deliver = normalizeBaseUsdcAmount(input.amount);
+    let fastFee = 0n;
+    if (input.speed === "fast") {
+      const fast = await getCircleCctpStandardFeeQuote({ sourceDomain: 6, destinationDomain: 27, fast: true });
+      const exact = fastFeeFor(deliver, fast.minimumFeeBps);
+      if (exact === null) return null;
+      fastFee = exact;
+    }
+    const burnAmount = deliver + fastFee;
+    const burnText = atomicUsdcToDecimal(burnAmount.toString());
     const allowance = await readBaseUsdcAllowance({ rpc, owner: input.sourceWallet.address });
     if (allowance < burnAmount) {
       // An unapproved burn reverts in eth_estimateGas. The user must approve
       // this exact amount separately before an honest full route quote exists.
-      throw new BaseApprovalRequiredError(input.amount);
+      throw new BaseApprovalRequiredError(burnText);
     }
     const burn = await estimateBaseTransactionFee({
       rpc,
       from: input.sourceWallet.address,
       to: BASE_SEPOLIA_TOKEN_MESSENGER,
       data: encodeCctpDepositForBurnWithHook({
-        amount: input.amount,
-        maxFee: "0",
+        amount: burnText,
+        maxFee: fastFee > 0n ? atomicUsdcToDecimal((fastFee + FAST_FEE_HEADROOM).toString()) : "0",
         destinationDomain: CCTP_STELLAR_DOMAIN,
         mintRecipient: stellarContractToBytes32(stellar.forwarder),
         destinationCaller: stellarContractToBytes32(stellar.forwarder),
@@ -92,8 +102,8 @@ export const quoteSupportedPaymentFees: FeeQuoteProvider = async (input) => {
         kind: "provider",
         payer: "sender",
         asset: "USDC",
-        amount: "0",
-        label: "Circle CCTP Standard fee",
+        amount: fastFee > 0n ? atomicUsdcToDecimal(fastFee.toString()) : "0",
+        label: fastFee > 0n ? FAST_FEE_LABEL : "Circle CCTP Standard fee",
       },
       {
         kind: "network",

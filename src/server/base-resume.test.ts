@@ -3,7 +3,7 @@ import { checkUnrecordedBaseTransfer, RESUME_WINDOW_MS } from "./base-resume";
 
 const sender = `0x${"1".repeat(40)}`, recipient = `0x${"2".repeat(40)}`, hash = `0x${"a".repeat(64)}`;
 const data = `0x${(10_000_000n).toString(16).padStart(64, "0")}`;
-function run(options: { pending?: string; logs?: unknown[]; age?: number; recorded?: boolean; fail?: boolean; code?: string; lastAsked?: number } = {}) {
+function run(options: { pending?: string; logs?: unknown[]; age?: number; recorded?: boolean; fail?: boolean; code?: string; lastAsked?: number; declined?: boolean } = {}) {
   const calls: { fromBlock: string; toBlock: string; topics: string[] }[] = [];
   const request = vi.fn(async (method: string, params: readonly unknown[]) => {
     if (options.fail) throw new Error("rpc");
@@ -21,7 +21,7 @@ function run(options: { pending?: string; logs?: unknown[]; age?: number; record
   const result = checkUnrecordedBaseTransfer({
     rpc: { request: request as never }, sender, recipient, amount: "10", now: 10 * RESUME_WINDOW_MS,
     authorizedAt: 10 * RESUME_WINDOW_MS - (options.age ?? 20 * 60_000), ...(options.lastAsked === undefined ? {} : { lastAuthorizedAt: 10 * RESUME_WINDOW_MS - options.lastAsked }),
-    isRecorded: async () => options.recorded ?? false,
+    ...(options.declined ? { declined: true } : {}), isRecorded: async () => options.recorded ?? false,
   });
   return { result, calls };
 }
@@ -63,4 +63,10 @@ it("waits before asking a relayed wallet again, because its nonce proves nothing
   await expect(run({ code, age: 60_000 }).result).resolves.toEqual({ status: "in_flight" });
   await expect(run({ code, lastAsked: 60_000 }).result).resolves.toEqual({ status: "in_flight" });
   await expect(run({ code }).result).resolves.toEqual({ status: "clear" });
+});
+
+it("lets a person change their mind right after refusing, but still searches for a transfer", async () => {
+  const code = `0xef0100${"6".repeat(40)}`;
+  await expect(run({ code, lastAsked: 5_000, declined: true }).result).resolves.toEqual({ status: "clear" });
+  await expect(run({ code, lastAsked: 5_000, declined: true, logs: [{ data, transactionHash: hash }] }).result).resolves.toEqual({ status: "found", transactionHash: hash });
 });

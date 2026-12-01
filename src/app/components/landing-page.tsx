@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, AtSign, Fingerprint, Gauge, ReceiptText } from "lucide-react";
 
 import { FlowDemo } from "./flow-demo";
 import { HeroAsk } from "./hero-ask";
+import { Understand } from "./understand";
 import { LandingAccount } from "./landing-account";
 import { Logo } from "./logo";
 
@@ -17,6 +18,8 @@ export const VERIFIED_EVIDENCE = [
       { label: "Sent", href: "https://sepolia.basescan.org/tx/0xe0c0780dfeaa155eb083b67021bfd738c8cc409c0968c0fa5047b4d3613c065e" },
       { label: "Delivered", href: `${STELLAR_TX}521d913b98b63b1bcae1bf381050cec39670f4d85dc945b1141c61a09a9946a4` },
     ] },
+  { what: "From one Base wallet to another", amount: "0.1 USDC",
+    links: [{ label: "View", href: "https://sepolia.basescan.org/tx/0x7a8a03cc053369feca69932f754a66860fa47de04d06d246f4aee6bf008a3903" }] },
   { what: "An agent spending within its allowance", amount: "0.4 USDC",
     links: [
       { label: "Created", href: `${STELLAR_TX}bb683c78b369e43b2cbb91696cf13eecea086a5fb3d0efd14db3386718524f13` },
@@ -45,6 +48,16 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
         </section>
         <FlowDemo />
+        <Understand />
+        <section className="why">
+          <h2>What makes it yours</h2>
+          <div>
+            <article><Fingerprint aria-hidden="true" /><h3>No seed phrase</h3><p>Your account lives on Stellar and opens with your fingerprint, face or PIN. There is nothing to write down or lose.</p></article>
+            <article><AtSign aria-hidden="true" /><h3>Pay a name</h3><p>Type @kola, not a long address. Telya finds where they receive and shows it before you approve.</p></article>
+            <article><Gauge aria-hidden="true" /><h3>You choose the speed</h3><p>On Stellar it takes seconds. From Base, pay a tiny Circle fee for about a minute, or wait 20 minutes for free.</p></article>
+            <article><ReceiptText aria-hidden="true" /><h3>Proof, not promises</h3><p>Delivered means checked: the right person, the exact amount. Every receipt links to the public record.</p></article>
+          </div>
+        </section>
 
         <section className="agents" id="agents">
           <div>
@@ -66,7 +79,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <ul>{VERIFIED_EVIDENCE.map((item) => (
             <li key={item.what}><span>{item.what}</span><strong>{item.amount}</strong>
               <span>{item.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight aria-hidden="true" /></a>)}</span></li>))}</ul>
-          <p className="proof-note">Proven: Stellar to Stellar, in seconds, and Base to Stellar, which waits about 20 minutes for Base. Base to Base has moved test money and is awaiting its first verified completion. Not available yet: Stellar to Base.</p>
+          <p className="proof-note">Proven: Stellar to Stellar, in seconds, and Base to Stellar, which waits about 20 minutes for Base. Base to Base, in their wallet in seconds. The faster Base to Stellar option is new and awaiting its first live payment. Not available yet: Stellar to Base.</p>
         </section>
 
         <section className="closing">

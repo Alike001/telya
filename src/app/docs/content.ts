@@ -48,7 +48,7 @@ export const DOCS: readonly DocPage[] = [
         ["Agent Pass: limit, expiry and revocation", "Verified on Testnet"],
         ["Usernames, contacts and saved chats", "Built"],
         ["Chat and spoken conversation", "Built. Needs the AI service; payments can still be typed without it"],
-        ["Base to Base USDC", "Built, awaiting a live test"],
+        ["Base to Base USDC", "Proven live"], ["Base to Stellar, fast option", "Built, awaiting a live test"],
         ["Stellar to Base USDC", "Closed for now"],
         ["MoneyGram cash in and out", "Not available. Partner access pending"],
       ] }, note("Everything runs on public test networks. No real money moves.")] },
@@ -87,7 +87,7 @@ export const DOCS: readonly DocPage[] = [
       { title: "Before you start", blocks: [list("Link a Base wallet. If your sign-in already has one, this happens by itself", "Hold test USDC and a little ETH on Base Sepolia", "Let Circle move the exact amount when the chat asks")] },
       { title: "What happens", blocks: [steps(
         ["Approved", "Your wallet signs the exact payment."], ["Left Base", "The USDC is burned and confirmed."],
-        ["Attested", "Circle confirms the burn. This can take several minutes."], ["Arriving", "Telya submits the matching amount on Stellar."],
+        ["Attested", "Circle confirms the burn. About a minute if you chose Fast, or about 20 minutes if you chose Free."], ["Arriving", "Telya submits the matching amount on Stellar."],
         ["Delivered", "The recipient and exact amount are verified."],
       ), note("Leaving Base is not delivery. Telya shows a payment as delivered only after the last step.")] },
     ],
