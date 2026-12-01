@@ -51,7 +51,7 @@ export function PaymentReceiptModal({ payment, onClose }: {
           <strong>{headline}</strong><p>{when}</p>
         </div>
         <dl>
-          <div><dt>To</dt><dd>{payment.recipientAddress}</dd></div>
+          <div><dt>To</dt><dd title={payment.recipientAddress}>{payment.recipientAddress.slice(0, 10)}…{payment.recipientAddress.slice(-8)}</dd></div>
           <div><dt>How</dt><dd>{ROUTE[payment.route.id]}</dd></div>
           {payment.fees.length === 0
             ? <div><dt>Network fee</dt><dd>Covered by Telya</dd></div>

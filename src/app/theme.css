@@ -554,3 +554,79 @@ a:has(> .logo) { color: inherit; text-decoration: none; }
 .demo-phone + .demo-person > span { left: auto; right: 18px; }
 .demo-wave { height: 110px; } .demo-wave i { height: 92px; }
 @media (max-width: 560px) { .demo-tabs { gap: 0; } .demo-tabs button { padding: 0 11px; font-size: 13px; white-space: nowrap; } .demo-phone + .demo-person > span { right: 10px; } }
+
+.agents, .proof, .closing { width: min(100% - 48px, 1160px); margin-inline: auto; scroll-margin-top: 20px; }
+/* Receipt fits a laptop without a scrollbar. */
+.receipt { overflow: hidden auto; border-radius: 32px; scrollbar-width: none; }
+.receipt-paper { border-radius: 0; background: #fff; }
+.receipt dl > div { padding: 5px 0; }
+@media (max-height: 760px) { .receipt-top { padding: 0 0 12px; } .receipt-top > span { width: 48px; height: 48px; } .receipt-top .review-amount { margin: 4px 0 0; font-size: 36px; } .receipt-note { margin: 8px 0; } .receipt-paper { padding: 14px 24px 18px; } }
+
+/* Add money */
+.receive-dialog { width: min(100% - 28px, 460px); max-height: calc(100dvh - 28px); margin: auto; padding: 0; border: 0; overflow: hidden auto; scrollbar-width: none; color: var(--ink); }
+.receive-close { position: absolute; right: 14px; top: 14px; }
+.add-money { display: grid; gap: 8px; padding: 28px 24px 24px; }
+.add-money h2 { font-size: 28px; }
+.add-money > p { margin: 0 40px 8px 0; font-size: 16px; }
+.copy-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 66px; padding: 9px 12px 9px 18px; border: 0; border-radius: 20px; background: var(--soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.copy-row:hover { background: #eeeeea; }
+.copy-row span { display: grid; min-width: 0; }
+.copy-row strong { font-size: 16px; font-weight: 600; }
+.copy-row small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.copy-row b { display: flex; align-items: center; gap: 7px; flex: none; min-height: 40px; padding: 0 15px; border-radius: 99px; background: #fff; font-size: 15px; font-weight: 600; }
+.copy-row svg { width: 16px; height: 16px; }
+.setting-group .copy-row { border-radius: 0; }
+.add-steps { margin-top: 10px; padding: 18px; border-radius: 20px; background: var(--accent-soft); }
+.add-steps ol { display: grid; gap: 2px; margin: 8px 0 0; padding: 0 0 0 20px; }
+.add-steps li { padding: 3px 0; color: var(--body); font-size: 15px; }
+.add-steps a, .add-steps button { margin-left: 8px; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.add-steps svg { width: 14px; height: 14px; vertical-align: -2px; }
+.add-money details { font-size: 15px; }
+.add-money summary { min-height: 44px; padding: 10px 0; color: var(--body); cursor: pointer; }
+.add-money details p { margin: 0; }
+.account-presentation-card .copy-row { margin-top: 8px; }
+.account-presentation-card { border: 0; background: none; padding: 0; }
+
+/* Choose the speed */
+.speed { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; padding: 5px; border-radius: 20px; background: var(--soft); }
+.speed button { display: grid; gap: 0; min-height: 54px; padding: 6px 8px; border: 0; border-radius: 16px; background: none; color: var(--muted); cursor: pointer; }
+.speed strong { font-size: 16px; font-weight: 600; }
+.speed small { font-size: 13px; }
+.speed button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 6px rgba(23, 24, 28, .1); }
+.stream-choices { flex-wrap: wrap; }
+.stream-choices .button { white-space: normal; text-align: left; }
+
+/* Read by the app, shown on the page */
+.understand { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; width: min(100% - 48px, 1160px); margin: 0 auto; padding: 40px 0 120px; }
+.understand p { max-width: 50ch; margin: 18px 0 0; font-size: 18px; }
+.understand-try { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.understand-try button { min-height: 44px; padding: 0 17px; border: 0; border-radius: 99px; background: var(--soft); color: var(--body); font-size: 15px; cursor: pointer; transition: background 160ms, color 160ms; }
+.understand-try button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.understand-box { padding: 26px; border-radius: 36px; background: radial-gradient(90% 90% at 0% 0%, #dfe9ff, transparent 70%), radial-gradient(90% 90% at 100% 0%, #ffe1d3, transparent 70%), #fbf7f4; }
+.understand-box input { width: 100%; min-height: 62px; padding: 0 24px; border: 0; border-radius: 99px; background: #fff; color: var(--ink); font-size: 19px; box-shadow: 0 10px 34px rgba(90, 60, 40, .1); }
+.understand-box dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.understand-box dl div { display: grid; gap: 2px; min-height: 92px; align-content: center; padding: 12px 16px; border-radius: 22px; background: rgba(255, 255, 255, .5); animation: pop 360ms both; }
+.understand-box dl div:nth-child(2) { animation-delay: 70ms; } .understand-box dl div:nth-child(3) { animation-delay: 140ms; }
+.understand-box .known { background: #fff; }
+.understand-box dt { font-size: 14px; color: var(--muted); }
+.understand-box dd { margin: 0; color: var(--muted); font-size: 18px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.understand-box .known dd { color: var(--ink); }
+.understand-box > p { margin: 0 6px; color: var(--ink); font-size: 17px; font-weight: 550; }
+.understand-box .ask { color: #97430f; }
+.understand-box .yes { color: #0b5c40; }
+.understand-box .button { margin-top: 18px; }
+.understand-box .button svg { width: 18px; height: 18px; margin-left: 8px; }
+.why { width: min(100% - 48px, 1160px); margin: 0 auto; padding-bottom: 120px; }
+.why > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; margin-top: 44px; }
+.why svg { width: 38px; height: 38px; color: var(--accent); stroke-width: 1.6; }
+.why h3 { margin-top: 16px; font-size: 21px; }
+.why p { margin: 8px 0 0; font-size: 16px; }
+.demo-play.on { background: var(--accent); color: #fff; }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .why article, .proof li, .understand, .agents { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(44px); } }
+} }
+@media (max-width: 860px) { .understand { grid-template-columns: 1fr; gap: 34px; padding: 20px 0 80px; width: calc(100% - 32px); } .understand-box { padding: 16px; } .why { width: calc(100% - 32px); padding-bottom: 80px; } .why > div { grid-template-columns: 1fr 1fr; gap: 28px 20px; } .understand-box dl div { padding: 10px 12px; } .understand-box dd { font-size: 16px; } .agents, .proof, .closing { width: calc(100% - 32px); } }
+@media (max-width: 480px) { .why > div { grid-template-columns: 1fr; } .understand-box input { padding: 0 18px; font-size: 17px; } }
+
+@media (max-height: 640px) and (min-width: 561px) { .composer-note { display: none; } .speed { margin-top: 8px; padding: 4px; } .speed button { min-height: 46px; padding: 2px 8px; } .payment-review-card .cancel-btn { min-height: 34px; } .talk .payment-review-card { padding-top: 10px; } .add-money > p { display: none; } .add-money { padding: 18px 22px; gap: 6px; } .copy-row { min-height: 56px; padding-block: 5px; } .add-steps { margin: 0; padding: 12px 16px; } }

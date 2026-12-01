@@ -7,6 +7,7 @@ import { ChevronRight, Play } from "lucide-react";
 
 import type { AccountSummary } from "../account-summary";
 import { authenticatedFetch } from "../authenticated-fetch";
+import { CopyAddress } from "./receive-card";
 import { goToSignIn } from "../sign-in";
 import { parseSavedChats, parseSavedMessages } from "../../domain/chat-history";
 import { speakResponse } from "../../voice/speech-response";
@@ -101,10 +102,19 @@ export function SettingsPanel({ active, account, onSignOut }: {
 
       <h2>Account</h2>
       <section className="setting-group">
-        <Link className="setting" href="/onboarding"><span><strong>Passkey and wallets</strong><small>Your Stellar account and optional Base wallet</small></span><ChevronRight aria-hidden="true" /></Link>
+        <Link className="setting" href="/onboarding"><span><strong>Account setup</strong><small>Your passkey and username</small></span><ChevronRight aria-hidden="true" /></Link>
         <a className="setting" href="#agent-pass"><span><strong>Agent Pass</strong><small>What an agent may spend, and until when</small></span><ChevronRight aria-hidden="true" /></a>
         <a className="setting" href="#contacts"><span><strong>People</strong><small>People you pay</small></span><ChevronRight aria-hidden="true" /></a>
       </section>
+
+      {account?.stellarAddress && <>
+        <h2>Addresses</h2>
+        <section className="setting-group">
+          {account.username && <CopyAddress label="Username" value={`@${account.username}`} />}
+          <CopyAddress label="Stellar" value={account.stellarAddress} />
+          {account.baseAddress && <CopyAddress label="Base" value={account.baseAddress} />}
+        </section>
+      </>}
 
       <h2>Voice</h2>
       <section className="setting-group">
@@ -141,7 +151,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
       <section className="setting-group">
         <Link className="setting" href="/docs"><span><strong>Documentation</strong><small>How everything works</small></span><ChevronRight aria-hidden="true" /></Link>
         <Link className="setting" href="/docs/safety"><span><strong>What Telya can and can’t do</strong><small>Limits that hold even if the AI is wrong</small></span><ChevronRight aria-hidden="true" /></Link>
-        <a className="setting" href="https://github.com/Alike001/telya/issues" target="_blank" rel="noreferrer"><span><strong>Report a problem</strong><small>Opens GitHub. Never share a passkey or key.</small></span><ChevronRight aria-hidden="true" /></a>
+        <a className="setting" href="https://github.com/Alike001/telya/issues/new" target="_blank" rel="noreferrer"><span><strong>Report a problem</strong><small>Opens GitHub. Never share a passkey or key.</small></span><ChevronRight aria-hidden="true" /></a>
         <div className="setting-status" aria-live="polite">
           <strong>{status === null ? "Checking services…" : status.length === 0 ? "Status is unavailable" : status.every((item) => item.ok) ? "Everything is working" : "Some services have a problem"}</strong>
           {status?.map((item) => <p key={item.id}><span className={item.ok ? "up" : "down"} aria-hidden="true" />{SERVICES[item.id] ?? item.id}<small>{item.ok ? `Working, ${item.ms} ms` : "Not working"}</small></p>)}

@@ -1,3 +1,5 @@
+import { FAST_FEE_HEADROOM, isFastReview } from "../../domain/circle-fast";
+import { explainAgentRefusal } from "../../domain/agent-error";
 import type {
   ConnectedSmartAccount,
   SmartAccountLifecycleKit,
@@ -190,7 +192,7 @@ function baseCctpAuthorizationMatchesReview(
     if (units === null) return false;
     reviewedFee += units;
   }
-  return maxFee === reviewedFee && burn === expected + reviewedFee;
+  return maxFee === (reviewedFee > 0n ? reviewedFee + FAST_FEE_HEADROOM : 0n) && burn === expected + reviewedFee;
 }
 
 async function completedReceipt(
@@ -364,7 +366,9 @@ export async function reconcileConversationBaseToStellarPayment(
     return {
       status: "pending",
       transactionHash: result.sourceTransactionHash,
-      message: "It left Base. Circle waits for Base to make it permanent, which takes about 20 minutes, then delivers it on Stellar.",
+      message: isFastReview(review)
+        ? "It left Base. Circle is carrying it to Stellar, usually in about a minute."
+        : "It left Base. Circle waits for Base to make it permanent, which takes about 20 minutes, then delivers it on Stellar.",
     };
   }
   return completedReceipt(
@@ -375,6 +379,9 @@ export async function reconcileConversationBaseToStellarPayment(
   );
 }
 
+/** Payments this tab saw the wallet refuse, so a person can change their mind at once. */
+const refused = new Set<string>();
+const retryHeaders = (id: string): Record<string, string> => ({ "content-type": "application/json", ...(refused.has(id) ? { "x-wallet-declined": "1" } : {}) });
 const DECLINED = "You declined in your wallet, so nothing moved. You can approve when you’re ready.";
 
 /** EIP-1193 code 4001 is the wallet's own statement that the person said no. */
@@ -437,7 +444,7 @@ export async function executeConversationPayment(
   if (review.routeId === "base_to_base" && review.sourceNetwork === "base" && review.destinationNetwork === "base") {
     if (!input.getBaseProvider || !input.submitBaseTransfer) throw new Error("Base wallet execution is unavailable.");
     const response = await input.request(`/api/payments/base/direct?id=${encodeURIComponent(review.id)}`, {
-      method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}",
+      method: "POST", credentials: "same-origin", headers: retryHeaders(review.id), body: "{}",
     });
     const payload: unknown = await response.json();
     const lost = alreadySubmittedHash(payload);
@@ -452,7 +459,8 @@ export async function executeConversationPayment(
     try {
       transactionHash = await input.submitBaseTransfer({ provider, ...authorization });
     } catch (error) {
-      if (declinedInWallet(error)) throw new Error(DECLINED);
+      if (declinedInWallet(error)) { refused.add(review.id); throw new Error(DECLINED); }
+      refused.delete(review.id);
       return {
         status: "status_unknown", transactionHash: null,
         message: "Base wallet submission did not return a verifiable hash. Check the wallet and Activity before creating another payment.",
@@ -470,7 +478,7 @@ export async function executeConversationPayment(
   if (review.routeId === "base_to_stellar" && review.sourceNetwork === "base" && review.destinationNetwork === "stellar") {
     if (!input.getBaseProvider || !input.submitBaseCctpBurn) throw new Error("Base-to-Stellar wallet execution is unavailable.");
     const response = await input.request(`/api/payments/base/cctp/authorize?id=${encodeURIComponent(review.id)}`, {
-      method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}",
+      method: "POST", credentials: "same-origin", headers: retryHeaders(review.id), body: "{}",
     });
     const payload: unknown = await response.json();
     const lost = alreadySubmittedHash(payload);
@@ -485,7 +493,8 @@ export async function executeConversationPayment(
       const submitted = await input.submitBaseCctpBurn({ provider, ...authorization });
       sourceTransactionHash = submitted.transactionHash;
     } catch (error) {
-      if (declinedInWallet(error)) throw new Error(DECLINED);
+      if (declinedInWallet(error)) { refused.add(review.id); throw new Error(DECLINED); }
+      refused.delete(review.id);
       return {
         status: "status_unknown", transactionHash: null,
         message: "Base CCTP submission did not return a verifiable burn hash. Check the wallet and Activity before creating another payment.",
@@ -651,7 +660,7 @@ export async function executeConversationPayment(
       return {
         status: "failed",
         transactionHash: null,
-        message: `${submission.message} No transaction hash was returned; create a new review only after checking Activity.`,
+        message: explainAgentRefusal(submission.message),
       };
     }
   }

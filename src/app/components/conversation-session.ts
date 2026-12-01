@@ -1,5 +1,17 @@
 import type { PaymentReview } from "./conversation-payment";
 
+export type PaymentRequest = {
+  readonly text: string;
+  readonly inputMode: "text" | "voice";
+  readonly conversationId: string;
+  readonly messageId: string;
+  readonly amount: string;
+  readonly recipientInput: string;
+  readonly source: "stellar" | "base" | null;
+  readonly destination: "stellar" | "base" | null;
+  readonly speed: "fast" | "standard";
+};
+
 export interface ChatMessage {
   readonly id: string;
   readonly sender: "user" | "telya";
@@ -8,7 +20,9 @@ export interface ChatMessage {
   readonly review?: PaymentReview;
   readonly recipientLabel?: string;
   /** Circle must be allowed to move this exact amount before the request can be retried. */
-  readonly allowance?: { readonly amount: string; readonly retry: string };
+  readonly allowance?: { readonly amount: string; readonly request: PaymentRequest };
+  /** What produced this review, so the same request can be priced the other way. */
+  readonly request?: PaymentRequest;
   readonly connect?: "base" | "passkey";
   /** A payment from earlier in a saved chat, shown in its current state. */
   readonly paymentId?: string;

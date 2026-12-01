@@ -2,34 +2,36 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { AudioLines, Bot, Check, Fingerprint, Pause, Play, X } from "lucide-react";
+import { AudioLines, Bot, Check, Fingerprint, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+
+import { speakResponse, stopSpeechResponse } from "../../voice/speech-response";
 
 import { Logo } from "./logo";
 
-type Scene = { readonly title: string; readonly you?: string; readonly telya?: string; readonly view: "ask" | "card" | "touch" | "move" | "done" | "pass" | "refused" };
+type Scene = { readonly title: string; readonly line: string; readonly you?: string; readonly telya?: string; readonly view: "ask" | "card" | "touch" | "move" | "done" | "pass" | "refused" };
 type Flow = { readonly name: string; readonly amount: string; readonly steps: readonly string[]; readonly scenes: readonly Scene[] };
 
 const FLOWS: readonly Flow[] = [
   { name: "Pay a friend", amount: "25", steps: ["Approved", "Sent", "Delivered"], scenes: [
-    { title: "Ada asks", you: "Send 25 USDC to Kola", view: "ask" },
-    { title: "Telya prepares it", you: "Send 25 USDC to Kola", telya: "Found Kola. Here it is.", view: "card" },
-    { title: "Ada approves", view: "touch" },
-    { title: "It moves, in seconds", view: "move" },
-    { title: "Kola has it", view: "done" },
+    { title: "Ada asks", line: "Ada says: send twenty five dollars to Kola.", you: "Send 25 USDC to Kola", view: "ask" },
+    { title: "Telya prepares it", line: "Telya finds Kola, and shows her exactly what will happen.", you: "Send 25 USDC to Kola", telya: "Found Kola. Here it is.", view: "card" },
+    { title: "Ada approves", line: "She approves with her fingerprint. No password, no seed phrase.", view: "touch" },
+    { title: "It moves, in seconds", line: "On Stellar it takes seconds, and Telya covers the network fee.", view: "move" },
+    { title: "Kola has it", line: "Kola has it. And there is a receipt anyone can check.", view: "done" },
   ] },
   { name: "Across networks", amount: "40", steps: ["Left Base", "Confirmed by Circle", "On Stellar"], scenes: [
-    { title: "Ada’s money is on Base", you: "Pay Kola 40 from Base", view: "ask" },
-    { title: "Telya finds the way", you: "Pay Kola 40 from Base", telya: "Kola receives on Stellar. Circle will carry it.", view: "card" },
-    { title: "Ada approves once", view: "touch" },
-    { title: "Every step is shown", view: "move" },
-    { title: "About 20 minutes later", view: "done" },
+    { title: "Ada’s money is on Base", line: "Ada’s money is on Base, but Kola is on Stellar.", you: "Pay Kola 40 from Base", view: "ask" },
+    { title: "Telya finds the way", line: "Telya finds the way across. Ada picks fast, or free.", you: "Pay Kola 40 from Base", telya: "Kola receives on Stellar. Circle will carry it.", view: "card" },
+    { title: "Ada approves once", line: "She approves in her wallet.", view: "touch" },
+    { title: "Every step is shown", line: "Every step is shown as it really happens.", view: "move" },
+    { title: "Fast, or free", line: "And Kola gets the exact amount. Same person, same proof.", view: "done" },
   ] },
   { name: "Let an agent pay", amount: "4", steps: ["Within the pass", "Sent", "Delivered"], scenes: [
-    { title: "Ada gives an allowance", view: "pass" },
-    { title: "Ada approves it", view: "touch" },
-    { title: "The agent pays Kola", telya: "Paying Kola 4 USDC from the pass.", view: "move" },
-    { title: "Kola has it", view: "done" },
-    { title: "Too much is refused", telya: "The agent tried to pay 8 USDC.", view: "refused" },
+    { title: "Ada gives an allowance", line: "Ada gives an A I agent ten dollars, for one day.", view: "pass" },
+    { title: "Ada approves it", line: "She approves it once.", view: "touch" },
+    { title: "The agent pays Kola", line: "The agent pays Kola four dollars by itself.", telya: "Paying Kola 4 USDC from the pass.", view: "move" },
+    { title: "Kola has it", line: "Kola has it. And there is a receipt anyone can check.", view: "done" },
+    { title: "Too much is refused", line: "Then it tries to pay eight. Stellar itself refuses.", telya: "The agent tried to pay 8 USDC.", view: "refused" },
   ] },
 ];
 
@@ -38,12 +40,23 @@ export function FlowDemo() {
   const [flow, setFlow] = useState(0);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [sound, setSound] = useState(false);
+  const [spoken, setSpoken] = useState(0);
   useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false); }, []);
   useEffect(() => {
-    if (!playing) return;
+    // With sound on, the story waits for each line to finish.
+    if (!playing || sound) return;
     const timer = setTimeout(() => setStep((value) => (value + 1) % FLOWS[flow]!.scenes.length), step === 4 ? 4_200 : 2_600);
     return () => clearTimeout(timer);
-  }, [flow, playing, step]);
+  }, [flow, playing, sound, step]);
+  useEffect(() => {
+    if (!sound) return;
+    let current = true;
+    void speakResponse(FLOWS[flow]!.scenes[step]!.line).catch(() => setSound(false)).then(() => {
+      if (current && playing) setTimeout(() => { if (current) { setStep((value) => (value + 1) % FLOWS[flow]!.scenes.length); setSpoken((count) => count + 1); } }, 350);
+    });
+    return () => { current = false; stopSpeechResponse(); };
+  }, [flow, playing, sound, spoken, step]);
   const active = FLOWS[flow]!;
   const scene = active.scenes[step]!;
   const agent = flow === 2;
@@ -82,6 +95,7 @@ export function FlowDemo() {
       </div>
       <div className="demo-steps">
         <button type="button" className="demo-play" onClick={() => setPlaying((value) => !value)} aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
+        <button type="button" className={`demo-play ${sound ? "on" : ""}`} aria-pressed={sound} aria-label={sound ? "Turn the story’s voice off" : "Hear the story"} onClick={() => setSound((value) => !value)}>{sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</button>
         <ol>{active.scenes.map((item, index) => <li key={item.title}><button type="button" aria-current={index === step ? "step" : undefined} onClick={() => { setStep(index); setPlaying(false); }}>{item.title}</button></li>)}</ol>
       </div>
       <figcaption>Illustration. Not a live payment. Photos from Pexels.</figcaption>
