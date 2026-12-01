@@ -129,7 +129,7 @@ function looksLikePayment(text: string): boolean {
 }
 
 const NOT_A_RECIPIENT = new Set([
-  "stellar", "base", "send", "pay", "transfer", "give", "the", "this", "that", "him", "her", "them", "you",
+  "stellar", "steller", "stella", "base", "send", "pay", "transfer", "give", "the", "this", "that", "him", "her", "them", "you",
 ]);
 
 function readRecipient(text: string): string | undefined {

@@ -50,7 +50,8 @@ function networksMatching(text: string, pattern: string): Network[] {
 /** Preserve every network the user named; contradictory wording must be clarified. */
 export function readNetworkInstruction(text: string): NetworkInstruction {
   // A handle such as @base names a person, never a network.
-  const cleaned = text.replace(/@[a-z0-9_]+/gi, "@");
+  // Stellar is often typed or heard as "Steller".
+  const cleaned = text.replace(/@[a-z0-9_]+/gi, "@").replace(/\bstell(?:er|a)\b/gi, "Stellar");
   if (new RegExp(`\\b(?:not|don['’]?t|never|avoid|without|except)\\b[^.!?]{0,24}\\b${NETWORK}\\b`, "i").test(cleaned)) {
     return { source: null, destination: null, conflict: true, onlyOn: false };
   }
@@ -72,6 +73,13 @@ export function readNetworkInstruction(text: string): NetworkInstruction {
     `\\bon\\s+${NETWORK}\\b`,
   );
   const onlyOn = bareOn.length > 0 && sources.length === 0 && destinations.length === 0;
+  if (sources.length === 0 && destinations.length === 0 && bareOn.length === 2 && bareOn[0] === bareOn[1] &&
+      new RegExp(`\\bon\\s+${NETWORK}\\b.*\\bto\\b.*\\bon\\s+${NETWORK}\\b`, "i").test(cleaned)) {
+    // "Send 2 on Stellar to @ada on Stellar" names both sides, and they agree.
+    sources.push(bareOn[0]!);
+    destinations.push(bareOn[1]!);
+    return { source: bareOn[0]!, destination: bareOn[1]!, conflict: false, onlyOn: false };
+  }
   (sources.length > 0 ? destinations : sources).push(...bareOn);
 
   const source = new Set(sources);

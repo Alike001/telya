@@ -34,6 +34,7 @@ export type PersistedPayment = {
   readonly recipientUsername?: string | null;
   /** Prepared for an Agent Pass. Only the agent may pay it; it never waits for the owner. */
   readonly byAgent?: boolean;
+  readonly toSelf?: boolean;
 };
 
 export function payeeName(payment: Pick<PersistedPayment, "recipientUsername" | "recipientAddress">): string {
@@ -242,6 +243,7 @@ export function parsePersistedPayment(value: unknown, requireEvents = false): Pe
     events,
     recipientUsername: typeof payment.recipientUsername === "string" && /^[a-z0-9_]{3,30}$/i.test(payment.recipientUsername) ? payment.recipientUsername : null,
     byAgent: payment.byAgent === true,
+    toSelf: payment.toSelf === true,
   };
 }
 
