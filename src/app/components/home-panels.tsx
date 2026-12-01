@@ -74,7 +74,7 @@ export function usePaymentSummary(period: "week" | "month", active = true): Paym
 export function MoneyInOut({ active = true, hidden = false }: { readonly active?: boolean; readonly hidden?: boolean }) {
   const [period, setPeriod] = useState<"week" | "month">("week");
   const summary = usePaymentSummary(period, active);
-  const show = (value: string | undefined) => hidden ? "••••" : value === undefined ? "…" : displayAmount(value);
+  const show = (value: string | undefined) => hidden ? "* * * *" : value === undefined ? "…" : displayAmount(value);
   return (
     <section className="in-out" aria-label="Money in and out">
       <div className="in-out-pick" role="group" aria-label="Period">
@@ -117,7 +117,7 @@ export function HomeFeed({ hidden }: { readonly hidden: boolean }) {
         <li key={payment.id}><button type="button" onClick={() => openPayment(payment.id)}>
           <span className="avatar" data-tone={tone(payeeName(payment))} aria-hidden="true">{payment.byAgent ? <Bot /> : payeeName(payment).replace(/^@|^0x/, "").slice(0, 1).toUpperCase()}</span>
           <span><strong>{payeeName(payment)}</strong><small>{payment.byAgent ? "By your agent. " : ""}{state(payment)}</small></span>
-          <b className="tabular">{hidden ? "••••" : `−${displayAmount(payment.expectedAmount)}`}</b></button></li>))}</ul>
+          <b className="tabular">{hidden ? "* * * *" : `−${displayAmount(payment.expectedAmount)}`}</b></button></li>))}</ul>
     </section>
   );
 }

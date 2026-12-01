@@ -2,31 +2,33 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Check, Fingerprint } from "lucide-react";
+import { AudioLines, Check, Fingerprint } from "lucide-react";
 
-const WORDS = [["Send", ""], ["25 USDC", "much"], ["to", ""], ["@kola", "who"]] as const;
+import { Logo } from "./logo";
 
-/** A sentence becomes a payment: the words are said, understood, approved, and arrive. */
+/** One payment, acted out on the product's own screen: said, understood, approved, there. */
 export function HeroStory() {
   const [beat, setBeat] = useState(0);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setBeat(4); return; }
-    const timer = setTimeout(() => setBeat((value) => (value + 1) % 5), [2_000, 1_700, 1_500, 1_900, 3_400][beat]);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setBeat(3); return; }
+    const timer = setTimeout(() => setBeat((value) => (value + 1) % 4), [2_600, 2_600, 2_000, 3_800][beat]);
     return () => clearTimeout(timer);
   }, [beat]);
   return (
-    <figure className="story" data-beat={beat} aria-label="Illustration: Ada says send 25 USDC to Kola, approves with a touch, and Kola receives it">
-      <div className="story-ada"><Image src="/people/sender.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 46vw, 300px" /></div>
-      <div className="story-kola"><Image src="/people/receiver.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 46vw, 300px" /></div>
-      <svg className="story-path" viewBox="0 0 560 470" aria-hidden="true">
-        <path className="rail" pathLength="1" d="M196 330 C 240 470, 300 250, 352 356" />
-        <path className="sent" pathLength="1" d="M196 330 C 240 470, 300 250, 352 356" />
-      </svg>
-      <p className="story-say" aria-hidden="true">{WORDS.map(([word, kind], index) => (
-        <span key={word} className={kind} style={{ transitionDelay: `${index * 260}ms` }}>{word}</span>))}</p>
-      <p className="story-touch" aria-hidden="true"><Fingerprint />Ada approves</p>
-      <p className="story-coin" aria-hidden="true">25</p>
-      <p className="story-got" aria-hidden="true"><Check /><span><b>25 USDC</b>from Ada</span></p>
+    <figure className="scene" data-beat={beat} aria-label="Illustration: Ada says pay Kola 25 USDC, approves with a touch, and Kola receives it">
+      <div className="scene-photo"><Image src="/people/sender.jpg" alt="" width={640} height={768} priority sizes="(max-width: 860px) 80vw, 420px" /></div>
+      <p className="scene-say" aria-hidden="true"><AudioLines />Pay Kola 25 dollars</p>
+      <div className="scene-phone" aria-hidden="true">
+        <header><Logo /></header>
+        <div className="scene-screen" key={beat}>
+          {beat === 0 && <><div className="scene-wave"><i /><i /><i /><i /><i /><i /><i /></div><p>Listening…</p></>}
+          {beat === 1 && <><span className="scene-face">K</span><b>25 USDC</b><p>to <strong>@kola</strong></p><dl><div><dt>Fee</dt><dd>Covered</dd></div><div><dt>Arrives</dt><dd>In seconds</dd></div></dl><em><Fingerprint />Approve</em></>}
+          {beat === 2 && <><Fingerprint className="scene-print" /><b>25 USDC</b><p>Ada’s finger says yes</p></>}
+          {beat === 3 && <><span className="scene-tick"><Check /></span><b>25 USDC</b><p><strong>Delivered to Kola</strong></p><dl><div><dt>Person</dt><dd>Checked</dd></div><div><dt>Amount</dt><dd>Exact</dd></div></dl></>}
+        </div>
+      </div>
+      <div className="scene-kola"><Image src="/people/receiver.jpg" alt="" width={640} height={768} sizes="160px" /></div>
+      <p className="scene-got" aria-hidden="true"><b>Kola</b>Ah! It don land.</p>
     </figure>
   );
 }

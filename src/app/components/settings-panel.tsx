@@ -120,7 +120,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
       <h2>Voice</h2>
       <section className="setting-group">
         {toggle("Speak replies", "Read answers aloud when you talk to Telya", "speakReplies")}
-        {toggle("I speak other languages", "Off is best for English and Nigerian Pidgin", "anyLanguage")}
+        {toggle("I speak other languages", "Keep this off for English and Nigerian Pidgin", "anyLanguage")}
         {toggle("Telya speaks first", "Say hello when voice opens", "speakFirst")}
         <div className="setting"><span><strong>Voice</strong><small>{voices.length > 0 ? "From your browser and device" : "Your browser offers no voices"}</small></span>
           <span className="setting-control">
@@ -159,6 +159,7 @@ export function SettingsPanel({ active, account, onSignOut }: {
           {status?.map((item) => <p key={item.id}><span className={item.ok ? "up" : "down"} aria-hidden="true" />{SERVICES[item.id] ?? item.id}<small>{item.ok ? `Working, ${item.ms} ms` : "Not working"}</small></p>)}
         </div>
       </section>
+      {authenticated && <p className="sign-out-note">Signing out removes the agent’s key from this device. Your money and passkey are safe.</p>}
       {authenticated && <button type="button" className="button quiet sign-out" onClick={() => { void forgetAllAgentKeys().then(onSignOut); }}>Sign out</button>}
     </div>
   );

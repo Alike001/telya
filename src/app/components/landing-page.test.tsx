@@ -8,7 +8,7 @@ describe("landing page honesty", () => {
 
   it("labels the example and does not present the closed route as available", () => {
     expect(html).toContain("The people and payments in the stories are made up");
-    expect(html).toContain("Stellar to Base is not available yet");
+    expect(html).toMatch(/Stellar to Base<\/b><span>[^<]+<\/span><em>Not yet/);
     expect(html).toContain("Sign-in is not configured");
   });
 

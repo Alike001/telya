@@ -19,6 +19,7 @@ import {
   type SessionRequestGuard,
 } from "../session-request-guard";
 import { ActivityHistory } from "./activity-history";
+import { usePreferences } from "./preferences";
 import { MoneyInOut } from "./home-panels";
 import { ReceivedList } from "./received-payments";
 import { useStatusPolling } from "./use-status-polling";
@@ -50,6 +51,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selected, setSelected] = useState<PersistedPayment | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [preferences] = usePreferences();
   const [direction, setDirection] = useState<"all" | "in" | "out" | "agent">("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -244,7 +246,7 @@ function AuthenticatedPaymentActivity({ active }: { readonly active: boolean }) 
         </>
       ) : (
         <>
-          <MoneyInOut active={active} />
+          <MoneyInOut active={active} hidden={preferences.hideBalances} />
           <div className="direction" role="group" aria-label="Show">
             {(["all", "in", "out", "agent"] as const).map((item) => <button key={item} type="button" aria-pressed={direction === item} onClick={() => setDirection(item)}>{{ all: "Everything", in: "Money in", out: "Money out", agent: "By agent" }[item]}</button>)}
           </div>

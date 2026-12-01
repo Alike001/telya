@@ -51,11 +51,21 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
         <section className="opener">
           <div className="hero-words">
             <h1>Say it.<br />Touch.<br />It’s there.</h1>
-            <p>Send digital dollars to a name, the way you’d ask a friend to do it. Telya finds the way, and shows you where your money is until it lands.</p>
+            <p>Tell Telya who to pay, the way you’d tell a friend. You approve with your finger. They get digital dollars, and you both get proof.</p>
             <div className="hero-go"><Link className="button big" href="/app">Open Telya</Link><a className="plain" href="#how">See how it works</a></div>
+            <p className="hero-tags"><span>Built on Stellar</span><span>USDC</span><span>No seed phrase</span><span>English and Pidgin</span></p>
           </div>
           <HeroStory />
           {!signInConfigured && <p role="status">Sign-in is not configured here, so payments are unavailable.</p>}
+        </section>
+        <section className="routes" aria-label="What works today">
+          <h2>What works today</h2>
+          <ul>
+            <li><b>Stellar to Stellar</b><span>Seconds. Fee covered.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
+            <li><b>Base to Stellar</b><span>About a minute, or free in 20.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
+            <li><b>Base to Base</b><span>Seconds. A little gas.</span><em className="yes"><Check aria-hidden="true" />Working</em></li>
+            <li className="off"><b>Stellar to Base</b><span>Not until we can promise the exact amount.</span><em>Not yet</em></li>
+          </ul>
         </section>
         <FlowDemo />
         <Understand />
@@ -105,7 +115,7 @@ export function LandingPage({ signInConfigured }: { readonly signInConfigured: b
           <nav aria-label="Trust"><b>Trust</b><Link href="/docs/safety">What it can’t do</Link><a href="#proof">Proof</a><Link href="/docs/judge-walkthrough">Judge walkthrough</Link></nav>
           <nav aria-label="Build"><b>Build</b><Link href="/docs">Docs</Link><a href="https://github.com/Alike001/telya" target="_blank" rel="noreferrer">GitHub</a><a href="/telya-pitch.pdf" target="_blank">Pitch deck</a></nav>
         </div>
-        <p className="foot-note">On Stellar Testnet and Base Sepolia, so no real money moves. Stellar to Base is not available yet. The people and payments in the stories are made up; the proof is not.</p>
+        <p className="foot-note">On Stellar Testnet and Base Sepolia, so no real money moves. The people and payments in the stories are made up; the proof is not.</p>
         <p className="foot-word" aria-hidden="true">Telya<i /></p>
       </footer>
     </div>
