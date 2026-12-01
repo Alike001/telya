@@ -36,6 +36,15 @@ export function ReceivedStrip() {
   useEffect(() => { try { setSeen(window.localStorage.getItem(SEEN)); } catch { setSeen(null); } }, []);
   const id = latest?.id;
   useEffect(() => { if (id && id !== seen && seen !== "") window.dispatchEvent(new Event("telya:wallet-linked")); }, [id, seen]);
+  // Good news, shown long enough to read, then out of the way. It stays in Activity.
+  useEffect(() => {
+    if (!id || seen === "" || seen === id) return;
+    const timer = setTimeout(() => {
+      setSeen(id);
+      try { window.localStorage.setItem(SEEN, id); } catch { /* shown again next time */ }
+    }, 10_000);
+    return () => clearTimeout(timer);
+  }, [id, seen]);
   if (!latest || seen === "" || seen === latest.id) return null;
   return (
     <div className="waiting-strip got" role="status">

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Download, MessageCircle, Share2, X } from "lucide-react";
 
 import { hasArrived, payeeName, type PersistedPayment } from "../../domain/payment-activity";
 import { displayAmount, displayFee } from "../../domain/pending-payment";
 import { buildPaymentReceipt } from "../../domain/payment-timeline";
+import { drawReceipt, receiptText } from "./receipt-image";
 import { Logo } from "./logo";
 
 const ROUTE: Record<PersistedPayment["route"]["id"], string> = {
@@ -19,7 +20,7 @@ export function PaymentReceiptModal({ payment, onClose }: {
   readonly onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState("");
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => { setCanShare(typeof navigator.share === "function"); }, []);
@@ -30,16 +31,48 @@ export function PaymentReceiptModal({ payment, onClose }: {
   const when = new Date(receipt?.completedAt ?? payment.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const headline = receipt ? "Delivered" : "Received, becoming permanent";
 
-  const text = `${amount} USDC to ${payeeName(payment)}, sent with Telya. ${headline}, ${when}.${proof ? ` Proof: ${proof.explorerUrl}` : ""}`;
+  const facts = {
+    amount, to: payeeName(payment), headline, when,
+    rows: [
+      ["How", ROUTE[payment.route.id]] as const,
+      ["Network fee", payment.fees.length === 0 ? "Covered by Telya" : "Paid in test ETH"] as const,
+      ...payment.fees.filter((fee) => fee.kind === "provider").map((fee) => ["Circle fee", fee.amount === "0" ? "Free" : displayFee(fee.amount, fee.asset)] as const),
+      ...(receipt ? [["Took", receipt.durationFormatted] as const] : []),
+      ...(proof ? [["Proof", `${proof.txHash.slice(0, 8)}…${proof.txHash.slice(-8)}`] as const] : []),
+      ["Reference", payment.id.slice(0, 8)] as const,
+    ],
+  };
+  const text = receiptText(facts, proof?.explorerUrl ?? null);
+
+  async function picture(): Promise<File> {
+    return new File([await drawReceipt(facts)], `telya-receipt-${payment.id.slice(0, 8)}.png`, { type: "image/png" });
+  }
+
+  function say(words: string) {
+    setNotice(words);
+    setTimeout(() => setNotice(""), 2_400);
+  }
+
+  async function save() {
+    try {
+      const file = await picture();
+      const url = URL.createObjectURL(file);
+      Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      say("Saved as a picture");
+    } catch { say("It couldn’t be saved here"); }
+  }
+
   async function share() {
     try {
-      if (canShare) await navigator.share({ title: "Telya receipt", text });
-      else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2_000);
-      }
-    } catch { /* closing the share sheet is not a problem */ }
+      const file = await picture();
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+      if (typeof navigator.share === "function") { await navigator.share({ text }); return; }
+      await navigator.clipboard.writeText(text);
+      say("Receipt copied");
+    } catch (error) {
+      if ((error as { name?: string }).name !== "AbortError") say("Sharing isn’t available here");
+    }
   }
 
   return (
@@ -65,10 +98,11 @@ export function PaymentReceiptModal({ payment, onClose }: {
         </dl>
         <p className="receipt-note">Testnet. No real money moved.</p>
         <footer>
-          <button type="button" className="button quiet" onClick={() => window.print()}>Save</button>
-          <button type="button" className="button" onClick={() => { void share(); }}>{copied ? "Copied" : canShare ? "Share" : "Copy"}</button>
-          {!canShare && <a className="button" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" title="Opens WhatsApp with this receipt written. You choose who gets it.">WhatsApp</a>}
+          <button type="button" onClick={() => { void share(); }}>{canShare ? <Share2 aria-hidden="true" /> : <Copy aria-hidden="true" />}{canShare ? "Share" : "Copy"}</button>
+          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />WhatsApp</a>
+          <button type="button" onClick={() => { void save(); }}><Download aria-hidden="true" />Save</button>
         </footer>
+        <p className="receipt-said" role="status">{notice}</p>
       </div>
     </dialog>
   );

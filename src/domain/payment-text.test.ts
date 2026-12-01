@@ -60,3 +60,16 @@ it("detects more than one recipient handle", () => {
   expect(hasMultipleHandles("Send 5 to @ada and @bob")).toBe(true);
   expect(hasMultipleHandles("Send 5 to @ada. Yes, @Ada")).toBe(false);
 });
+
+it.each([
+  ["Send 2 USDC on Steller to @alikedev on Steller.", "stellar", "stellar"],
+  ["Send 2 USDC from Steller to @alikedev", "stellar", null],
+  ["Send 2 USDC on Stellar to @ada on Stellar", "stellar", "stellar"],
+  ["Send 2 USDC to @stella from Base", "base", null],
+])("reads the network in %s", (text, source, destination) => {
+  expect(readNetworkInstruction(text)).toMatchObject({ source, destination, conflict: false });
+});
+
+it("still refuses two different networks", () => {
+  expect(readNetworkInstruction("Send 2 USDC on Stellar to @ada on Base").conflict).toBe(true);
+});

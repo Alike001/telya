@@ -6,12 +6,23 @@ import { ArrowDownLeft, ArrowUpRight, Bot, Plus } from "lucide-react";
 
 import { hasArrived, parsePaymentActivityPage, payeeName, type PersistedPayment } from "../../domain/payment-activity";
 import { displayAmount } from "../../domain/pending-payment";
-import { parseSummary, tone, type PaymentSummary } from "../../domain/received";
+import { parseReceived, parseSummary, tone, type PaymentSummary } from "../../domain/received";
 import { authenticatedFetch } from "../authenticated-fetch";
 import { openPayment } from "./open-payment";
 import { prefillPayment } from "./prefill-payment";
 
-/** Usernames this person saved, newest first. */
+/** People from real payments, either direction, so a first payment is remembered without saving anyone. */
+async function recentPeople(request: (path: string) => Promise<Response>): Promise<string[]> {
+  const [sent, got] = await Promise.all([request("/api/payments?limit=50"), request("/api/payments?received=1")]);
+  const page = sent.ok ? parsePaymentActivityPage(await sent.json()) : null;
+  const received = got.ok ? parseReceived(await got.json()) : null;
+  return [
+    ...(received ?? []).flatMap((payment) => payment.sender ? [payment.sender] : []),
+    ...(page?.payments ?? []).flatMap((payment) => payment.status === "completed" && !payment.toSelf && payment.recipientUsername ? [payment.recipientUsername] : []),
+  ];
+}
+
+/** Usernames this person saved, then people they have really paid or been paid by. */
 export function usePeople(): readonly string[] {
   const { ready, authenticated, getAccessToken } = usePrivy();
   const [names, setNames] = useState<readonly string[]>([]);
@@ -22,12 +33,16 @@ export function usePeople(): readonly string[] {
       void (async () => {
         const response = await authenticatedFetch("/api/contacts", { cache: "no-store" }, getAccessToken);
         const list = response.ok ? (await response.json() as { contacts?: unknown }).contacts : null;
-        if (active && Array.isArray(list)) setNames([...new Set(list.flatMap((item: { username?: unknown }) => typeof item?.username === "string" ? [item.username] : []))]);
+        const saved = Array.isArray(list) ? list.flatMap((item: { username?: unknown }) => typeof item?.username === "string" ? [item.username] : []) : [];
+        if (active && saved.length) setNames((before) => [...new Set([...saved, ...before])]);
+        const recent = await recentPeople((path) => authenticatedFetch(path, { cache: "no-store" }, getAccessToken)).catch(() => []);
+        if (active) setNames([...new Set([...saved, ...recent])]);
       })().catch(() => undefined);
     };
     load();
     window.addEventListener("telya:people-changed", load);
-    return () => { active = false; window.removeEventListener("telya:people-changed", load); };
+    window.addEventListener("telya:payment-changed", load);
+    return () => { active = false; window.removeEventListener("telya:payment-changed", load); window.removeEventListener("telya:people-changed", load); };
   }, [authenticated, getAccessToken, ready]);
   return names;
 }

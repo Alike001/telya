@@ -10,6 +10,8 @@ import {
   parseVerifiedContacts,
   type VerifiedContact,
 } from "../../domain/contact-directory";
+import { tone } from "../../domain/received";
+import { usePeople } from "./home-panels";
 import { authenticatedFetch } from "../authenticated-fetch";
 import { goToSignIn } from "../sign-in";
 import {
@@ -54,7 +56,7 @@ function ContactsHeader({ onClose, onAdd }: {
     <div className="contacts-header">
       <div className="contacts-title-group">
         <h2 className="contacts-title">People</h2>
-        <p className="contacts-sub">Pay anyone you have saved, by name.</p>
+        <p className="contacts-sub">Pay any Telya username. Saving them here is optional.</p>
       </div>
       <div className="contacts-header-actions">
         {onAdd && (
@@ -73,6 +75,7 @@ function ContactsHeader({ onClose, onAdd }: {
 }
 
 function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirectoryProps) {
+  const people = usePeople();
   const { ready, authenticated, getAccessToken } = usePrivy();
   const [contacts, setContacts] = useState<readonly VerifiedContact[]>([]);
   const [search, setSearch] = useState("");
@@ -139,6 +142,10 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
 
   async function saveContact(event: React.FormEvent) {
     event.preventDefault();
+    await saveUsername(username);
+  }
+
+  async function saveUsername(name: string) {
     const guard = sessionGuardRef.current;
     if (!guard?.isActive()) return;
     setLoading(true);
@@ -149,7 +156,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          username,
+          username: name,
           preferredReceiveNetwork: preferredNetwork || null,
         }),
       });
@@ -206,6 +213,7 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
   }
 
   const query = search.trim().replace(/^@/, "").toLowerCase();
+  const known = people.filter((name) => !contacts.some((contact) => contact.username === name));
   const filtered = contacts.filter((contact) => !query ||
     contact.displayName.toLowerCase().includes(query) || contact.username.includes(query));
 
@@ -268,6 +276,17 @@ function AuthenticatedContacts({ onSelectPayContact, onClose }: ContactsDirector
             </div>
           ))}
         </div>
+      )}
+
+      {known.length > 0 && !query && (
+        <section className="recent-people" aria-label="People you have paid or been paid by">
+          <h3>Recent</h3>
+          <p>You’ve paid each other. Save them to keep them at the top.</p>
+          <ul>{known.map((name) => (
+            <li key={name}><span className="avatar" data-tone={tone(`@${name}`)} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span><strong>@{name}</strong>
+              <button type="button" onClick={() => onSelectPayContact(`@${name}`)}>Pay</button>
+              <button type="button" disabled={loading} onClick={() => { void saveUsername(name); }}>Save</button></li>))}</ul>
+        </section>
       )}
 
       {showAdd && (

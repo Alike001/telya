@@ -465,6 +465,8 @@ export async function getPaymentWithEvents(
       p.rail,
       p.recipient_address,
       p.recipient_username,
+      p.recipient_user_id,
+      p.user_id,
       p.idempotency_key,
       EXISTS (SELECT 1 FROM stellar_relayer_requests r
         WHERE r.transaction_hash = p.source_transaction_hash AND r.authorization_kind = 'owner') AS paid_by_owner,
@@ -525,7 +527,7 @@ export async function listPayments(
     )
     SELECT
       p.id, p.status, p.route_id, p.source_network, p.destination_network,
-      p.rail, p.recipient_address, p.recipient_username, p.idempotency_key,
+      p.rail, p.recipient_address, p.recipient_username, p.recipient_user_id, p.user_id, p.idempotency_key,
       EXISTS (SELECT 1 FROM stellar_relayer_requests r
         WHERE r.transaction_hash = p.source_transaction_hash AND r.authorization_kind = 'owner') AS paid_by_owner,
       p.expected_recipient_amount,

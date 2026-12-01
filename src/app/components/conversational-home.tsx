@@ -704,7 +704,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
       return reviewPayment({ ...paymentRequest, speed: "standard" }, request, guard, respond);
     }
     if (permission) {
-      respond(`Step 1 of 2. Let Circle carry up to ${permission} USDC from Base. Step 2 is the payment itself.`,
+      respond(`Your money is on Base, so Circle carries it. First your wallet asks for permission, then for the payment. Permission moves nothing.`,
         { allowance: { amount: permission, request: paymentRequest } });
       return null;
     }
@@ -942,7 +942,7 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
                   </div>
                   {otherStellar && <small>An older account (…{otherStellar.address.slice(-4)}) is not counted.</small>}
                 </section>
-                <PayPeople names={names} />
+                <PayPeople names={names.filter((name) => name !== username)} />
                 <MoneyInOut hidden={preferences.hideBalances} />
                 <HomeFeed hidden={preferences.hideBalances} />
               </div>
@@ -976,7 +976,8 @@ function AuthenticatedConversation({ username = null, stellarAddress = null, bas
             {message.allowance && <button type="button" className="button" disabled={isProcessing}
               onClick={() => { void allowCircle(message.id, message.allowance!.amount, message.allowance!.request); }}>Allow {message.allowance.amount} USDC</button>}
             {message.allowance && Number(message.allowance.amount) < EASY_LIMIT && <button type="button" className="button quiet" disabled={isProcessing}
-              onClick={() => { void allowCircle(message.id, String(EASY_LIMIT), message.allowance!.request); }}>Allow {EASY_LIMIT} USDC, so next time is one step</button>}
+              onClick={() => { void allowCircle(message.id, String(EASY_LIMIT), message.allowance!.request); }}>Allow up to {EASY_LIMIT} USDC</button>}
+            {message.allowance && Number(message.allowance.amount) < EASY_LIMIT && <p className="allow-note">The first is for this payment only. The second lets Circle take up to {EASY_LIMIT} USDC in total, so your next payments skip this popup. You still approve each payment.</p>}
             {message.connect && <button type="button" className="button" disabled={linkingBase || connecting}
               onClick={() => { if (message.connect === "base") onLinkBase?.(); else void connectPasskey(); }}>
               {message.connect === "base" ? linkingBase ? "Linking…" : "Link a Base wallet" : connecting ? "Connecting…" : "Connect passkey"}</button>}

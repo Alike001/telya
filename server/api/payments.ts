@@ -104,6 +104,7 @@ function paymentSummary(payment: Record<string, unknown>) {
     rail: payment.rail,
     recipientAddress: payment.recipient_address,
     recipientUsername: typeof payment.recipient_username === "string" ? payment.recipient_username : null,
+    toSelf: payment.recipient_user_id !== null && payment.recipient_user_id !== undefined && payment.recipient_user_id === payment.user_id,
     // The network recorded who signed. A pass review the owner paid is the owner's payment.
     byAgent: String(payment.idempotency_key ?? "").startsWith("agent-pass:") && payment.paid_by_owner !== true,
     expectedRecipientAmount: String(payment.expected_recipient_amount),

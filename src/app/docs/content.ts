@@ -1,3 +1,4 @@
+import { ANSWERS } from "./answers";
 export type DocBlock =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "list"; readonly items: readonly string[] }
@@ -121,7 +122,7 @@ export const DOCS: readonly DocPage[] = [
       { title: "Why is my balance unavailable?", blocks: [text("Telya could not read it from the network. It never shows zero in place of an unknown balance. Check Settings for service status.")] },
       { title: "Why can't I open my old account?", blocks: [text("Its passkey was made on another web address or device. Passkeys cannot move between addresses.")] },
       { title: "Can I pay without the AI?", blocks: [text("Yes. Typed requests such as Send 1 USDC to @alice are read by ordinary code when the AI is unavailable.")] },
-      { title: "Is this real money?", blocks: [text("No. Telya uses Stellar Testnet and Base Sepolia. Test USDC has no value.")] },
+      ...ANSWERS.map(([title, answer]) => ({ title, blocks: [text(answer)] })),
     ],
   },
   {

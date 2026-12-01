@@ -21,6 +21,8 @@ PR #67 merged as `d87ae75`, recording the safety corrections on draft PRs #65/#6
 
 ## Readiness verdict
 
+**December 1, second user and phones (PR pending merge):** a second person, @alikedev, received 1 USDC on Base (`a9c3d5cc`, `0x0aafc9c6…b06c`, verified after finality) and 2 USDC on Stellar (`ac736ace`, `375a2243…1886`), and paid 1 USDC back from their own account (`c3a44e3c`, `5394332c…6ff9`). A third fast transfer took 48 seconds (`79f44ab6`). Found and fixed under D-032: phone overflow in Activity, People and chat; "Steller" not read as Stellar; first-time payees not remembered; unclear 25 USDC permission; untidy receipt sharing.
+
 **December 1, fifth live test (PR pending merge):** a second fast Base to Stellar payment, `c50673e2`, 1 USDC in 37 seconds from review to verified delivery (`9c21e17a…98d6`), and Stellar payment `663bc39b` (`77fe275b…d55b`). The owner-paid `82493b92` was labelled as the agent's; the label now follows the signer recorded by the relayer. Stellar to Base is marked Not yet on the landing page and is never offered as a choice (D-031).
 
 **December 1, fourth live test (PR pending merge):** Proven in production: Agent Pass rule 5 of 0.5 USDC (`f8740cc5…64bc`), agent payment `a378959b` of 0.1 USDC without the owner's passkey (`532bdda0…a837`), and refusal of 0.45 with 0.4 left (shown by the app; a refusal has no transaction). The refused 0.45 review stayed approvable by the owner, who approved it as `82493b92`; agent reviews no longer wait for the owner. Voice misheard usernames and the AI promised a card that never came; fixed with exact name matching, a chosen near match and a reply guard (D-030).
