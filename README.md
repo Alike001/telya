@@ -4,9 +4,9 @@
 
 Send digital dollars on Stellar by saying who to pay, and give an AI agent an allowance instead of your wallet.
 
-[Open Telya](https://telya.vercel.app) · [See it on-chain](#see-it-on-chain) · [Try it](#try-it-in-five-minutes) · [Straight answers](#straight-answers) · [Pitch deck](https://telya.vercel.app/telya-pitch.pdf) · [Docs](https://telya.vercel.app/docs)
+[Open Telya](https://telya.vercel.app) · [Watch the film](https://youtu.be/3VpPL_NQNsc) · [See it on-chain](#see-it-on-chain) · [Try it](#try-it-in-five-minutes) · [Straight answers](#straight-answers) · [Pitch deck](https://telya.vercel.app/telya-pitch.pdf) · [Docs](https://telya.vercel.app/docs)
 
-![Telya: say it, touch, it's there](docs/assets/telya-landing.jpg)
+[![Watch Telya in under three minutes](docs/assets/telya-landing.jpg)](https://youtu.be/3VpPL_NQNsc)
 
 > Built by Team Bravo in Nigeria for the Stellar Buildathon 2026. Everything runs on public **test networks**. No real money moves.
 
@@ -168,7 +168,8 @@ not need to learn bridges, gas and addresses to use them.
 ## Next
 
 An exact rule for Stellar to Base, cash in and out through a licensed Stellar partner (SEP-24 and SEP-45), payment
-requests, recurring payments, account recovery across devices, an independent security review, then Mainnet.
+requests, recurring payments, account recovery across devices, an independent security review, then Mainnet. See the
+[roadmap](https://telya.vercel.app/docs/roadmap).
 
 How it could earn: a small margin on fast transfers, a subscription for Agent Pass and team payouts, and a share of
 partner cash in and out fees. These are plans, not revenue.
